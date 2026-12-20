@@ -31,16 +31,22 @@ import io.grpc.stub.StreamObserver;
  功能：Center 中心服 gRPC 服务端实现，零 Bean 转换直接透传 Protobuf 至各领域 Service。
  */
 public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceImplBase implements IService {
-    private CenterPlayerService centerPlayerService() {
-        return SingletonFactory.getInst(CenterPlayerService.class);
+    // 处理玩家上下线登记与档案摘要缓存刷新
+    private CenterPlayerService centerPlayerService;
+    // 转发加入/取消五子棋匹配队列及离线退队请求
+    private GomokuMatchService gomokuMatchService;
+    // 玩家上下线时查询未结束房间路由，终局时清理房间路由索引
+    private GomokuRoomRouteService gomokuRoomRouteService;
+
+    public static CenterRpcImpl getIns() {
+        return SingletonFactory.getInst(CenterRpcImpl.class);
     }
 
-    private GomokuMatchService gomokuMatchService() {
-        return SingletonFactory.getInst(GomokuMatchService.class);
-    }
-
-    private GomokuRoomRouteService gomokuRoomRouteService() {
-        return SingletonFactory.getInst(GomokuRoomRouteService.class);
+    @Override
+    public void onInit() {
+        centerPlayerService = CenterPlayerService.getIns();
+        gomokuMatchService = GomokuMatchService.getIns();
+        gomokuRoomRouteService = GomokuRoomRouteService.getIns();
     }
 
     /*
@@ -65,7 +71,7 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
     @Override
     public void updatePlayerBrief(CenterUpdateBriefAsk request, StreamObserver<CenterUpdateBriefAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
-            centerPlayerService().updatePlayerBrief(request.getBrief());
+            centerPlayerService.updatePlayerBrief(request.getBrief());
             return CenterUpdateBriefAnswer.newBuilder().setOk(true).build();
         });
     }
@@ -75,7 +81,7 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
      */
     @Override
     public void joinGomokuMatch(CenterJoinGomokuMatchAsk request, StreamObserver<CenterJoinGomokuMatchAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> gomokuMatchService().callGomokuMatchActorJoinMatch(request));
+        RpcUnary.reply(responseObserver, () -> gomokuMatchService.callGomokuMatchActorJoinMatch(request));
     }
 
     /*
@@ -86,7 +92,7 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
             CenterCancelGomokuMatchAsk request,
             StreamObserver<CenterCancelGomokuMatchAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuMatchService().callGomokuMatchActorCancelMatch(request));
+        RpcUnary.reply(responseObserver, () -> gomokuMatchService.callGomokuMatchActorCancelMatch(request));
     }
 
     /*
@@ -97,12 +103,12 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
             CenterGomokuRoomFinishedAsk request,
             StreamObserver<CenterGomokuRoomFinishedAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomRouteService().callGomokuRoomMgrActorFinishRoom(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomRouteService.callGomokuRoomMgrActorFinishRoom(request));
     }
 
     private CenterPlayerOnlineAnswer handlePlayerOnline(CenterPlayerOnlineAsk request) {
-        centerPlayerService().onPlayerOnline(request.getBrief(), new NodeId(request.getGameNodeId()));
-        GomokuRoomMgrQueryPlayerAnswer roomQuery = gomokuRoomRouteService().callGomokuRoomMgrActorQueryPlayerRoom(
+        centerPlayerService.onPlayerOnline(request.getBrief(), new NodeId(request.getGameNodeId()));
+        GomokuRoomMgrQueryPlayerAnswer roomQuery = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
                 GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(request.getBrief().getPlayerId()).build()
         );
         return CenterPlayerOnlineAnswer.newBuilder()
@@ -115,13 +121,13 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
 
     private CenterPlayerOfflineAnswer handlePlayerOffline(CenterPlayerOfflineAsk request) {
         long playerId = request.getPlayerId();
-        centerPlayerService().onPlayerOffline(playerId, new NodeId(request.getGameNodeId()));
+        centerPlayerService.onPlayerOffline(playerId, new NodeId(request.getGameNodeId()));
 
-        CenterCancelGomokuMatchAnswer cancelMatch = gomokuMatchService().callGomokuMatchActorCancelMatch(
+        CenterCancelGomokuMatchAnswer cancelMatch = gomokuMatchService.callGomokuMatchActorCancelMatch(
                 CenterCancelGomokuMatchAsk.newBuilder().setPlayerId(playerId).build()
         );
 
-        GomokuRoomMgrQueryPlayerAnswer roomQuery = gomokuRoomRouteService().callGomokuRoomMgrActorQueryPlayerRoom(
+        GomokuRoomMgrQueryPlayerAnswer roomQuery = gomokuRoomRouteService.callGomokuRoomMgrActorQueryPlayerRoom(
                 GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build()
         );
         if (roomQuery.getInRoom() && roomQuery.getRoomNodeId() > 0) {

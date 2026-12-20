@@ -1,6 +1,6 @@
 # 05. 类型化 HTTP 契约框架（`game.common.http`）
 
-`portal` 与 `insight` 共用纯标准库实现的轻量类型化 HTTP 框架（底层基于 JDK 21 `com.sun.net.httpserver.HttpServer` + `VirtualExecutors.taskExecutor()` + Jackson JSON），无需引入 Tomcat/Spring Web/Ktor：
+`portal` 与 `insight` 共用纯标准库实现的轻量类型化 HTTP 框架（底层基于 JDK 25 `com.sun.net.httpserver.HttpServer` + `VirtualExecutors.taskExecutor()` + Jackson JSON），无需引入 Tomcat/Spring Web/Ktor：
 
 ## 1. 声明一个 HTTP 控制器
 
@@ -14,10 +14,21 @@ public record GameAddressPath() {}
 
 @HttpEndpoint(HttpVerb.GET)
 public final class GameAddressController
-        implements IResourceHandler<GameAddressPath, HttpEmpty, GameAddressResponse> {
+        implements IResourceHandler<GameAddressController.Path, HttpEmpty, GameAddressResponse> {
+    @HttpPath("/game")
+    public record Path() {}
+
+    // 轮询获取可用 Game 节点的公网 WebSocket 接入地址
+    private GameRouteService gameRouteService;
+
     @Override
-    public GameAddressResponse handlerCall(HttpCallContext ctx, GameAddressPath path, HttpEmpty req) {
-        return gameRouteService().pickAvailableGameAddress();
+    public void onInit() {
+        gameRouteService = GameRouteService.getIns();
+    }
+
+    @Override
+    public GameAddressResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+        return gameRouteService.selectGameAddress();
     }
 }
 ```

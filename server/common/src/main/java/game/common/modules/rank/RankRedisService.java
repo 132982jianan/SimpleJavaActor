@@ -15,8 +15,16 @@ import java.util.Map;
  功能：双维度 Redis 排行榜领域服务唯一入口（积分榜 RankScore 与豆子榜 RankBeans）。
  */
 public final class RankRedisService implements IService {
-    private RankRedisManager rankRedisManager() {
-        return SingletonFactory.getInst(RankRedisManager.class);
+    // 读写积分榜/豆子榜 Redis ZSet 排名数据与玩家展示元数据 Hash
+    private RankRedisManager rankRedisManager;
+
+    public static RankRedisService getIns() {
+        return SingletonFactory.getInst(RankRedisService.class);
+    }
+
+    @Override
+    public void onInit() {
+        rankRedisManager = SingletonFactory.getInst(RankRedisManager.class);
     }
 
     /*
@@ -32,12 +40,12 @@ public final class RankRedisService implements IService {
      功能：同步玩家的积分榜、豆子榜 ZSet 与展示元数据快照（分值未变时保持首次达成先后顺序）。
      */
     public void syncPlayerRankings(long playerId, String nickname, int score, long beans) {
-        long nowRedisMillis = rankRedisManager().currentRankTimeMillis();
+        long nowRedisMillis = rankRedisManager.currentRankTimeMillis();
         RankConfig scoreConfig = resolveRankConfig(RankType.RankScore);
         RankConfig beansConfig = resolveRankConfig(RankType.RankBeans);
-        rankRedisManager().updateRankScore(scoreConfig.redisKey, playerId, score, nowRedisMillis);
-        rankRedisManager().updateRankScore(beansConfig.redisKey, playerId, beans, nowRedisMillis);
-        rankRedisManager().updateRankPlayerMeta(new RankPlayerMeta(playerId, nickname));
+        rankRedisManager.updateRankScore(scoreConfig.redisKey, playerId, score, nowRedisMillis);
+        rankRedisManager.updateRankScore(beansConfig.redisKey, playerId, beans, nowRedisMillis);
+        rankRedisManager.updateRankPlayerMeta(new RankPlayerMeta(playerId, nickname));
     }
 
     /*
@@ -46,7 +54,7 @@ public final class RankRedisService implements IService {
     public List<RankStanding> getTopRank(RankType rankType, int requestedTopN) {
         RankConfig config = resolveRankConfig(rankType);
         int limit = requestedTopN <= 0 ? config.defaultLimit : Math.min(requestedTopN, config.maxLimit);
-        return rankRedisManager().getTopRank(config.redisKey, limit);
+        return rankRedisManager.getTopRank(config.redisKey, limit);
     }
 
     /*
@@ -54,13 +62,13 @@ public final class RankRedisService implements IService {
      */
     public int getPlayerRank(RankType rankType, long playerId) {
         RankConfig config = resolveRankConfig(rankType);
-        return rankRedisManager().getPlayerRank(config.redisKey, playerId);
+        return rankRedisManager.getPlayerRank(config.redisKey, playerId);
     }
 
     /*
      功能：批量获取排行榜玩家展示元数据。
      */
     public Map<Long, RankPlayerMeta> getRankMetas(List<Long> playerIds) {
-        return rankRedisManager().getRankMetas(playerIds);
+        return rankRedisManager.getRankMetas(playerIds);
     }
 }

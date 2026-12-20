@@ -3,7 +3,6 @@ package game.game.modules.gomoku.manager;
 import game.common.nacos.NodeId;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.model.Player;
 import game.proto.ChatChannel;
@@ -37,8 +36,12 @@ import java.util.function.BiFunction;
  功能：Game 侧五子棋对局操作与房间聊天转发管理器。
  */
 public final class GomokuRoomProxyManager implements IService {
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    // 将 Room 返回的对局操作或房内聊天结果回包给当前玩家客户端
+    private PlayerService playerService;
+
+    @Override
+    public void onInit() {
+        playerService = PlayerService.getIns();
     }
 
     private <R> R callCurrentGomokuRoom(
@@ -75,7 +78,7 @@ public final class GomokuRoomProxyManager implements IService {
                         .setCode(ErrorCode.ChatNotInRoom)
                         .setChannel(ChatChannel.ChatRoom)
                         .build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -95,7 +98,7 @@ public final class GomokuRoomProxyManager implements IService {
         ChatSendResp response = answer != null
                 ? answer.getResponse()
                 : ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInRoom).build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -114,7 +117,7 @@ public final class GomokuRoomProxyManager implements IService {
         GomokuDrawOfferResp response = answer != null
                 ? answer.getResponse()
                 : GomokuDrawOfferResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -134,7 +137,7 @@ public final class GomokuRoomProxyManager implements IService {
         GomokuDrawRespondResp response = answer != null
                 ? answer.getResponse()
                 : GomokuDrawRespondResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -154,7 +157,7 @@ public final class GomokuRoomProxyManager implements IService {
         GomokuMoveResp response = answer != null
                 ? answer.getResponse()
                 : GomokuMoveResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -173,6 +176,6 @@ public final class GomokuRoomProxyManager implements IService {
         GomokuResignResp response = answer != null
                 ? answer.getResponse()
                 : GomokuResignResp.newBuilder().setCode(ErrorCode.GomokuRoomNotFound).build();
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 }

@@ -1,7 +1,6 @@
 package game.common.actor;
 
 import game.common.service.IActorHandler;
-import game.common.service.SingletonFactory;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -48,8 +47,7 @@ public abstract class AbsActorHandler<
 
     @Override
     public final void registerHandlers() {
-        ActorManagerService actorManagerService = SingletonFactory.getInst(ActorManagerService.class);
-        actorManagerService.serve(actorIdClass, actorFactory, mailboxCapacity(), onBufferOverflow(), this::configure);
+        ActorManagerService.getIns().serve(actorIdClass, actorFactory, mailboxCapacity(), onBufferOverflow(), this::configure);
     }
 
     private static ParameterizedType resolveSuperType(Class<?> handlerClass) {

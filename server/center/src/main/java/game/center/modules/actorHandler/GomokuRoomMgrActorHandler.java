@@ -6,7 +6,6 @@ import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorId;
 import game.center.modules.gomokuroommgr.actor.GomokuRoomMgrActorState;
 import game.common.actor.AbsActorHandler;
 import game.common.actor.ActorRegistryBuilder;
-import game.common.service.SingletonFactory;
 import game.rpc.proto.CenterGomokuRoomFinishedAnswer;
 import game.rpc.proto.CenterGomokuRoomFinishedAsk;
 import game.rpc.proto.GomokuRoomMgrQueryPlayerAnswer;
@@ -20,8 +19,12 @@ import game.rpc.proto.GomokuRoomMgrRegisterAsk;
 public final class GomokuRoomMgrActorHandler
         extends AbsActorHandler<GomokuRoomMgrActorId, GomokuRoomMgrActorState, GomokuRoomMgrActor> {
 
-    private GomokuRoomRouteService gomokuRoomRouteService() {
-        return SingletonFactory.getInst(GomokuRoomRouteService.class);
+    // 处理五子棋房间路由的登记、终局清理与按玩家查询
+    private GomokuRoomRouteService gomokuRoomRouteService;
+
+    @Override
+    public void onInit() {
+        gomokuRoomRouteService = GomokuRoomRouteService.getIns();
     }
 
     @Override
@@ -32,17 +35,17 @@ public final class GomokuRoomMgrActorHandler
 
         //功能：（Center.GomokuMatchActor -> Center.GomokuRoomMgrActor）记录五子棋房间所在节点及两名玩家的房间归属。
         builder.protoRequestSpawn(GomokuRoomMgrRegisterAsk.class, GomokuRoomMgrRegisterAnswer.class, (actor, ask) ->
-                gomokuRoomRouteService().handleGomokuRoomRouteRegister(actor, ask)
+                gomokuRoomRouteService.handleGomokuRoomRouteRegister(actor, ask)
         );
 
         //功能：（Room.GomokuRoomActor -> Center.GomokuRoomMgrActor）删除已结束五子棋房间的路由，并清理仍指向该房间的玩家索引。
         builder.protoRequestSpawn(CenterGomokuRoomFinishedAsk.class, CenterGomokuRoomFinishedAnswer.class, (actor, ask) ->
-                gomokuRoomRouteService().handleGomokuRoomRouteRemove(actor, ask)
+                gomokuRoomRouteService.handleGomokuRoomRouteRemove(actor, ask)
         );
 
         //功能：（Game.PlayerActor -> Center.CenterRpcImpl.playerOnline -> Center.GomokuRoomMgrActor）查询玩家是否有未结束的五子棋对局。
         builder.protoRequestSpawn(GomokuRoomMgrQueryPlayerAsk.class, GomokuRoomMgrQueryPlayerAnswer.class, (actor, ask) ->
-                gomokuRoomRouteService().handleGomokuRoomRouteQueryPlayer(actor, ask)
+                gomokuRoomRouteService.handleGomokuRoomRouteQueryPlayer(actor, ask)
         );
     }
 }

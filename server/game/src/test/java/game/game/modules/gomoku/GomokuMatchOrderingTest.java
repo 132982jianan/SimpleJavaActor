@@ -44,14 +44,14 @@ class GomokuMatchOrderingTest {
     void matchSuccessAlwaysPrecedesInitialRoomSnapshotInStrictFifoOrder() throws Exception {
         EmbeddedChannel channel = new EmbeddedChannel();
         List<IService> services = ServiceRegistry.scan(PackageConstant.COMMON_SERVICES, PackageConstant.GAME_SERVICES);
-        SingletonFactory.register(services);
+        SingletonFactory.registerAndInit(services);
         try {
             SingletonFactory.getInst(SessionActorHandler.class).registerHandlers();
             SingletonFactory.getInst(PlayerActorHandler.class).registerHandlers();
 
             long sessionId = 1001L;
             long playerId = 2001L;
-            SessionService sessionService = SingletonFactory.getInst(SessionService.class);
+            SessionService sessionService = SessionService.getIns();
             sessionService.postSessionActorConnected(
                     sessionId,
                     SessionConnectedAsk.getDefaultInstance(),
@@ -76,7 +76,7 @@ class GomokuMatchOrderingTest {
             Player player = new Player(dbPlayer, sessionId);
 
             // 直接在受测 PlayerActor 状态中触发匹配分配，校验同回合先绑定房间再顺序下发两帧
-            GomokuService gomokuService = SingletonFactory.getInst(GomokuService.class);
+            GomokuService gomokuService = GomokuService.getIns();
             GomokuRoomSnapshotPush snapshot = GomokuRoomSnapshotPush.newBuilder()
                     .setRoomId(9L)
                     .setCurrentTurn(GomokuPieceColor.GomokuPieceBlack)
@@ -110,7 +110,7 @@ class GomokuMatchOrderingTest {
             assertEquals(1, player.getRoomNodeId().id());
 
             // 向 SessionActor 投递排空标记，确保两帧全部写出到 EmbeddedChannel
-            ActorManagerService actors = SingletonFactory.getInst(ActorManagerService.class);
+            ActorManagerService actors = ActorManagerService.getIns();
             SessionPushAnswer ack = actors.callProto(
                     new SessionActorId(sessionId),
                     SessionPushAsk.newBuilder().setMsgId(MsgId.MsgNone).build()

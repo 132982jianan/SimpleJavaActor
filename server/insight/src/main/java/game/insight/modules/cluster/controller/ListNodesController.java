@@ -6,7 +6,6 @@ import game.common.http.HttpEndpoint;
 import game.common.http.HttpPath;
 import game.common.http.HttpVerb;
 import game.common.http.IResourceHandler;
-import game.common.service.SingletonFactory;
 import game.insight.modules.cluster.InsightClusterService;
 import game.insight.modules.cluster.model.ClusterNodeStatusResponse;
 import java.util.List;
@@ -22,12 +21,16 @@ public final class ListNodesController
     public record Path() {
     }
 
-    private InsightClusterService insightClusterService() {
-        return SingletonFactory.getInst(InsightClusterService.class);
+    // 采集并返回全集群所有节点的实时运行巡检状态
+    private InsightClusterService insightClusterService;
+
+    @Override
+    public void onInit() {
+        insightClusterService = InsightClusterService.getIns();
     }
 
     @Override
     public List<ClusterNodeStatusResponse> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
-        return insightClusterService().callAllDaemonNodeStatus();
+        return insightClusterService.callAllDaemonNodeStatus();
     }
 }

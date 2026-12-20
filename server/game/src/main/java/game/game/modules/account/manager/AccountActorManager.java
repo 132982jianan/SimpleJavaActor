@@ -14,7 +14,6 @@ import game.common.nacos.NodeId;
 import game.common.proto.ClientMsgProtocol;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.clientMessage.registry.PlayerRequestRegistry;
@@ -56,31 +55,31 @@ import org.slf4j.LoggerFactory;
 public final class AccountActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(AccountActorManager.class);
 
-    private SessionService sessionService() {
-        return SingletonFactory.getInst(SessionService.class);
-    }
+    // 向客户端会话推送登录/区服响应并在重入互踢或登出时踢下旧连接
+    private SessionService sessionService;
+    // 查找 AccountActor 阶段可处理的客户端协议处理器（如选服与角色登录）
+    private PlayerRequestRegistry playerRequestRegistry;
+    // 向 AccountActor 邮箱投递登录、登出、心跳、消息转发与停服关闭指令
+    private ActorManagerService actorManagerService;
+    // 首次建角时分配全局唯一的玩家 ID
+    private IdService idService;
+    // 触发玩家角色上线/下线以及将已登录角色的上行业务消息和心跳转发至 PlayerActor
+    private PlayerService playerService;
 
-    private PlayerRequestRegistry playerRequestRegistry() {
-        return SingletonFactory.getInst(PlayerRequestRegistry.class);
-    }
-
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
-    }
-
-    private IdService idService() {
-        return SingletonFactory.getInst(IdService.class);
-    }
-
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    @Override
+    public void onInit() {
+        sessionService = SessionService.getIns();
+        playerRequestRegistry = PlayerRequestRegistry.getIns();
+        actorManagerService = ActorManagerService.getIns();
+        idService = IdService.getIns();
+        playerService = PlayerService.getIns();
     }
 
     /*
      功能：直接透传 GameAccountLoginAsk Protobuf 执行账号登录原子占位。
      */
     public GameAccountLoginAnswer callAccountActorLogin(GameAccountLoginAsk request) {
-        GameAccountLoginAnswer answer = actorManagerService().callProto(
+        GameAccountLoginAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
                 request
         );
@@ -98,7 +97,7 @@ public final class AccountActorManager implements IService {
      功能：直接透传 GameAccountLogoutAsk Protobuf 执行账号登出清理。
      */
     public GameAccountLogoutAnswer callAccountActorLogout(GameAccountLogoutAsk request) {
-        GameAccountLogoutAnswer answer = actorManagerService().callProto(
+        GameAccountLogoutAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
                 request
         );
@@ -109,7 +108,7 @@ public final class AccountActorManager implements IService {
      功能：直接透传 GameClientMsgAsk Protobuf 异步投递客户端上行消息。
      */
     public GameClientMsgAnswer postAccountActorClientMsg(GameClientMsgAsk request) {
-        boolean ok = actorManagerService().postProto(new AccountActorId(request.getAccountId()), request);
+        boolean ok = actorManagerService.postProto(new AccountActorId(request.getAccountId()), request);
         return GameClientMsgAnswer.newBuilder().setOk(ok).build();
     }
 
@@ -117,7 +116,7 @@ public final class AccountActorManager implements IService {
      功能：直接透传 GameKickAccountAsk Protobuf 踢出旧连接。
      */
     public GameKickAccountAnswer callAccountActorKick(GameKickAccountAsk request) {
-        GameKickAccountAnswer answer = actorManagerService().callProto(
+        GameKickAccountAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
                 request
         );
@@ -128,7 +127,7 @@ public final class AccountActorManager implements IService {
      功能：将已登录会话的心跳异步投递到本机 AccountActor。
      */
     public void postAccountActorHeartbeat(String accountId, long sessionId) {
-        actorManagerService().postProto(
+        actorManagerService.postProto(
                 new AccountActorId(accountId),
                 AccountHeartbeatAsk.newBuilder().setSessionId(sessionId).build()
         );
@@ -138,7 +137,7 @@ public final class AccountActorManager implements IService {
      功能：停服时通过 Protobuf 广播踢出本节点全部在线账号并等待优雅落库完成。
      */
     public void callAllAccountActorShutdown() {
-        actorManagerService().finalizeProto(
+        actorManagerService.finalizeProto(
                 AccountActorId.class,
                 GameKickAccountAsk.newBuilder()
                         .setReason(LogoutReason.LogoutServerShutdown)
@@ -186,7 +185,7 @@ public final class AccountActorManager implements IService {
                     req.getLoginName(),
                     selfGameId,
                     physicalInstant,
-                    idService().newPlayerId().value(),
+                    idService.newPlayerId().value(),
                     AccountConfigModule.getDefaultSector().getSectorId(),
                     GameClock.now()
             );
@@ -282,7 +281,7 @@ public final class AccountActorManager implements IService {
         AccountActorState state = actor.getState();
         Long playerId = state.getPlayerId();
         if (playerId != null) {
-            playerService().callPlayerActorLogout(
+            playerService.callPlayerActorLogout(
                     playerId,
                     PlayerLogoutAsk.newBuilder()
                             .setSessionId(state.getSessionId())
@@ -311,7 +310,7 @@ public final class AccountActorManager implements IService {
         );
 
         if (kickClient) {
-            sessionService().postSessionActorKick(SessionKickAsk.newBuilder()
+            sessionService.postSessionActorKick(SessionKickAsk.newBuilder()
                     .setSessionId(state.getSessionId())
                     .setReason(reason)
                     .setMessage(message)
@@ -335,7 +334,7 @@ public final class AccountActorManager implements IService {
         }
         Long playerId = state.getPlayerId();
         if (playerId != null) {
-            playerService().postPlayerActorHeartbeat(playerId);
+            playerService.postPlayerActorHeartbeat(playerId);
         }
     }
 
@@ -352,7 +351,7 @@ public final class AccountActorManager implements IService {
         }
 
         AbsPlayerRequestHandler<AccountActor, ?> handler =
-                playerRequestRegistry().find(req.getMsgId(), AccountActor.class);
+                playerRequestRegistry.find(req.getMsgId(), AccountActor.class);
         if (handler != null) {
             boolean dispatched = handler.dispatchPlayerRequest(
                     actor,
@@ -362,7 +361,7 @@ public final class AccountActorManager implements IService {
             );
             if (!dispatched) {
                 ClientMsg reply = ClientMsgProtocol.buildInvalidRequestReply(req.getMsgId());
-                sessionService().postSessionActorPush(SessionPushAsk.newBuilder()
+                sessionService.postSessionActorPush(SessionPushAsk.newBuilder()
                         .setSessionId(state.getSessionId())
                         .setMsgId(reply.getMsgId())
                         .setBody(reply.getBody())
@@ -380,7 +379,7 @@ public final class AccountActorManager implements IService {
                     actor.getActorId().accountId(), req.getMsgId());
             return;
         }
-        playerService().postPlayerActorClientMsg(
+        playerService.postPlayerActorClientMsg(
                 playerId,
                 PlayerClientMsgAsk.newBuilder()
                         .setSessionId(state.getSessionId())
@@ -420,7 +419,7 @@ public final class AccountActorManager implements IService {
 
         long playerId = state.getDbAccount().getPlayerId();
         try {
-            PlayerLoginAnswer login = playerService().callPlayerActorLogin(
+            PlayerLoginAnswer login = playerService.callPlayerActorLogin(
                     playerId,
                     PlayerLoginAsk.newBuilder()
                             .setAccountId(state.getDbAccount().getId())
@@ -435,7 +434,7 @@ public final class AccountActorManager implements IService {
             state.setPlayerId(playerId);
         } catch (Exception failure) {
             logger.error("玩家登录初始化失败：playerId={}", playerId, failure);
-            playerService().callPlayerActorLogout(
+            playerService.callPlayerActorLogout(
                     playerId,
                     PlayerLogoutAsk.newBuilder().setSessionId(state.getSessionId()).build()
             );
@@ -460,7 +459,7 @@ public final class AccountActorManager implements IService {
     }
 
     private void postToClient(long sessionId, String accountId, Long playerId, Message message) {
-        sessionService().postSessionActorPush(SessionPushAsk.newBuilder()
+        sessionService.postSessionActorPush(SessionPushAsk.newBuilder()
                 .setSessionId(sessionId)
                 .setMsgId(ClientMsgProtocol.resolveOutboundMsgId(message))
                 .setBody(message.toByteString())

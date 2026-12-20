@@ -6,7 +6,6 @@ import game.common.http.HttpEndpoint;
 import game.common.http.HttpPath;
 import game.common.http.HttpVerb;
 import game.common.http.IResourceHandler;
-import game.common.service.SingletonFactory;
 import game.portal.modules.game.GameRouteService;
 import game.portal.modules.game.model.GameAddressResponse;
 
@@ -21,12 +20,16 @@ public final class GameAddressController
     public record Path() {
     }
 
-    private GameRouteService gameRouteService() {
-        return SingletonFactory.getInst(GameRouteService.class);
+    // 轮询获取可用 Game 节点的公网 WebSocket 接入地址
+    private GameRouteService gameRouteService;
+
+    @Override
+    public void onInit() {
+        gameRouteService = GameRouteService.getIns();
     }
 
     @Override
     public GameAddressResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
-        return gameRouteService().selectGameAddress();
+        return gameRouteService.selectGameAddress();
     }
 }

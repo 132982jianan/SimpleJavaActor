@@ -128,18 +128,32 @@ class HttpHandlerRegistryLogTest {
             HttpResponse<String> failResponse = httpClient.send(failRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(500, failResponse.statusCode());
 
+            long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+            while (capturedHttpMessages.size() < 3 && System.nanoTime() < deadline) {
+                Thread.sleep(10L);
+            }
             assertEquals(3, capturedHttpMessages.size());
-            assertTrue(capturedHttpMessages.get(0).startsWith("[HTTP] POST /echo/3 status=200 cost="));
-            assertTrue(capturedHttpMessages.get(0).contains("req={\"path\":{\"id\":3},\"body\":{\"value\":4}}"));
-            assertTrue(capturedHttpMessages.get(0).contains("resp=[{\"value\":7}]"));
 
-            assertTrue(capturedHttpMessages.get(1).startsWith("[HTTP] GET /game-mock status=200 cost="));
-            assertTrue(capturedHttpMessages.get(1).contains("req={\"query\":{\"client\":\"web\"}}"));
-            assertTrue(capturedHttpMessages.get(1).contains("resp={\"ip\":\"127.0.0.1\",\"port\":20100}"));
+            String postLog = capturedHttpMessages.stream()
+                    .filter(msg -> msg.startsWith("[HTTP] POST /echo/3 status=200 cost="))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("缺少 POST /echo/3 日志: " + capturedHttpMessages));
+            assertTrue(postLog.contains("req={\"path\":{\"id\":3},\"body\":{\"value\":4}}"));
+            assertTrue(postLog.contains("resp=[{\"value\":7}]"));
 
-            assertTrue(capturedHttpMessages.get(2).startsWith("[HTTP-ERR] GET /fail-mock status=500 cost="));
-            assertTrue(capturedHttpMessages.get(2).contains("req={}"));
-            assertTrue(capturedHttpMessages.get(2).contains("err=IllegalStateException: mock failure"));
+            String getLog = capturedHttpMessages.stream()
+                    .filter(msg -> msg.startsWith("[HTTP] GET /game-mock status=200 cost="))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("缺少 GET /game-mock 日志: " + capturedHttpMessages));
+            assertTrue(getLog.contains("req={\"query\":{\"client\":\"web\"}}"));
+            assertTrue(getLog.contains("resp={\"ip\":\"127.0.0.1\",\"port\":20100}"));
+
+            String failLog = capturedHttpMessages.stream()
+                    .filter(msg -> msg.startsWith("[HTTP-ERR] GET /fail-mock status=500 cost="))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("缺少 GET /fail-mock 日志: " + capturedHttpMessages));
+            assertTrue(failLog.contains("req={}"));
+            assertTrue(failLog.contains("err=IllegalStateException: mock failure"));
         } finally {
             server.stop();
             rootLoggerConfig.removeAppender(testAppender.getName());

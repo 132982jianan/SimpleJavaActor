@@ -4,7 +4,6 @@ import game.common.modules.gomoku.GomokuReplayArchiveService;
 import game.common.redis.RedisKeyEnum;
 import game.common.redis.RedisManager;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -24,12 +23,15 @@ public final class GameTimeOffsetManager implements IService {
 
     private final ReentrantLock timeOffsetLock = new ReentrantLock();
 
-    private GomokuReplayArchiveService gomokuReplayArchiveService() {
-        return SingletonFactory.getInst(GomokuReplayArchiveService.class);
-    }
+    // 重置逻辑时钟前清理按旧逻辑时间已满 72 小时的五子棋棋谱，防止回拨复活
+    private GomokuReplayArchiveService gomokuReplayArchiveService;
+    // 持久化逻辑时间偏移量并提供时间修改期间的 Redis 互斥锁
+    private RedisManager redisManager;
 
-    private RedisManager redisManager() {
-        return SingletonFactory.getInst(RedisManager.class);
+    @Override
+    public void onInit() {
+        gomokuReplayArchiveService = GomokuReplayArchiveService.getIns();
+        redisManager = RedisManager.getIns();
     }
 
     /*
@@ -70,7 +72,7 @@ public final class GameTimeOffsetManager implements IService {
         return withTimeOffsetLock(() -> {
             long previousOffsetMillis = readPersistedOffsetMillis();
             long previousLogicalNowMillis = GameClock.systemNowMillis() + previousOffsetMillis;
-            gomokuReplayArchiveService().deleteExpiredAt(previousLogicalNowMillis);
+            gomokuReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis);
             writePersistedOffsetMillis(0L);
             GameClock.gmUpdateServerTimeOffset(0L, true);
             return 0L;
@@ -78,7 +80,7 @@ public final class GameTimeOffsetManager implements IService {
     }
 
     private long readPersistedOffsetMillis() {
-        String rawOffsetText = redisManager().getRedisCommands().get(RedisKeyEnum.GAME_TIME_OFFSET.getKey());
+        String rawOffsetText = redisManager.getRedisCommands().get(RedisKeyEnum.GAME_TIME_OFFSET.getKey());
         if (rawOffsetText == null || rawOffsetText.isBlank()) {
             return 0L;
         }
@@ -91,7 +93,7 @@ public final class GameTimeOffsetManager implements IService {
 
     private void writePersistedOffsetMillis(long offsetMillis) {
         long safeOffsetMillis = Math.max(0L, offsetMillis);
-        redisManager().getRedisCommands().set(RedisKeyEnum.GAME_TIME_OFFSET.getKey(), String.valueOf(safeOffsetMillis));
+        redisManager.getRedisCommands().set(RedisKeyEnum.GAME_TIME_OFFSET.getKey(), String.valueOf(safeOffsetMillis));
     }
 
     private <T> T withTimeOffsetLock(Supplier<T> action) {
@@ -100,7 +102,7 @@ public final class GameTimeOffsetManager implements IService {
             String lockName = RedisKeyEnum.GAME_TIME_OFFSET.getKey();
             String acquiredLockToken = null;
             for (int attempt = 1; attempt <= LOCK_RETRY_COUNT; attempt++) {
-                acquiredLockToken = redisManager().tryLock(lockName, RedisKeyEnum.LOCK.getExpireSeconds());
+                acquiredLockToken = redisManager.tryLock(lockName, RedisKeyEnum.LOCK.getExpireSeconds());
                 if (acquiredLockToken != null) {
                     break;
                 }
@@ -120,7 +122,7 @@ public final class GameTimeOffsetManager implements IService {
                 return action.get();
             } finally {
                 Thread.interrupted();
-                redisManager().unlock(lockName, acquiredLockToken);
+                redisManager.unlock(lockName, acquiredLockToken);
             }
         } finally {
             timeOffsetLock.unlock();

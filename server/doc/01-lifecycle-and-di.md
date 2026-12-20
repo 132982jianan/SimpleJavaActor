@@ -8,22 +8,53 @@
 - 统一底层基础设施初始化入口为 `CommonStart.start(kind, nodeId, servicePackages...)`：
   1. 初始化 `NodeContext`（节点类型、编号与进程名）
   2. 加载分层配置 `ConfigLoader`（内置 YAML -> Nacos 配置中心 -> 环境变量覆盖）
-  3. 启动 MongoDB（POJO Codec）、Redis（Lettuce 同步命令）与 Nacos 服务发现
-  4. 调用 `ServiceLifecycle.init(packages)` 自动扫描所有 `IService` 实现类并按 `EServiceOrder` 顺序注册至 `SingletonFactory`
-  5. 依次执行 `onInit()` -> 加载 Luban 配置表 -> 注册所有 `IActorHandler` -> `onAfterInit()`
+  3. 调用 `ServiceLifecycle.init(packages)` 自动扫描所有 `IService` 实现类，先全部登记至 `SingletonFactory`，再按 `EServiceOrder` 依次执行 `onInit()` 完成依赖字段绑定与基础初始化（天然支持多跳循环依赖）
+  4. 初始化 Nacos、加载 Luban 配置表、启动 MongoDB（POJO Codec）、Redis（Lettuce 同步命令）与分布式逻辑时钟偏移
+  5. 启动 Nacos 服务发现并调用 `ServiceLifecycle.start()` 执行全部组件的 `onAfterInit()`（含注册所有 `IActorHandler`）
 - 停服阶段注册 JVM `ShutdownHook`，严格按业务上层 -> Actor 排空 -> 网络/RPC 关闭 -> `ServiceLifecycle.shutdown()`（逆序调用 `onShutdown()`）-> 关闭基础设施释放资源。
 
-## 2. `SingletonFactory` 延迟依赖注入
+## 2. `SingletonFactory` 简洁依赖管理（`getIns()` + `onInit()` 字段绑定）
 
-业务服务（`XxxService`）、管理器（`XxxManager`）、协议处理器（`MsgXxxHandler`）与 Actor 注册器（`XxxActorHandler`）均实现 `IService`，**无需手写 Spring/Guice 容器**，通过延迟方法获取依赖：
+业务服务（`XxxService`）、管理器（`XxxManager`）、协议处理器（`MsgXxxHandler`）、HTTP 控制器（`XxxController`）、Actor 注册器（`XxxActorHandler`）与 gRPC 服务端（`XxxRpcImpl`）均实现 `IService`，**零 Spring/Guice、零注解、零反射黑盒**：
 
-```java
-public final class GomokuService implements IService {
-    private GomokuMatchManager gomokuMatchManager() {
-        return SingletonFactory.getInst(GomokuMatchManager.class);
-    }
-}
-```
+- **领域根 `XxxService` 与公共底座**提供一行静态入口 `getIns()`；**禁止业务 `manager/` 暴露 `public static getIns()`**：
+  ```java
+  public final class GomokuService implements IService {
+      private GomokuMatchManager gomokuMatchManager;
+
+      public static GomokuService getIns() {
+          return SingletonFactory.getInst(GomokuService.class);
+      }
+
+      @Override
+      public void onInit() {
+          gomokuMatchManager = SingletonFactory.getInst(GomokuMatchManager.class);
+      }
+
+      public void handleGomokuMatchStart(Player player) {
+          gomokuMatchManager.handleGomokuMatchStart(player);
+      }
+  }
+  ```
+- **所有托管业务组件完全统一（`Service` / `Manager` / `MsgXxxHandler` / `XxxController` / `XxxActorHandler` / `XxxRpcImpl`）**：一律在类顶部声明依赖字段（每条注入字段上方必须用 `// ...` 注释说明为何引入及用到了什么功能）、在 `onInit()` 中一次性绑定，业务方法体内只通过字段调用，禁止在 `onInit()` 之外散落调用 `.getIns()`：
+  ```java
+  public final class MsgGomokuMatchStartHandler extends AbsPlayerRequestHandler<Player, GomokuMatchStartReq> {
+      // 校验玩家状态、预扣入场费并加入五子棋快速匹配队列
+      private GomokuService gomokuService;
+
+      @Override
+      public void onInit() {
+          gomokuService = GomokuService.getIns();
+      }
+
+      @Override
+      public void handlePlayerRequest(Player player, GomokuMatchStartReq request) {
+          gomokuService.handleGomokuMatchStart(player);
+      }
+  }
+  ```
+- **非托管入口（`CommonStart` / `GameStart` / `RpcServer` / 单测）**直接通过 `XxxService.getIns()` 获取组件。
+- **单元测试**使用 `SingletonFactory.registerAndInit(services)` 一行完成注册与 `onInit()` 字段装配，测试结束调用 `SingletonFactory.clear()` 隔离状态。
 
 ## 3. 领域分层与自动化边界守卫
 
@@ -37,4 +68,6 @@ public final class GomokuService implements IService {
 `DomainServiceBoundaryTest` 在每次 `gradlew test` 时自动校验：
 1. 所有 `IConfigModule` 必须归属 `game.common.modules.*`；
 2. 所有 `IActorHandler` 必须归属 `game.<node>.modules.actorHandler`；
-3. `manager/` 只能被同领域 `XxxService` 或同领域兄弟 `manager` 依赖，且严禁 `manager` 回调本领域 `XxxService`。
+3. `manager/` 只能被同领域 `XxxService` 或同领域兄弟 `manager` 依赖、禁止暴露 `public static getIns()` 且严禁 `manager` 回调本领域 `XxxService`（反射 + 源码双层校验）；
+4. 禁止回退私有延迟 `SingletonFactory.getInst` getter 样板，并禁止托管组件在 `onInit()` 之外的业务方法体内直接调用 `.getIns()`；
+5. 全集群 5 类节点扫描并执行 `SingletonFactory.registerAndInit(...)` 依赖闭环校验通过。

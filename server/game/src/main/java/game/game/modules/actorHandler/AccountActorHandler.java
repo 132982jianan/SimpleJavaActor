@@ -2,7 +2,6 @@ package game.game.modules.actorHandler;
 
 import game.common.actor.AbsActorHandler;
 import game.common.actor.ActorRegistryBuilder;
-import game.common.service.SingletonFactory;
 import game.game.modules.account.AccountService;
 import game.game.modules.account.actor.AccountActor;
 import game.game.modules.account.actor.AccountActorId;
@@ -22,8 +21,12 @@ import game.rpc.proto.GameKickAccountAsk;
  功能：AccountActor 的消息注册入口。
  */
 public final class AccountActorHandler extends AbsActorHandler<AccountActorId, AccountActorState, AccountActor> {
-    private AccountService accountService() {
-        return SingletonFactory.getInst(AccountService.class);
+    // 处理 AccountActor 邮箱内的账号登录占位、客户端消息转发、心跳、登出与互踢
+    private AccountService accountService;
+
+    @Override
+    public void onInit() {
+        accountService = AccountService.getIns();
     }
 
     @Override
@@ -34,12 +37,12 @@ public final class AccountActorHandler extends AbsActorHandler<AccountActorId, A
         builder.protoRequestSpawn(
                 GameAccountLoginAsk.class,
                 GameAccountLoginAnswer.class,
-                (actor, ask, spawning) -> accountService().handleAccountLogin(actor, ask, spawning)
+                (actor, ask, spawning) -> accountService.handleAccountLogin(actor, ask, spawning)
         );
 
         //功能：（经 SessionActor 转发）处理选服和角色登录，并将已登录角色的业务消息投递给 PlayerActor。
         builder.protoRequest(GameClientMsgAsk.class, GameClientMsgAnswer.class, (actor, ask) -> {
-            accountService().handleAccountClientMsg(actor, ask);
+            accountService.handleAccountClientMsg(actor, ask);
             return GameClientMsgAnswer.newBuilder().setOk(true).build();
         });
 
@@ -47,19 +50,19 @@ public final class AccountActorHandler extends AbsActorHandler<AccountActorId, A
 
         //功能：（Game.SessionActor -> Game.AccountActor）核对会话 ID 后将心跳转发至在线 PlayerActor。
         builder.protoRequest(AccountHeartbeatAsk.class, AccountHeartbeatAnswer.class, (actor, ask) -> {
-            accountService().handleAccountHeartbeat(actor, ask);
+            accountService.handleAccountHeartbeat(actor, ask);
             return AccountHeartbeatAnswer.newBuilder().setOk(true).build();
         });
 
         //功能：（Game.SessionActor -> Game.AccountActor）核对本地会话 ID，释放对应账号占位并通知玩家下线。
         builder.protoRequest(GameAccountLogoutAsk.class, GameAccountLogoutAnswer.class, (actor, ask) -> {
-            accountService().handleAccountLogout(actor, ask);
+            accountService.handleAccountLogout(actor, ask);
             return GameAccountLogoutAnswer.newBuilder().setOk(true).build();
         });
 
         //功能：（新 Game.AccountActor -> 旧 Game.AccountActor，或停服）清理旧账号会话和占位，并通知踢下旧连接。
         builder.protoRequest(GameKickAccountAsk.class, GameKickAccountAnswer.class, (actor, ask) -> {
-            accountService().handleAccountKick(actor, ask.getReason(), ask.getMessage(), true);
+            accountService.handleAccountKick(actor, ask.getReason(), ask.getMessage(), true);
             return GameKickAccountAnswer.newBuilder().setOk(true).build();
         });
     }

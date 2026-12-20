@@ -21,31 +21,31 @@ import game.rpc.proto.SessionPushAsk;
  功能：Game 客户端会话领域服务唯一入口，监听分布式逻辑时钟变更并向在线会话广播校时。
  */
 public final class SessionService implements IService, IGameTimeListener {
-    private SessionActorManager sessionActorManager() {
-        return SingletonFactory.getInst(SessionActorManager.class);
-    }
+    // 向 SessionActor 邮箱投递建连、上行消息、断连、推送、踢出、时钟广播与停服关闭
+    private SessionActorManager sessionActorManager;
+    // 处理会话层心跳、账号登录校验、上行分流、下行写出与断连收尾逻辑
+    private SessionRouteManager sessionRouteManager;
+    // 订阅/注销本节点逻辑时钟变更事件以实时向全服在线会话广播校时
+    private GameTimeService gameTimeService;
 
-    private SessionRouteManager sessionRouteManager() {
-        return SingletonFactory.getInst(SessionRouteManager.class);
-    }
-
-    private GameTimeService gameTimeService() {
-        return SingletonFactory.getInst(GameTimeService.class);
+    public static SessionService getIns() {
+        return SingletonFactory.getInst(SessionService.class);
     }
 
     @Override
     public void onInit() {
-        GameTimeService service = SingletonFactory.findInst(GameTimeService.class);
-        if (service != null) {
-            service.addListener(this);
+        sessionActorManager = SingletonFactory.getInst(SessionActorManager.class);
+        sessionRouteManager = SingletonFactory.getInst(SessionRouteManager.class);
+        gameTimeService = SingletonFactory.findInst(GameTimeService.class);
+        if (gameTimeService != null) {
+            gameTimeService.addListener(this);
         }
     }
 
     @Override
     public void onShutdown() {
-        GameTimeService service = SingletonFactory.findInst(GameTimeService.class);
-        if (service != null) {
-            service.removeListener(this);
+        if (gameTimeService != null) {
+            gameTimeService.removeListener(this);
         }
     }
 
@@ -54,7 +54,7 @@ public final class SessionService implements IService, IGameTimeListener {
      */
     @Override
     public void onGameTimeChanged(long previousOffsetMillis, long newOffsetMillis, boolean forceReset) {
-        sessionActorManager().broadcastSessionActorSyncGameTime();
+        sessionActorManager.broadcastSessionActorSyncGameTime();
     }
 
     /*
@@ -65,90 +65,90 @@ public final class SessionService implements IService, IGameTimeListener {
             SessionConnectedAsk request,
             SessionActorState initialState
     ) {
-        return sessionActorManager().postSessionActorConnected(sessionId, request, initialState);
+        return sessionActorManager.postSessionActorConnected(sessionId, request, initialState);
     }
 
     /*
      功能：向 SessionActor 投递客户端上行业务消息。
      */
     public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk request) {
-        return sessionActorManager().postSessionActorClientMsg(sessionId, request);
+        return sessionActorManager.postSessionActorClientMsg(sessionId, request);
     }
 
     /*
      功能：向 SessionActor 投递连接断开事件。
      */
     public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk request) {
-        return sessionActorManager().postSessionActorDisconnected(sessionId, request);
+        return sessionActorManager.postSessionActorDisconnected(sessionId, request);
     }
 
     /*
      功能：向 SessionActor 投递下行客户端推送字节。
      */
     public boolean postSessionActorPush(SessionPushAsk request) {
-        return sessionActorManager().postSessionActorPush(request);
+        return sessionActorManager.postSessionActorPush(request);
     }
 
     /*
      功能：向 SessionActor 投递踢出客户端连接指令。
      */
     public boolean postSessionActorKick(SessionKickAsk request) {
-        return sessionActorManager().postSessionActorKick(request);
+        return sessionActorManager.postSessionActorKick(request);
     }
 
     /*
      功能：停服优雅关闭全部 SessionActor。
      */
     public void callAllSessionActorShutdown() {
-        sessionActorManager().callAllSessionActorShutdown();
+        sessionActorManager.callAllSessionActorShutdown();
     }
 
     /*
      功能：在 SessionActor 邮箱内分发客户端上行请求。
      */
     public void handleSessionClientMsg(SessionActor actor, SessionClientMsgAsk req) {
-        sessionRouteManager().handleClientMsg(actor, req);
+        sessionRouteManager.handleClientMsg(actor, req);
     }
 
     /*
      功能：在 SessionActor 邮箱内响应心跳保活并同步逻辑时间。
      */
     public void handleSessionHeartBeat(SessionActor actor, HeartBeatReq request) {
-        sessionRouteManager().handleHeartBeat(actor, request);
+        sessionRouteManager.handleHeartBeat(actor, request);
     }
 
     /*
      功能：在 SessionActor 邮箱内处理账号登录请求。
      */
     public void handleSessionAccountLogin(SessionActor actor, AccountLoginReq request) {
-        sessionRouteManager().handleAccountLogin(actor, request);
+        sessionRouteManager.handleAccountLogin(actor, request);
     }
 
     /*
      功能：在 SessionActor 邮箱内向客户端推送当前分布式逻辑时间。
      */
     public void handleSessionPushGameTime(SessionActorState state) {
-        sessionRouteManager().pushGameTime(state);
+        sessionRouteManager.pushGameTime(state);
     }
 
     /*
      功能：在 SessionActor 邮箱内写出下行客户端消息字节。
      */
     public void handleSessionPushBytes(SessionActorState state, SessionPushAsk request) {
-        sessionRouteManager().handlePush(state, request);
+        sessionRouteManager.handlePush(state, request);
     }
 
     /*
      功能：在 SessionActor 邮箱内踢出连接并关闭 SessionActor。
      */
     public void handleSessionKick(SessionActor actor, LogoutReason reason, String message) {
-        sessionRouteManager().handleKick(actor, reason, message);
+        sessionRouteManager.handleKick(actor, reason, message);
     }
 
     /*
      功能：在 SessionActor 邮箱内处理连接断开事件。
      */
     public void handleSessionDisconnected(SessionActor actor) {
-        sessionRouteManager().handleDisconnected(actor);
+        sessionRouteManager.handleDisconnected(actor);
     }
 }

@@ -23,16 +23,22 @@ import io.grpc.stub.StreamObserver;
  功能：Game 节点内部 gRPC 服务端实现，零 Bean 转换直接透传 Protobuf 至对应领域 Service。
  */
 public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase implements IService {
-    private AccountService accountService() {
-        return SingletonFactory.getInst(AccountService.class);
+    // 处理跨 Game 节点互踢旧账号占位 RPC 请求
+    private AccountService accountService;
+    // 向在线 PlayerActor 转发单人推送、全服广播、五子棋匹配成功通知与在线终局结算
+    private PlayerService playerService;
+    // 玩家不在线时兜底执行五子棋终局离线结算入账
+    private GomokuService gomokuService;
+
+    public static GameRpcImpl getIns() {
+        return SingletonFactory.getInst(GameRpcImpl.class);
     }
 
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
-    }
-
-    private GomokuService gomokuService() {
-        return SingletonFactory.getInst(GomokuService.class);
+    @Override
+    public void onInit() {
+        accountService = AccountService.getIns();
+        playerService = PlayerService.getIns();
+        gomokuService = GomokuService.getIns();
     }
 
     /*
@@ -40,7 +46,7 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void kickAccount(GameKickAccountAsk request, StreamObserver<GameKickAccountAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> accountService().callAccountActorKick(request));
+        RpcUnary.reply(responseObserver, () -> accountService.callAccountActorKick(request));
     }
 
     /*
@@ -48,7 +54,7 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void pushToPlayer(GamePushPlayerAsk request, StreamObserver<GamePushPlayerAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> playerService().postPlayerActorPush(request));
+        RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorPush(request));
     }
 
     /*
@@ -56,7 +62,7 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void broadcastOnline(GameBroadcastAsk request, StreamObserver<GameBroadcastAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> playerService().postAllPlayerActorBroadcast(request));
+        RpcUnary.reply(responseObserver, () -> playerService.postAllPlayerActorBroadcast(request));
     }
 
     /*
@@ -67,7 +73,7 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
             GameGomokuMatchSuccessAsk request,
             StreamObserver<GameGomokuMatchSuccessAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> playerService().callPlayerActorGomokuMatchSuccess(request));
+        RpcUnary.reply(responseObserver, () -> playerService.callPlayerActorGomokuMatchSuccess(request));
     }
 
     /*
@@ -79,8 +85,8 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
             StreamObserver<GameGomokuSettleAnswer> responseObserver
     ) {
         RpcUnary.reply(responseObserver, () -> {
-            GameGomokuSettleAnswer onlineAnswer = playerService().callPlayerActorGomokuGameSettle(request);
-            return onlineAnswer != null ? onlineAnswer : gomokuService().applyOfflineGomokuSettlement(request);
+            GameGomokuSettleAnswer onlineAnswer = playerService.callPlayerActorGomokuGameSettle(request);
+            return onlineAnswer != null ? onlineAnswer : gomokuService.applyOfflineGomokuSettlement(request);
         });
     }
 }

@@ -17,6 +17,10 @@ import java.util.Map;
 public final class PlayerRequestRegistry implements IService {
     private volatile Map<MsgId, AbsPlayerRequestHandler<?, ?>> msgId2PlayerRequestHandlerMap = Map.of();
 
+    public static PlayerRequestRegistry getIns() {
+        return SingletonFactory.getInst(PlayerRequestRegistry.class);
+    }
+
     @Override
     @SuppressWarnings("rawtypes")
     public void onInit() {

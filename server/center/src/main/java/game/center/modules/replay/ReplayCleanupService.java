@@ -18,9 +18,16 @@ public final class ReplayCleanupService implements IService {
     private static final long CLEANUP_INTERVAL_SECONDS = 60L;
 
     private volatile ScheduledFuture<?> cleanupTask;
+    // 按当前分布式逻辑时钟定期删除已满 72 小时的过期五子棋棋谱
+    private GomokuReplayArchiveService gomokuReplayArchiveService;
 
-    private GomokuReplayArchiveService gomokuReplayArchiveService() {
-        return SingletonFactory.getInst(GomokuReplayArchiveService.class);
+    public static ReplayCleanupService getIns() {
+        return SingletonFactory.getInst(ReplayCleanupService.class);
+    }
+
+    @Override
+    public void onInit() {
+        gomokuReplayArchiveService = GomokuReplayArchiveService.getIns();
     }
 
     @Override
@@ -48,7 +55,7 @@ public final class ReplayCleanupService implements IService {
      */
     public void cleanupExpiredReplays() {
         try {
-            long deletedCount = gomokuReplayArchiveService().deleteExpiredAt(GameClock.nowMillis());
+            long deletedCount = gomokuReplayArchiveService.deleteExpiredAt(GameClock.nowMillis());
             if (deletedCount > 0L) {
                 logger.info("已清理过期五子棋棋谱数量: {}", deletedCount);
             }

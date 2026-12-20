@@ -2,21 +2,25 @@
 chcp 65001 >nul
 setlocal EnableExtensions
 
-rem 所有路径相对脚本所在目录（%~dp0）解析，无本机绝对路径依赖
+rem 所有路径相对脚本所在目录（%~dp0）解析，规范化为无 .. 的绝对路径供 Docker 挂载
 set "DEPLOY_DIR=%~dp0"
-set "ENV_FILE=%DEPLOY_DIR%.env"
-set "ROOT_DIR=%DEPLOY_DIR%.."
+if "%DEPLOY_DIR:~-1%"=="\" set "DEPLOY_DIR=%DEPLOY_DIR:~0,-1%"
+for %%I in ("%DEPLOY_DIR%\..") do set "ROOT_DIR=%%~fI"
+set "ENV_FILE=%DEPLOY_DIR%\.env"
 set "SERVER_DIR=%ROOT_DIR%\server"
 set "DIST_DIR=%SERVER_DIR%\server\build\install\server"
-set "TARGET_DIR=%DEPLOY_DIR%data\gameserver"
+set "TARGET_DIR=%DEPLOY_DIR%\data\gameserver"
+set "GRADLE_CACHE_VOLUME=simplejavaactor-gradle-cache"
 
 set "SKIP_BUILD=0"
+set "SKIP_TEST=0"
 set "NO_PAUSE=0"
 
 :parse_args
 if "%~1"=="" goto :args_done
 if /I "%~1"=="--skip-build" set "SKIP_BUILD=1"
 if /I "%~1"=="--no-build" set "SKIP_BUILD=1"
+if /I "%~1"=="--skip-test" set "SKIP_TEST=1"
 if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
 shift
 goto :parse_args
@@ -29,7 +33,7 @@ if not exist "%ENV_FILE%" (
     goto :failed
 )
 
-set "REQUIRED_ENV_VARS=NACOS_IMAGE MONGODB_IMAGE REDIS_IMAGE GAME_SERVER_IMAGE CONTAINER_TIMEZONE MONGODB_CONTAINER_USER RPC_CONFIG_PUBLIC_IP RPC_CONFIG_PORT_OFFSET HOST_PORT_NACOS HOST_PORT_NACOS_HTTP HOST_PORT_NACOS_GRPC HOST_PORT_REDIS HOST_PORT_MONGODB HOST_PORT_PORTAL HOST_PORT_PORTAL_RPC HOST_PORT_GAME1 HOST_PORT_GAME1_RPC HOST_PORT_GAME2 HOST_PORT_GAME2_RPC HOST_PORT_CENTER_RPC HOST_PORT_ROOM1_RPC HOST_PORT_ROOM2_RPC HOST_PORT_INSIGHT HOST_PORT_INSIGHT_RPC"
+set "REQUIRED_ENV_VARS=NACOS_IMAGE MONGODB_IMAGE REDIS_IMAGE JAVA_BUILDER_IMAGE GAME_SERVER_IMAGE CONTAINER_TIMEZONE MONGODB_CONTAINER_USER RPC_CONFIG_PUBLIC_IP RPC_CONFIG_PORT_OFFSET HOST_PORT_NACOS HOST_PORT_NACOS_HTTP HOST_PORT_NACOS_GRPC HOST_PORT_REDIS HOST_PORT_MONGODB HOST_PORT_PORTAL HOST_PORT_PORTAL_RPC HOST_PORT_GAME1 HOST_PORT_GAME1_RPC HOST_PORT_GAME2 HOST_PORT_GAME2_RPC HOST_PORT_CENTER_RPC HOST_PORT_ROOM1_RPC HOST_PORT_ROOM2_RPC HOST_PORT_INSIGHT HOST_PORT_INSIGHT_RPC"
 for %%K in (%REQUIRED_ENV_VARS%) do set "%%K="
 
 for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%ENV_FILE%") do (
@@ -54,22 +58,27 @@ echo   起服顺序: infra -^> center -^> room/game -^> portal/insight
 echo ============================================================
 echo.
 
+set "GRADLE_TASKS=test :server:installDist"
+if "%SKIP_TEST%"=="1" set "GRADLE_TASKS=:server:installDist"
+
 if "%SKIP_BUILD%"=="1" (
-    echo [1/4] 已指定 --skip-build，跳过 Gradle 编译打包...
+    echo [1/4] 已指定 --skip-build，跳过 Docker JDK 25 编译打包...
 ) else (
-    echo [1/4] 正在编译并打包服务端发行目录（:server:installDist）...
-    pushd "%SERVER_DIR%"
-    call gradlew.bat :server:installDist
+    echo [1/4] 正在 Docker JDK 25 容器内执行 Gradle（%GRADLE_TASKS%，本地无需安装 JDK）...
+    docker run --rm ^
+        -e GRADLE_USER_HOME=/gradle-cache ^
+        -v "%ROOT_DIR%:/workspace" ^
+        -v "%GRADLE_CACHE_VOLUME%:/gradle-cache" ^
+        -w /workspace/server ^
+        "%JAVA_BUILDER_IMAGE%" sh -c "set -e; sh ./gradlew --no-daemon --console=plain %GRADLE_TASKS%"
     if errorlevel 1 (
-        echo [ERROR] Gradle 编译打包失败
-        popd
+        echo [ERROR] Docker 容器内 Gradle 编译或测试失败
         goto :failed
     )
-    popd
 )
 
 echo [2/4] 正在按依赖逆序优雅关闭现有 Docker Compose 集群...
-call "%DEPLOY_DIR%stop.bat" --no-pause
+call "%DEPLOY_DIR%\stop.bat" --no-pause
 if errorlevel 1 (
     echo [WARN] 优雅停服返回非零状态，将继续同步产物并启动...
 )

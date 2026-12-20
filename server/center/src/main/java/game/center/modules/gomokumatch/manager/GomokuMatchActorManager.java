@@ -13,7 +13,6 @@ import game.common.nacos.NodeInfo;
 import game.common.nacos.NodeKind;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.proto.ErrorCode;
 import game.proto.GomokuPieceColor;
@@ -41,16 +40,18 @@ import org.slf4j.LoggerFactory;
 public final class GomokuMatchActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(GomokuMatchActorManager.class);
 
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
-    }
+    // 向 GomokuMatchActor 邮箱执行入队与取消匹配的同步调用
+    private ActorManagerService actorManagerService;
+    // 配对成功开房时生成全局唯一的五子棋房间 ID
+    private IdService idService;
+    // 入队前校验玩家是否已在房间，开房后向 GomokuRoomMgrActor 登记房间路由
+    private GomokuRoomRouteService gomokuRoomRouteService;
 
-    private IdService idService() {
-        return SingletonFactory.getInst(IdService.class);
-    }
-
-    private GomokuRoomRouteService gomokuRoomRouteService() {
-        return SingletonFactory.getInst(GomokuRoomRouteService.class);
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
+        idService = IdService.getIns();
+        gomokuRoomRouteService = GomokuRoomRouteService.getIns();
     }
 
     private GomokuMatchActorState ensureState(GomokuMatchActor actor) {
@@ -70,7 +71,7 @@ public final class GomokuMatchActorManager implements IService {
         GomokuMatchActorState state = ensureState(actor);
         long playerId = request.getBrief().getPlayerId();
 
-        GomokuRoomMgrQueryPlayerAnswer gomokuRoomQuery = gomokuRoomRouteService()
+        GomokuRoomMgrQueryPlayerAnswer gomokuRoomQuery = gomokuRoomRouteService
                 .callGomokuRoomMgrActorQueryPlayerRoom(
                         GomokuRoomMgrQueryPlayerAsk.newBuilder().setPlayerId(playerId).build()
                 );
@@ -122,7 +123,7 @@ public final class GomokuMatchActorManager implements IService {
      功能：投递玩家加入五子棋匹配队列请求至 GomokuMatchActor。
      */
     public CenterJoinGomokuMatchAnswer callGomokuMatchActorJoinMatch(CenterJoinGomokuMatchAsk request) {
-        CenterJoinGomokuMatchAnswer answer = actorManagerService().callProto(GomokuMatchActorId.INSTANCE, request);
+        CenterJoinGomokuMatchAnswer answer = actorManagerService.callProto(GomokuMatchActorId.INSTANCE, request);
         return answer != null
                 ? answer
                 : CenterJoinGomokuMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
@@ -132,7 +133,7 @@ public final class GomokuMatchActorManager implements IService {
      功能：投递玩家取消五子棋匹配请求至 GomokuMatchActor。
      */
     public CenterCancelGomokuMatchAnswer callGomokuMatchActorCancelMatch(CenterCancelGomokuMatchAsk request) {
-        CenterCancelGomokuMatchAnswer answer = actorManagerService().callProto(GomokuMatchActorId.INSTANCE, request);
+        CenterCancelGomokuMatchAnswer answer = actorManagerService.callProto(GomokuMatchActorId.INSTANCE, request);
         return answer != null
                 ? answer
                 : CenterCancelGomokuMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).setRemoved(false).build();
@@ -154,7 +155,7 @@ public final class GomokuMatchActorManager implements IService {
         boolean firstIsBlack = ThreadLocalRandom.current().nextBoolean();
         GomokuMatchEntry blackMatchEntry = firstIsBlack ? firstMatchEntry : secondMatchEntry;
         GomokuMatchEntry whiteMatchEntry = firstIsBlack ? secondMatchEntry : firstMatchEntry;
-        long roomId = idService().newGomokuRoomId();
+        long roomId = idService.newGomokuRoomId();
 
         GomokuRoomCreateAnswer createResp = Cluster.callGomokuRoom(roomNode.nodeId(), stub -> stub.createGomokuRoom(
                 GomokuRoomCreateAsk.newBuilder()
@@ -180,7 +181,7 @@ public final class GomokuMatchActorManager implements IService {
             return;
         }
 
-        gomokuRoomRouteService().callGomokuRoomMgrActorRegisterRoom(
+        gomokuRoomRouteService.callGomokuRoomMgrActorRegisterRoom(
                 GomokuRoomMgrRegisterAsk.newBuilder()
                         .setRoomId(roomId)
                         .setRoomNodeId(roomNode.nodeId().id())

@@ -24,6 +24,16 @@ public final class SingletonFactory {
         }
     }
 
+    /*
+     功能：登记全部组件并依次触发 onInit() 完成单例依赖装配与初始化（供启动基座与单元测试使用）。
+     */
+    public static void registerAndInit(Collection<? extends IService> services) {
+        register(services);
+        for (IService service : services) {
+            service.onInit();
+        }
+    }
+
     public static void registerOne(IService service) {
         serviceClass2InstanceMap.put(service.getClass(), service);
     }

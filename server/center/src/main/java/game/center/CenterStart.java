@@ -9,7 +9,6 @@ import game.common.nacos.NodeId;
 import game.common.nacos.NodeInfo;
 import game.common.nacos.NodeKind;
 import game.common.rpc.RpcServer;
-import game.common.service.SingletonFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,7 +32,7 @@ public final class CenterStart implements IServerStart {
     @Override
     public void start(NodeId nodeId) {
         NodeInfo nodeInfo = CommonStart.start(NodeKind.center, nodeId, PackageConstant.CENTER_SERVICES);
-        CenterRpcImpl centerRpcImpl = SingletonFactory.getInst(CenterRpcImpl.class);
+        CenterRpcImpl centerRpcImpl = CenterRpcImpl.getIns();
 
         RpcServer rpc = new RpcServer(nodeInfo.privateRpcPort(), centerRpcImpl);
         rpc.start();

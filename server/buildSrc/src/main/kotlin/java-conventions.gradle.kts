@@ -14,10 +14,10 @@ plugins {
 version = ""
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -32,5 +32,8 @@ tasks.withType(Javadoc::class.java).configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    jvmArgs("-Djdk.tracePinnedThreads=short")
+    jvmArgs(
+        "--enable-native-access=ALL-UNNAMED",
+        "--sun-misc-unsafe-memory-access=allow",
+    )
 }

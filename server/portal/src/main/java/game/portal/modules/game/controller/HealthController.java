@@ -6,7 +6,6 @@ import game.common.http.HttpEndpoint;
 import game.common.http.HttpPath;
 import game.common.http.HttpVerb;
 import game.common.http.IResourceHandler;
-import game.common.service.SingletonFactory;
 import game.portal.modules.game.GameRouteService;
 import game.portal.modules.game.model.HealthResponse;
 
@@ -21,12 +20,16 @@ public final class HealthController
     public record Path() {
     }
 
-    private GameRouteService gameRouteService() {
-        return SingletonFactory.getInst(GameRouteService.class);
+    // 采集核心业务节点存活数量用于健康检查响应
+    private GameRouteService gameRouteService;
+
+    @Override
+    public void onInit() {
+        gameRouteService = GameRouteService.getIns();
     }
 
     @Override
     public HealthResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
-        return gameRouteService().getHealthStatus();
+        return gameRouteService.getHealthStatus();
     }
 }

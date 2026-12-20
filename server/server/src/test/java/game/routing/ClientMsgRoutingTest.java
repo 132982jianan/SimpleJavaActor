@@ -31,11 +31,8 @@ class ClientMsgRoutingTest {
     @Test
     void everyClientRequestHasExactlyOneEntryInGame() {
         List<IService> components = ServiceRegistry.scan("game.common", "game.game");
-        SingletonFactory.register(components);
+        SingletonFactory.registerAndInit(components);
         try {
-            for (IService component : components) {
-                component.onInit();
-            }
             List<AbsPlayerRequestHandler<?, ?>> handlers = new ArrayList<>();
             for (IService component : components) {
                 if (component instanceof AbsPlayerRequestHandler<?, ?> handler) {
@@ -52,7 +49,7 @@ class ClientMsgRoutingTest {
             assertEquals(Set.copyOf(requests), handlerMsgIds);
             assertEquals(requests.size(), handlers.size());
 
-            PlayerRequestRegistry registry = SingletonFactory.getInst(PlayerRequestRegistry.class);
+            PlayerRequestRegistry registry = PlayerRequestRegistry.getIns();
             for (MsgId id : requests) {
                 if (id == MsgId.MsgHeartBeatReq || id == MsgId.MsgAccountLoginReq) {
                     assertNotNull(registry.find(id, SessionActor.class), "缺少 SessionActor Handler: " + id);

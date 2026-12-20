@@ -12,7 +12,6 @@ import game.common.nacos.NodeId;
 import game.common.proto.ClientMsgProtocol;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.proto.ChatChannel;
 import game.proto.ChatHistoryResp;
@@ -65,12 +64,15 @@ import org.slf4j.LoggerFactory;
 public final class GomokuRoomGameManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(GomokuRoomGameManager.class);
 
-    private GomokuReplayArchiveService gomokuReplayArchiveService() {
-        return SingletonFactory.getInst(GomokuReplayArchiveService.class);
-    }
+    // 终局时将完整五子棋动作棋谱归档至 MongoDB 供 72 小时内回放
+    private GomokuReplayArchiveService gomokuReplayArchiveService;
+    // 建房时分配唯一棋谱 ID，房内聊天时生成聊天消息 ID
+    private IdService idService;
 
-    private IdService idService() {
-        return SingletonFactory.getInst(IdService.class);
+    @Override
+    public void onInit() {
+        gomokuReplayArchiveService = GomokuReplayArchiveService.getIns();
+        idService = IdService.getIns();
     }
 
     /*
@@ -84,7 +86,7 @@ public final class GomokuRoomGameManager implements IService {
 
         GomokuRoomActorState state = new GomokuRoomActorState(
                 actor.getActorId().roomId(),
-                idService().newGomokuReplayId()
+                idService.newGomokuReplayId()
         );
         for (GomokuRoomPlayerInit initPlayer : req.getPlayersList()) {
             GomokuPieceColor parsedColor = GomokuPieceColor.forNumber(initPlayer.getColor());
@@ -379,7 +381,7 @@ public final class GomokuRoomGameManager implements IService {
         }
 
         ChatMessage chatMsg = ChatMessage.newBuilder()
-                .setMsgUid(idService().newChatId())
+                .setMsgUid(idService.newChatId())
                 .setChannel(ChatChannel.ChatRoom)
                 .setSenderId(playerId)
                 .setSenderName(player.getBrief().getNickname())
@@ -459,7 +461,7 @@ public final class GomokuRoomGameManager implements IService {
     private void archiveWithRetry(DbGomokuReplay finishedReplay) {
         for (int attempt = 1; attempt <= 3; attempt++) {
             try {
-                gomokuReplayArchiveService().archiveFinishedGame(finishedReplay);
+                gomokuReplayArchiveService.archiveFinishedGame(finishedReplay);
                 return;
             } catch (Exception failure) {
                 logger.error("五子棋终局棋谱写入失败: replayId={}, attempt={}", finishedReplay.getId(), attempt, failure);

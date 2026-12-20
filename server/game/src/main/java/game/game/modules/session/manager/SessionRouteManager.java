@@ -6,7 +6,6 @@ import game.common.log.MsgLog;
 import game.common.proto.ClientMsgProtocol;
 import game.common.proto.ProtoHelper;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.clientMessage.registry.PlayerRequestRegistry;
@@ -40,12 +39,15 @@ import org.slf4j.LoggerFactory;
 public final class SessionRouteManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(SessionRouteManager.class);
 
-    private AccountService accountService() {
-        return SingletonFactory.getInst(AccountService.class);
-    }
+    // 转发账号登录占位、已登录业务消息、心跳及断连释放账号请求至 AccountActor
+    private AccountService accountService;
+    // 按消息号查找 SessionActor 阶段可处理的客户端请求处理器（心跳与账号登录）
+    private PlayerRequestRegistry playerRequestRegistry;
 
-    private PlayerRequestRegistry playerRequestRegistry() {
-        return SingletonFactory.getInst(PlayerRequestRegistry.class);
+    @Override
+    public void onInit() {
+        accountService = AccountService.getIns();
+        playerRequestRegistry = PlayerRequestRegistry.getIns();
     }
 
     /*
@@ -55,7 +57,7 @@ public final class SessionRouteManager implements IService {
         SessionActorState state = actor.getState();
         MsgId msgId = req.getMsgId();
 
-        AbsPlayerRequestHandler<SessionActor, ?> handler = playerRequestRegistry().find(msgId, SessionActor.class);
+        AbsPlayerRequestHandler<SessionActor, ?> handler = playerRequestRegistry.find(msgId, SessionActor.class);
         if (handler != null) {
             boolean dispatched = handler.dispatchPlayerRequest(
                     actor,
@@ -77,7 +79,7 @@ public final class SessionRouteManager implements IService {
             return;
         }
 
-        accountService().postAccountActorClientMsg(GameClientMsgAsk.newBuilder()
+        accountService.postAccountActorClientMsg(GameClientMsgAsk.newBuilder()
                 .setAccountId(accountId)
                 .setSessionId(actor.getActorId().sessionId())
                 .setMsgId(msgId)
@@ -96,7 +98,7 @@ public final class SessionRouteManager implements IService {
                 false
         );
         if (state.getAccountId() != null) {
-            accountService().postAccountActorHeartbeat(state.getAccountId(), actor.getActorId().sessionId());
+            accountService.postAccountActorHeartbeat(state.getAccountId(), actor.getActorId().sessionId());
         }
     }
 
@@ -181,7 +183,7 @@ public final class SessionRouteManager implements IService {
         SessionActorState state = actor.getState();
         String accountId = state.getAccountId();
         if (!state.isKicked() && accountId != null) {
-            accountService().callAccountActorLogout(GameAccountLogoutAsk.newBuilder()
+            accountService.callAccountActorLogout(GameAccountLogoutAsk.newBuilder()
                     .setAccountId(accountId)
                     .setSessionId(actor.getActorId().sessionId())
                     .setReason(LogoutReason.LogoutNormal)
@@ -212,7 +214,7 @@ public final class SessionRouteManager implements IService {
             return;
         }
 
-        GameAccountLoginAnswer loginResp = accountService().callAccountActorLogin(GameAccountLoginAsk.newBuilder()
+        GameAccountLoginAnswer loginResp = accountService.callAccountActorLogin(GameAccountLoginAsk.newBuilder()
                 .setAccountId(accountId)
                 .setLoginName(trimmedName)
                 .setSessionId(actor.getActorId().sessionId())

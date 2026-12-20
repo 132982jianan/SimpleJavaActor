@@ -9,6 +9,7 @@ import game.common.mongo.Db;
 import game.common.mongo.GlobalDb;
 import game.common.nacos.NodeInfo;
 import game.common.service.IService;
+import game.common.service.SingletonFactory;
 import java.util.concurrent.locks.ReentrantLock;
 
 /*
@@ -17,6 +18,10 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class IdService implements IService {
     private final ReentrantLock chatIdLock = new ReentrantLock();
     private volatile IdGroup chatIdGroup;
+
+    public static IdService getIns() {
+        return SingletonFactory.getInst(IdService.class);
+    }
 
     private IdGroup ensureChatIdGroup() {
         IdGroup existing = this.chatIdGroup;

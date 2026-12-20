@@ -7,7 +7,6 @@ import game.common.modules.rank.model.RankStanding;
 import game.common.redis.RedisKeyEnum;
 import game.common.redis.RedisManager;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import io.lettuce.core.KeyValue;
 import io.lettuce.core.ScoredValue;
 import io.lettuce.core.api.sync.RedisCommands;
@@ -24,8 +23,12 @@ public final class RankRedisManager implements IService {
     private static final long RANK_TIME_UPPER_BOUND_MILLIS = Instant.parse("2100-01-01T00:00:00Z").toEpochMilli();
     private static final ObjectMapper RANK_META_JSON = HttpHandlerRegistry.HTTP_JSON;
 
-    private RedisManager redisManager() {
-        return SingletonFactory.getInst(RedisManager.class);
+    // 执行 Redis ZSet/Hash 命令与服务端时钟读取，维护排行榜分数与玩家元数据
+    private RedisManager redisManager;
+
+    @Override
+    public void onInit() {
+        redisManager = RedisManager.getIns();
     }
 
     /*
@@ -42,20 +45,20 @@ public final class RankRedisManager implements IService {
      功能：获取排行榜排序使用的当前 Redis 服务端毫秒时间戳。
      */
     public long currentRankTimeMillis() {
-        return redisManager().currentRedisTimeMillis();
+        return redisManager.currentRedisTimeMillis();
     }
 
     /*
      功能：更新指定榜单 ZSet；若玩家当前整数分值未变化则保留原达成顺序。
      */
     public void updateRankScore(String rankKey, long playerId, long value, Long epochMillis) {
-        RedisCommands<String, String> commands = redisManager().getRedisCommands();
+        RedisCommands<String, String> commands = redisManager.getRedisCommands();
         String playerIdText = String.valueOf(playerId);
         Double currentScore = commands.zscore(rankKey, playerIdText);
         if (currentScore != null && currentScore.longValue() == value) {
             return;
         }
-        long actualEpochMillis = epochMillis != null ? epochMillis : redisManager().currentRedisTimeMillis();
+        long actualEpochMillis = epochMillis != null ? epochMillis : redisManager.currentRedisTimeMillis();
         commands.zadd(rankKey, encodeRankScore(value, actualEpochMillis), playerIdText);
     }
 
@@ -65,7 +68,7 @@ public final class RankRedisManager implements IService {
     public void updateRankPlayerMeta(RankPlayerMeta meta) {
         try {
             String json = RANK_META_JSON.writeValueAsString(meta);
-            redisManager().getRedisCommands().hset(
+            redisManager.getRedisCommands().hset(
                     RedisKeyEnum.RANK_PLAYER_META_HASH.getKey(),
                     String.valueOf(meta.playerId()),
                     json
@@ -80,7 +83,7 @@ public final class RankRedisManager implements IService {
      */
     public List<RankStanding> getTopRank(String rankKey, int limit) {
         int safeLimit = Math.max(1, limit);
-        List<ScoredValue<String>> scoredValues = redisManager().getRedisCommands()
+        List<ScoredValue<String>> scoredValues = redisManager.getRedisCommands()
                 .zrevrangeWithScores(rankKey, 0L, safeLimit - 1L);
         List<RankStanding> result = new ArrayList<>(scoredValues.size());
         for (ScoredValue<String> scoredValue : scoredValues) {
@@ -95,7 +98,7 @@ public final class RankRedisManager implements IService {
      功能：查询玩家在指定榜单中的名次（从 1 开始；未上榜返回 0）。
      */
     public int getPlayerRank(String rankKey, long playerId) {
-        Long rankIndex = redisManager().getRedisCommands().zrevrank(rankKey, String.valueOf(playerId));
+        Long rankIndex = redisManager.getRedisCommands().zrevrank(rankKey, String.valueOf(playerId));
         if (rankIndex == null) {
             return 0;
         }
@@ -113,7 +116,7 @@ public final class RankRedisManager implements IService {
         for (int i = 0; i < playerIds.size(); i++) {
             fields[i] = String.valueOf(playerIds.get(i));
         }
-        List<KeyValue<String, String>> hashEntries = redisManager().getRedisCommands()
+        List<KeyValue<String, String>> hashEntries = redisManager.getRedisCommands()
                 .hmget(RedisKeyEnum.RANK_PLAYER_META_HASH.getKey(), fields);
         Map<Long, RankPlayerMeta> playerId2RankPlayerMetaMap = new LinkedHashMap<>();
         for (KeyValue<String, String> entry : hashEntries) {

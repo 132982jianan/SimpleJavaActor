@@ -1,5 +1,6 @@
 package game.game.modules.player;
 
+import game.common.actor.ActorManagerService;
 import game.common.db.DbPlayer;
 import game.common.db.model.GomokuPlayerStats;
 import game.common.modules.event.EventService;
@@ -47,7 +48,12 @@ class PlayerDailyResetTest {
         eventService = new EventService();
         eventManager = new EventManager();
         dailyResetManager = new PlayerDailyResetManager();
-        SingletonFactory.register(List.of(eventService, eventManager, dailyResetManager));
+        SingletonFactory.registerAndInit(List.of(
+                new ActorManagerService(),
+                eventService,
+                eventManager,
+                dailyResetManager
+        ));
 
         eventService.register(PlayerLoginEventData.class, this, e -> calls.add("init:" + e.newDay()));
         eventService.register(PlayerSyncModuleDataEventData.class, this, e -> calls.add("sync:" + e.login()));

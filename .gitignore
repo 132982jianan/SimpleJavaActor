@@ -13,6 +13,7 @@ deploy/.env
 deploy/data/mongodb/
 deploy/data/redis/
 deploy/data/nacos/
+deploy/data/gradle-cache/
 deploy/logs/
 deploy/data/gameserver/bin/
 deploy/data/gameserver/lib/

@@ -1,7 +1,6 @@
 package game.common.rpc;
 
 import game.common.concurrent.VirtualExecutors;
-import game.common.service.SingletonFactory;
 import io.grpc.BindableService;
 import io.grpc.Metadata;
 import io.grpc.Server;
@@ -37,7 +36,7 @@ public final class RpcServer {
     @SuppressWarnings("deprecation")
     public RpcServer(int port, int maxInboundMessageSize, BindableService... services) {
         this.port = port;
-        DaemonRpcImpl daemonRpcImpl = SingletonFactory.getInst(DaemonRpcImpl.class);
+        DaemonRpcImpl daemonRpcImpl = DaemonRpcImpl.getIns();
 
         ServerBuilder<?> serverBuilder = ServerBuilder.forPort(port)
                 .executor(VirtualExecutors.taskExecutor())

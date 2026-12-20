@@ -35,7 +35,7 @@ public final class RoomStart implements IServerStart {
     @Override
     public void start(NodeId nodeId) {
         NodeInfo nodeInfo = CommonStart.start(NodeKind.room, nodeId, PackageConstant.ROOM_SERVICES);
-        GomokuRoomRpcImpl gomokuRoomRpcImpl = SingletonFactory.getInst(GomokuRoomRpcImpl.class);
+        GomokuRoomRpcImpl gomokuRoomRpcImpl = GomokuRoomRpcImpl.getIns();
 
         RpcServer rpc = new RpcServer(nodeInfo.privateRpcPort(), gomokuRoomRpcImpl);
         rpc.start();

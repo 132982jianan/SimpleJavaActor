@@ -29,8 +29,16 @@ import io.grpc.stub.StreamObserver;
  功能：Room 节点五子棋玩法 gRPC 服务端实现，零 Bean 转换直接透传 Protobuf 至 GomokuRoomService。
  */
 public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoomRpcServiceImplBase implements IService {
-    private GomokuRoomService gomokuRoomService() {
-        return SingletonFactory.getInst(GomokuRoomService.class);
+    // 将建房、重连、离线、落子、认输、求和及房内聊天 RPC 转发至对应 GomokuRoomActor
+    private GomokuRoomService gomokuRoomService;
+
+    public static GomokuRoomRpcImpl getIns() {
+        return SingletonFactory.getInst(GomokuRoomRpcImpl.class);
+    }
+
+    @Override
+    public void onInit() {
+        gomokuRoomService = GomokuRoomService.getIns();
     }
 
     /*
@@ -38,7 +46,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
      */
     @Override
     public void createGomokuRoom(GomokuRoomCreateAsk request, StreamObserver<GomokuRoomCreateAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorCreate(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorCreate(request));
     }
 
     /*
@@ -49,7 +57,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomPlayerReconnectAsk request,
             StreamObserver<GomokuRoomPlayerReconnectAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorPlayerReconnect(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorPlayerReconnect(request));
     }
 
     /*
@@ -60,7 +68,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomPlayerOfflineAsk request,
             StreamObserver<GomokuRoomPlayerOfflineAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorPlayerOffline(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorPlayerOffline(request));
     }
 
     /*
@@ -68,7 +76,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
      */
     @Override
     public void gomokuMove(GomokuRoomMoveAsk request, StreamObserver<GomokuRoomMoveAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorMove(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorMove(request));
     }
 
     /*
@@ -76,7 +84,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
      */
     @Override
     public void gomokuResign(GomokuRoomResignAsk request, StreamObserver<GomokuRoomResignAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorResign(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorResign(request));
     }
 
     /*
@@ -87,7 +95,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomDrawOfferAsk request,
             StreamObserver<GomokuRoomDrawOfferAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorDrawOffer(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorDrawOffer(request));
     }
 
     /*
@@ -98,7 +106,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomDrawRespondAsk request,
             StreamObserver<GomokuRoomDrawRespondAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorDrawRespond(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorDrawRespond(request));
     }
 
     /*
@@ -109,7 +117,7 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomChatHistoryAsk request,
             StreamObserver<GomokuRoomChatHistoryAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorChatHistory(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorChatHistory(request));
     }
 
     /*
@@ -120,6 +128,6 @@ public final class GomokuRoomRpcImpl extends GomokuRoomRpcServiceGrpc.GomokuRoom
             GomokuRoomChatSendAsk request,
             StreamObserver<GomokuRoomChatSendAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorChatSend(request));
+        RpcUnary.reply(responseObserver, () -> gomokuRoomService.callGomokuRoomActorChatSend(request));
     }
 }

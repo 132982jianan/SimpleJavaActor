@@ -6,7 +6,6 @@ import game.common.modules.event.EventService;
 import game.common.mongo.Db;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.game.modules.event.model.PlayerGameSettledEventData;
 import game.game.modules.player.PlayerService;
@@ -27,16 +26,18 @@ import org.slf4j.LoggerFactory;
 public final class GomokuSettleManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(GomokuSettleManager.class);
 
-    private EventService eventService() {
-        return SingletonFactory.getInst(EventService.class);
-    }
+    // 终局入账后向本服领域事件总线发布对局结算完成事件
+    private EventService eventService;
+    // 结算更新积分与豆子后同步刷新 Redis 积分榜与豆子榜
+    private RankService rankService;
+    // 推送在线结算后的最新玩家资料快照并同步简要资料至 Center
+    private PlayerService playerService;
 
-    private RankService rankService() {
-        return SingletonFactory.getInst(RankService.class);
-    }
-
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    @Override
+    public void onInit() {
+        eventService = EventService.getIns();
+        rankService = RankService.getIns();
+        playerService = PlayerService.getIns();
     }
 
     /*
@@ -59,14 +60,14 @@ public final class GomokuSettleManager implements IService {
         DbPlayer settledPlayer = applyDelta(state.getDbPlayer(), req);
         state.setDbPlayer(settledPlayer);
 
-        eventService().sendEventData(
+        eventService.sendEventData(
                 PlayerGameSettledEventData.fromGomoku(state, req, GameClock.nowMillis())
         );
 
         DbPlayer latestPlayer = state.getDbPlayer();
-        rankService().syncPlayerRank(latestPlayer);
-        playerService().postCenterUpdatePlayerBrief(latestPlayer, true);
-        playerService().postPlayerInfoSync(state);
+        rankService.syncPlayerRank(latestPlayer);
+        playerService.postCenterUpdatePlayerBrief(latestPlayer, true);
+        playerService.postPlayerInfoSync(state);
 
         return GameGomokuSettleAnswer.newBuilder()
                 .setOk(true)
@@ -87,7 +88,7 @@ public final class GomokuSettleManager implements IService {
 
         DbPlayer settledPlayer = applyDelta(storedPlayer, request);
         Db.dbPlayer.replace(settledPlayer);
-        rankService().syncPlayerRank(settledPlayer);
+        rankService.syncPlayerRank(settledPlayer);
 
         Cluster.postCenter(stub -> stub.updatePlayerBrief(
                 CenterUpdateBriefAsk.newBuilder()

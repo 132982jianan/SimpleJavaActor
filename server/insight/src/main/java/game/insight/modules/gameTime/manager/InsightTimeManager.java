@@ -3,7 +3,6 @@ package game.insight.modules.gameTime.manager;
 import game.common.modules.gameTime.GameTimeService;
 import game.common.modules.gameTime.model.UpdateGameTimeResponse;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import game.insight.modules.gameTime.model.GameTimeResponse;
 import game.insight.modules.gameTime.model.UpdateGameTimeRequest;
@@ -13,8 +12,12 @@ import java.util.List;
  功能：Insight 分布式逻辑时间运维管理器，经 SingletonFactory 调用公共 GameTimeService。
  */
 public final class InsightTimeManager implements IService {
-    private GameTimeService gameTimeService() {
-        return SingletonFactory.getInst(GameTimeService.class);
+    // 推进或重置全集群分布式逻辑时间偏移并广播各节点同步
+    private GameTimeService gameTimeService;
+
+    @Override
+    public void onInit() {
+        gameTimeService = GameTimeService.getIns();
     }
 
     /*
@@ -43,7 +46,7 @@ public final class InsightTimeManager implements IService {
                 if (targetTimeMillis == null || targetTimeMillis <= 0L) {
                     yield buildInvalidTimeResponse("SET 操作必须传入合法的 targetTimeMillis");
                 }
-                yield gameTimeService().advanceToTargetMillis(targetTimeMillis);
+                yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
             case "ADD_HOURS" -> {
                 long hours = req.deltaHours() != null ? req.deltaHours() : 0L;
@@ -51,17 +54,17 @@ public final class InsightTimeManager implements IService {
                     yield buildInvalidTimeResponse("ADD_HOURS 操作必须传入大于 0 的小时数");
                 }
                 long targetTimeMillis = GameClock.nowMillis() + hours * 3_600_000L;
-                yield gameTimeService().advanceToTargetMillis(targetTimeMillis);
+                yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
             case "NEXT_DAY" -> {
                 long targetTimeMillis = GameClock.nextDayStartMillis() + 1_000L;
-                yield gameTimeService().advanceToTargetMillis(targetTimeMillis);
+                yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
             case "NEXT_WEEK" -> {
                 long targetTimeMillis = GameClock.nextWeekStartMillis() + 1_000L;
-                yield gameTimeService().advanceToTargetMillis(targetTimeMillis);
+                yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
-            case "RESET" -> gameTimeService().resetToSystemTime();
+            case "RESET" -> gameTimeService.resetToSystemTime();
             default -> buildInvalidTimeResponse("不支持的操作类型: " + req.operation());
         };
     }

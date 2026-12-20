@@ -25,12 +25,19 @@ import org.slf4j.LoggerFactory;
 public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceImplBase implements IService {
     private static final Logger logger = LoggerFactory.getLogger(DaemonRpcImpl.class);
 
-    private GameTimeService gameTimeService() {
-        return SingletonFactory.getInst(GameTimeService.class);
+    // 应用远端广播的分布式逻辑时间偏移并通知本节点时钟监听器
+    private GameTimeService gameTimeService;
+    // 执行本节点 Luban 全局策划配置表的热重载
+    private ConfigService configService;
+
+    public static DaemonRpcImpl getIns() {
+        return SingletonFactory.getInst(DaemonRpcImpl.class);
     }
 
-    private ConfigService configService() {
-        return SingletonFactory.getInst(ConfigService.class);
+    @Override
+    public void onInit() {
+        gameTimeService = GameTimeService.getIns();
+        configService = ConfigService.getIns();
     }
 
     private NodeInfo currentNodeInfo() {
@@ -75,7 +82,7 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
 
     private DaemonUpdateGameTimeAnswer handleUpdateGameTime(DaemonUpdateGameTimeAsk request) {
         NodeInfo node = currentNodeInfo();
-        boolean applied = gameTimeService().applyNodeOffset(request.getOffsetMillis(), request.getForceReset());
+        boolean applied = gameTimeService.applyNodeOffset(request.getOffsetMillis(), request.getForceReset());
         logger.info(
                 "收到分布式时间同步: node={}, targetOffset={}, forceReset={}, applied={}, dayKey={}",
                 node != null ? node.processName() : "unknown",
@@ -116,7 +123,7 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
     private DaemonReloadConfigAnswer handleReloadConfig(DaemonReloadConfigAsk request) {
         NodeInfo node = currentNodeInfo();
         try {
-            configService().reload();
+            configService.reload();
             return DaemonReloadConfigAnswer.newBuilder()
                     .setNodeKind(node != null ? node.kind().name() : "unknown")
                     .setNodeId(node != null ? node.nodeId().id() : 0)

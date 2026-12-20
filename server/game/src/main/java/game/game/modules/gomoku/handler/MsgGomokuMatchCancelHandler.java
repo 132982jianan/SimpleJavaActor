@@ -1,6 +1,5 @@
 package game.game.modules.gomoku.handler;
 
-import game.common.service.SingletonFactory;
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.modules.gomoku.GomokuService;
 import game.game.modules.player.model.Player;
@@ -10,12 +9,16 @@ import game.proto.GomokuMatchCancelReq;
  功能：处理客户端五子棋取消匹配请求（MsgGomokuMatchCancelReq）。
  */
 public final class MsgGomokuMatchCancelHandler extends AbsPlayerRequestHandler<Player, GomokuMatchCancelReq> {
-    private GomokuService gomokuService() {
-        return SingletonFactory.getInst(GomokuService.class);
+    // 申请取消五子棋匹配队列并在确认退队后全额退还入场豆
+    private GomokuService gomokuService;
+
+    @Override
+    public void onInit() {
+        gomokuService = GomokuService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(Player player, GomokuMatchCancelReq request) {
-        gomokuService().handleGomokuMatchCancel(player);
+        gomokuService.handleGomokuMatchCancel(player);
     }
 }

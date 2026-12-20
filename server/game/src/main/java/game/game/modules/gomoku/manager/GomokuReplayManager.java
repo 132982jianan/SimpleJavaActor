@@ -19,16 +19,18 @@ import org.slf4j.LoggerFactory;
 public final class GomokuReplayManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(GomokuReplayManager.class);
 
-    private GomokuReplayArchiveService gomokuReplayArchiveService() {
-        return SingletonFactory.getInst(GomokuReplayArchiveService.class);
-    }
+    // 从 MongoDB 查询本人 72 逻辑小时内未过期的五子棋棋谱摘要与完整动作
+    private GomokuReplayArchiveService gomokuReplayArchiveService;
+    // 将棋谱文档实体转换为客户端列表与回放 Protobuf 响应
+    private GomokuReplayProtoManager gomokuReplayProtoManager;
+    // 将查询到的棋谱摘要列表或回放动作帧推送给客户端
+    private PlayerService playerService;
 
-    private GomokuReplayProtoManager gomokuReplayProtoManager() {
-        return SingletonFactory.getInst(GomokuReplayProtoManager.class);
-    }
-
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    @Override
+    public void onInit() {
+        gomokuReplayArchiveService = GomokuReplayArchiveService.getIns();
+        gomokuReplayProtoManager = SingletonFactory.getInst(GomokuReplayProtoManager.class);
+        playerService = PlayerService.getIns();
     }
 
     /*
@@ -37,14 +39,14 @@ public final class GomokuReplayManager implements IService {
     public void handleGomokuReplayList(Player player) {
         GomokuReplayListResp response;
         try {
-            response = gomokuReplayProtoManager().toListResponse(
-                    gomokuReplayArchiveService().listForPlayer(player.getPlayerId())
+            response = gomokuReplayProtoManager.toListResponse(
+                    gomokuReplayArchiveService.listForPlayer(player.getPlayerId())
             );
         } catch (Exception failure) {
             logger.error("读取五子棋对局历史失败: playerId={}", player.getPlayerId(), failure);
             response = GomokuReplayListResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
@@ -54,14 +56,14 @@ public final class GomokuReplayManager implements IService {
         long replayId = replayPlayRequest.getReplayId();
         GomokuReplayPlayResp response;
         try {
-            DbGomokuReplay dbReplay = gomokuReplayArchiveService().findForPlayer(player.getPlayerId(), replayId);
+            DbGomokuReplay dbReplay = gomokuReplayArchiveService.findForPlayer(player.getPlayerId(), replayId);
             if (dbReplay == null) {
                 response = GomokuReplayPlayResp.newBuilder()
                         .setReplayId(replayId)
                         .setCode(ErrorCode.GomokuReplayUnavailable)
                         .build();
             } else {
-                response = gomokuReplayProtoManager().toPlayResponse(dbReplay);
+                response = gomokuReplayProtoManager.toPlayResponse(dbReplay);
             }
         } catch (Exception failure) {
             logger.error("读取五子棋棋谱失败: replayId={}", replayId, failure);
@@ -70,6 +72,6 @@ public final class GomokuReplayManager implements IService {
                     .setCode(ErrorCode.ErrServerBusy)
                     .build();
         }
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 }

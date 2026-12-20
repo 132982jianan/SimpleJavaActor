@@ -6,6 +6,7 @@ import com.mongodb.client.model.Sorts;
 import game.common.db.DbGomokuReplay;
 import game.common.mongo.Db;
 import game.common.service.IService;
+import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
 import java.time.Duration;
 import java.util.Date;
@@ -17,6 +18,10 @@ import org.bson.conversions.Bson;
  */
 public final class GomokuReplayArchiveService implements IService {
     public static final Duration RETENTION = Duration.ofHours(72);
+
+    public static GomokuReplayArchiveService getIns() {
+        return SingletonFactory.getInst(GomokuReplayArchiveService.class);
+    }
 
     /*
      功能：写入终局棋谱，同一个 replayId 重试时保留已保存的记录。

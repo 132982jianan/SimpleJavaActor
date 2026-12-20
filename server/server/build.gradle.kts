@@ -24,8 +24,9 @@ dependencies {
 application {
     mainClass.set("game.Application")
     applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=ALL-UNNAMED",
+        "--sun-misc-unsafe-memory-access=allow",
         "-Dcom.google.protobuf.use_unsafe_pre22_gencode",
-        "-Djdk.tracePinnedThreads=short",
     )
 }
 

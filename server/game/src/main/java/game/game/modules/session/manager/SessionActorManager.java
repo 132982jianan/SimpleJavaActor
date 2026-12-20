@@ -2,7 +2,6 @@ package game.game.modules.session.manager;
 
 import game.common.actor.ActorManagerService;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.game.modules.session.actor.SessionActorId;
 import game.game.modules.session.actor.SessionActorState;
 import game.rpc.proto.SessionClientMsgAsk;
@@ -17,8 +16,12 @@ import game.rpc.proto.SessionSyncGameTimeAsk;
  功能：SessionActor 生命周期与 100% Protobuf 路由投递管理器。
  */
 public final class SessionActorManager implements IService {
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
+    // 向 SessionActor 邮箱投递会话生命周期消息、逻辑时钟广播与停服优雅关闭
+    private ActorManagerService actorManagerService;
+
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
     }
 
     /*
@@ -29,42 +32,42 @@ public final class SessionActorManager implements IService {
             SessionConnectedAsk request,
             SessionActorState initialState
     ) {
-        return actorManagerService().postProto(new SessionActorId(sessionId), request, initialState);
+        return actorManagerService.postProto(new SessionActorId(sessionId), request, initialState);
     }
 
     /*
      功能：向指定 SessionActor 异步投递客户端上行消息。
      */
     public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk request) {
-        return actorManagerService().postProto(new SessionActorId(sessionId), request);
+        return actorManagerService.postProto(new SessionActorId(sessionId), request);
     }
 
     /*
      功能：向指定 SessionActor 异步投递连接断开事件。
      */
     public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk request) {
-        return actorManagerService().postProto(new SessionActorId(sessionId), request);
+        return actorManagerService.postProto(new SessionActorId(sessionId), request);
     }
 
     /*
      功能：向指定 SessionActor 异步投递下行客户端推送字节。
      */
     public boolean postSessionActorPush(SessionPushAsk request) {
-        return actorManagerService().postProto(new SessionActorId(request.getSessionId()), request);
+        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
     }
 
     /*
      功能：向指定 SessionActor 异步投递踢出连接通知。
      */
     public boolean postSessionActorKick(SessionKickAsk request) {
-        return actorManagerService().postProto(new SessionActorId(request.getSessionId()), request);
+        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
     }
 
     /*
      功能：GM 调时后广播所有在线 SessionActor 立即向客户端推送最新逻辑时间。
      */
     public int broadcastSessionActorSyncGameTime() {
-        return actorManagerService().broadcastProto(
+        return actorManagerService.broadcastProto(
                 SessionActorId.class,
                 SessionSyncGameTimeAsk.getDefaultInstance()
         );
@@ -74,7 +77,7 @@ public final class SessionActorManager implements IService {
      功能：Game 停服时优雅关闭本节点所有在线 SessionActor。
      */
     public void callAllSessionActorShutdown() {
-        actorManagerService().finalizeProto(
+        actorManagerService.finalizeProto(
                 SessionActorId.class,
                 SessionShutdownAsk.newBuilder().setReason("服务器正在关闭维护").build()
         );

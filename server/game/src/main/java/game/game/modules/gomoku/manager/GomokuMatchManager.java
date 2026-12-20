@@ -6,7 +6,6 @@ import game.common.modules.gomoku.config.GomokuConfigModule;
 import game.common.nacos.NodeId;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.model.Player;
@@ -26,12 +25,15 @@ import game.rpc.proto.GameGomokuMatchSuccessAsk;
  功能：Game 侧五子棋匹配入队、取消退款与匹配成功房间绑定管理器。
  */
 public final class GomokuMatchManager implements IService {
-    private RankService rankService() {
-        return SingletonFactory.getInst(RankService.class);
-    }
+    // 入队预扣豆子或取消退豆后同步刷新玩家豆子榜排名
+    private RankService rankService;
+    // 向客户端回包匹配结果、同步最新豆子资产并向 Center 更新玩家档案摘要
+    private PlayerService playerService;
 
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    @Override
+    public void onInit() {
+        rankService = RankService.getIns();
+        playerService = PlayerService.getIns();
     }
 
     /*
@@ -40,7 +42,7 @@ public final class GomokuMatchManager implements IService {
     public void handleGomokuMatchStart(Player player) {
         long entryFee = GomokuConfigModule.getMatchEntryFee();
         if (player.getRoomId() != null) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     GomokuMatchStartResp.newBuilder()
                             .setCode(ErrorCode.MatchAlreadyInRoom)
@@ -50,7 +52,7 @@ public final class GomokuMatchManager implements IService {
             return;
         }
         if (player.isInAnyMatchQueue()) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     GomokuMatchStartResp.newBuilder()
                             .setCode(ErrorCode.MatchAlreadyInQueue)
@@ -60,7 +62,7 @@ public final class GomokuMatchManager implements IService {
             return;
         }
         if (player.getDbPlayer().getBeans() < entryFee) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     GomokuMatchStartResp.newBuilder()
                             .setCode(ErrorCode.BeanNotEnough)
@@ -85,7 +87,7 @@ public final class GomokuMatchManager implements IService {
             DbPlayer refunded = player.getDbPlayer().copy();
             refunded.setBeans(refunded.getBeans() + entryFee);
             player.setDbPlayer(refunded);
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     GomokuMatchStartResp.newBuilder()
                             .setCode(joinResp != null ? joinResp.getCode() : ErrorCode.ErrServerBusy)
@@ -98,8 +100,8 @@ public final class GomokuMatchManager implements IService {
         if (player.getRoomId() == null) {
             player.setMatchingGameType(GameType.GameGomoku);
         }
-        rankService().syncPlayerRank(player.getDbPlayer());
-        playerService().postToClient(
+        rankService.syncPlayerRank(player.getDbPlayer());
+        playerService.postToClient(
                 player,
                 GomokuMatchStartResp.newBuilder()
                         .setCode(ErrorCode.ErrOk)
@@ -107,7 +109,7 @@ public final class GomokuMatchManager implements IService {
                         .setQueueSize(joinResp.getQueueSize())
                         .build()
         );
-        playerService().postPlayerInfoSync(player);
+        playerService.postPlayerInfoSync(player);
     }
 
     /*
@@ -120,7 +122,7 @@ public final class GomokuMatchManager implements IService {
                         .build()
         ));
         if (cancelResp == null) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     GomokuMatchCancelResp.newBuilder()
                             .setCode(ErrorCode.ErrServerBusy)
@@ -137,11 +139,11 @@ public final class GomokuMatchManager implements IService {
             DbPlayer refunded = player.getDbPlayer().copy();
             refunded.setBeans(refunded.getBeans() + GomokuConfigModule.getMatchEntryFee());
             player.setDbPlayer(refunded);
-            rankService().syncPlayerRank(refunded);
-            playerService().postPlayerInfoSync(player);
+            rankService.syncPlayerRank(refunded);
+            playerService.postPlayerInfoSync(player);
         }
 
-        playerService().postToClient(
+        playerService.postToClient(
                 player,
                 GomokuMatchCancelResp.newBuilder()
                         .setCode(cancelResp.getCode())
@@ -163,7 +165,7 @@ public final class GomokuMatchManager implements IService {
         state.setRoomId(req.getRoomId());
         state.setRoomNodeId(new NodeId(req.getRoomNodeId()));
 
-        playerService().postToClient(
+        playerService.postToClient(
                 state,
                 GomokuMatchSuccessPush.newBuilder()
                         .setRoomId(req.getRoomId())
@@ -174,7 +176,7 @@ public final class GomokuMatchManager implements IService {
         );
         // 在同一个 PlayerActor 虚拟线程串行回合内，先绑定房间路由再严格按序下发 MatchSuccessPush -> RoomSnapshotPush
         if (req.hasInitialSnapshot()) {
-            playerService().postToClient(state, req.getInitialSnapshot());
+            playerService.postToClient(state, req.getInitialSnapshot());
         }
     }
 }

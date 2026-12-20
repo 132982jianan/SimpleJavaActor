@@ -38,19 +38,20 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile Thread dailyResetThread;
 
-    private EventService eventService() {
-        return SingletonFactory.getInst(EventService.class);
-    }
-
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
-    }
+    // 依次发布登录/跨天三阶段领域事件驱动各模块同步玩家数据
+    private EventService eventService;
+    // 跨过上海逻辑零点或 GM 调时后向全服在线 PlayerActor 广播跨天检查消息
+    private ActorManagerService actorManagerService;
+    // 订阅/注销本节点分布式逻辑时钟变更事件以立即唤醒跨天调度线程
+    private GameTimeService gameTimeService;
 
     @Override
     public void onInit() {
-        GameTimeService service = SingletonFactory.findInst(GameTimeService.class);
-        if (service != null) {
-            service.addListener(this);
+        eventService = EventService.getIns();
+        actorManagerService = ActorManagerService.getIns();
+        gameTimeService = SingletonFactory.findInst(GameTimeService.class);
+        if (gameTimeService != null) {
+            gameTimeService.addListener(this);
         }
     }
 
@@ -73,9 +74,8 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
 
     @Override
     public void onShutdown() {
-        GameTimeService service = SingletonFactory.findInst(GameTimeService.class);
-        if (service != null) {
-            service.removeListener(this);
+        if (gameTimeService != null) {
+            gameTimeService.removeListener(this);
         }
         running.set(false);
         clockChangeQueue.offer(SIGNAL);
@@ -111,10 +111,9 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
                         listenerClass.getName(),
                         ex
                 );
-        EventService bus = eventService();
-        bus.sendEventData(new PlayerLoginEventData(player, newDay, now, day, login), onListenerFailure);
-        bus.sendEventData(new PlayerSyncModuleDataEventData(player, login, day), onListenerFailure);
-        bus.sendEventData(new PlayerLoginAfterSyncEventData(player, login), onListenerFailure);
+        eventService.sendEventData(new PlayerLoginEventData(player, newDay, now, day, login), onListenerFailure);
+        eventService.sendEventData(new PlayerSyncModuleDataEventData(player, login, day), onListenerFailure);
+        eventService.sendEventData(new PlayerLoginAfterSyncEventData(player, login), onListenerFailure);
 
         DbPlayer updated = player.getDbPlayer().copy();
         updated.setLastModuleSyncDay(day);
@@ -130,7 +129,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
                     LocalDate day = now.toLocalDate();
                     if (!day.equals(lastDay)) {
                         lastDay = day;
-                        actorManagerService().broadcastProto(
+                        actorManagerService.broadcastProto(
                                 PlayerActorId.class,
                                 PlayerCheckDayAsk.getDefaultInstance()
                         );

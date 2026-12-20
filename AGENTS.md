@@ -1,39 +1,39 @@
 # SimpleJavaActor 五子棋分布式游戏服架构与开发规范（AGENTS.md）
 
-本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 21 虚拟线程 Actor 并发模型、协议、五子棋业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
+本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 25 虚拟线程 Actor 并发模型、协议、五子棋业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
 
 > **项目定位与参考基线**：
 > - 参考项目：`E:\03_github\SimpleKtActor`（Kotlin 协程 + `Channel` 实现的分布式 Actor 框架）。
 > - 核心原则：**只保留经典五子棋子项目及其完整底座——Kotlin 版本在基础设施与五子棋子项目中具备的全部模块、节点、机制、测试与文档，Java 版本都要 1:1 对标实现**；裁剪其余子游戏（斗地主/麻将/捕鱼/MOBA/球球/SLG）与大厅重社交/商业化系统（好友/公会/世界与私聊聊天/邮件/背包/商城/任务/活动/拍卖行）。
-> - 核心目标：以纯 **Java 21 虚拟线程（Virtual Threads）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 完整复刻 Kotlin 协程 + `Channel` + `suspend` 全链路，直观对比两种并发范式的工程体验。
+> - 核心目标：以纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 彻底修复 `synchronized` Pinning 缺陷）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 完整复刻 Kotlin 协程 + `Channel` + `suspend` 全链路，直观对比两种并发范式的工程体验。
 
 ---
 
-## 1. 项目总览与技术选型（对标 SimpleKtActor，纯 Java 21 同步栈）
+## 1. 项目总览与技术选型（对标 SimpleKtActor，纯 Java 25 同步栈）
 
 | 维度 | 选型与版本（零 Kotlin、零 Lombok、零预览特性） |
 |---|---|
 | 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + `protobufjs`（精简为五子棋专用版，静态导出协议代码，独立本地运行，不打入 Docker） |
 | 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（精简为五子棋底座运维版：分布式逻辑时间调整、全集群节点状态巡检、Luban 策划表全服热重载） |
-| 服务端构建 | **Gradle `9.2.0`** + **Java `21` LTS**（纯 `java-library` 多模块聚合，复用 `SimpleKtActor` Wrapper、Version Catalog 与国内镜像加速配置） |
-| 并发模型 | **组合式虚拟线程 Actor 框架**：每个 Actor 独占 1 条 Java 21 虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；单线程串行仲裁，**严禁在业务中使用 Redis 分布式锁**（`RedisManager.tryLock` 仅限分布式逻辑时间偏移等极少数系统元数据场景） |
+| 服务端构建 | **Gradle `9.2.0`** + **Java `25` LTS**（纯 `java-library` 多模块聚合，腾讯云 Gradle 镜像 + Docker `eclipse-temurin:25-jdk-noble` 容器内构建与测试，**宿主机无需本地安装 JDK**） |
+| 并发模型 | **组合式虚拟线程 Actor 框架**：每个 Actor 独占 1 条 Java 25 虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；单线程串行仲裁，**严禁在业务中使用 Redis 分布式锁**（`RedisManager.tryLock` 仅限分布式逻辑时间偏移等极少数系统元数据场景） |
 | 核心库版本 | Netty `4.1.112.Final`、Protobuf `4.33.0`（plugin `0.9.5`）、`grpc-java 1.68.1`（BlockingStub + 虚拟线程服务端执行器）、MongoDB `5.5.1`（`mongodb-driver-sync` + POJO Codec）、Lettuce `6.4.0.RELEASE`（同步 `RedisCommands`）、Nacos `3.1.0`（`pure`）、Jackson `2.18.x`（YAML/JSON）、Reflections、Gson `2.11.0`（供 Luban 生成代码）、SLF4J `2.0.16` + Log4j2 `2.24.1`、JUnit 5 |
 | 进程间与 Actor 通信 | **显式 Protobuf gRPC（`grpc-java` BlockingStub）** + **`Cluster.call` / `Cluster.post` 门面**；Actor 间通信一等公民支持 Protobuf（`callProto` / `postProto`），`XxxRpcImpl` 零 Bean 转换直接透传 Protobuf |
 | 客户端网络 | Netty WebSocket（`/ws`），完整保留 varint32 黏包/拆包编解码 + `CryptServerCodec`（RSA 交换 128 位 AES 密钥）+ `ClientMsg` Protobuf |
-| HTTP 服务框架 | `game.common.http` 类型化 HTTP 契约框架（底层 JDK 21 `com.sun.net.httpserver.HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson JSON），服务 `portal` 与 `insight`；支持 `@HttpEndpoint`、`@HttpPath`、`IResourceHandler`、自动 CORS / `OPTIONS`、重复路由启动校验与 `[HTTP]`/`[HTTP-ERR]` 结构化日志 |
+| HTTP 服务框架 | `game.common.http` 类型化 HTTP 契约框架（底层 JDK 25 `com.sun.net.httpserver.HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson JSON），服务 `portal` 与 `insight`；支持 `@HttpEndpoint`、`@HttpPath`、`IResourceHandler`、自动 CORS / `OPTIONS`、重复路由启动校验与 `[HTTP]`/`[HTTP-ERR]` 结构化日志 |
 | 策划配置表 | `excel/` 精简保留 Luban 4.11.0（`.NET 8`），保留 `GlobalConfig.xlsx`（竖表全局常量）与 `RankConfig.xlsx`，通过 `excel/导出配置.bat` 导出 JSON 与前后端代码（Luban 原生生成 Java `game.common.xls` 代码），支持全集群热重载与失败回滚 |
 | 服务发现与配置 | Nacos 3.1.0 做进程级节点注册发现（`NodeKind + NodeId`）；分层配置 `ConfigLoader`（`conf/{mongo,nacos,net,redis}.yml` 随包内置 + Nacos 配置优先 + 环境变量覆盖） |
 | 数据库与缓存 | MongoDB `5.0.14-focal`（集合封装 `DbCollection`、`GlobalDb`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，用于积分榜/豆子榜 ZSet、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
-| 压测工具 | `server/robot/` 独立加密 WebSocket 五子棋压测 CLI（实现客户端侧 `CryptClientCodec`，基于 Java 21 虚拟线程并发模拟大量玩家登录、匹配、对弈、聊天与断线重连并输出延迟统计，不打入生产部署包） |
-| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像，通过 `deploy/start.bat` / `deploy/stop.bat` 按依赖顺序打包、启停并挂载至 `eclipse-temurin:21-jdk-jammy` 容器一键运行；默认端口与 `SimpleKtActor` 一致，全部由 `deploy/.env` 集中管理 |
+| 压测工具 | `server/robot/` 独立加密 WebSocket 五子棋压测 CLI（实现客户端侧 `CryptClientCodec`，基于 Java 25 虚拟线程并发模拟大量玩家登录、匹配、对弈、聊天与断线重连并输出延迟统计，不打入生产部署包） |
+| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 直接在容器内挂载 Docker 命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist` 打包（**宿主机零 JDK 依赖**），再按依赖顺序启停全集群；默认端口与 `SimpleKtActor` 一致，全部由 `deploy/.env` 集中管理 |
 
 ---
 
-## 2. Java 21 虚拟线程 vs Kotlin 协程+Channel 映射设计（核心规范）
+## 2. Java 25 虚拟线程 vs Kotlin 协程+Channel 映射设计（核心规范）
 
-本项目核心体验目标是验证 **Java 21 虚拟线程如何等价替代 Kotlin 协程 + `Channel` 实现高并发无锁 Actor 模型**。具体概念与原语一对一映射如下：
+本项目核心体验目标是验证 **Java 25 虚拟线程如何等价替代 Kotlin 协程 + `Channel` 实现高并发无锁 Actor 模型**。具体概念与原语一对一映射如下：
 
-| 能力维度 | `SimpleKtActor`（Kotlin 协程） | `SimpleJavaActor`（Java 21 虚拟线程） |
+| 能力维度 | `SimpleKtActor`（Kotlin 协程） | `SimpleJavaActor`（Java 25 虚拟线程） |
 |---|---|---|
 | Actor 串行执行载体 | `Dispatcher.Actor.limitedParallelism(1)` 单并发协程 | 每个 Actor 启动 1 条专属虚拟线程 `Thread.ofVirtual().name("actor-" + actorId).start(...)` |
 | Actor 邮箱 | `kotlinx.coroutines.channels.Channel<ActorInvokeBase>` | `BlockingQueue<ActorInvokeBase>`（无界默认 `LinkedBlockingQueue`，有界用 `ArrayBlockingQueue` + `BufferOverflow` 溢出策略） |
@@ -46,9 +46,9 @@
 | 调用来源上下文追踪 | `CallOriginContext`（`ThreadContextElement` 跨挂起恢复切换 `ThreadLocal`） | 普通 `ThreadLocal<CallOriginSnapshot>`（每 Actor 独占一条虚拟线程，整个生命周期天然绑定，跨阻塞 I/O 自动保留，无需额外上下文传播包装） |
 | 远程 RPC / DB / Redis | `grpc-kotlin` / `mongodb-kotlin-coroutine` / Lettuce Coroutines（全链路 `suspend`） | `grpc-java` BlockingStub / `mongodb-driver-sync` / Lettuce 同步 `RedisCommands`（全链路普通同步方法，在虚拟线程上阻塞即自动让出载体线程） |
 
-### 2.1 虚拟线程 Actor 并发与防 Pinning 硬性约束（Java 21 必守）
+### 2.1 虚拟线程 Actor 并发安全约束（Java 25 规范）
 
-1. **严禁在阻塞路径使用 `synchronized`**：Java 21 中，虚拟线程在 `synchronized` 监视器内执行阻塞操作（网络 I/O、队列等待、`Future.get()`、`Thread.sleep()`）会钉住（pin）底层载体平台线程。框架与业务代码统一使用 `ReentrantLock`、`BlockingQueue`、`CompletableFuture`、`ConcurrentHashMap` 等 `java.util.concurrent` 原语；Docker 与测试启动参数支持开启 `-Djdk.tracePinnedThreads=short` 检测钉住告警。
+1. **优先使用 `java.util.concurrent` 原语**：Java 25（JEP 491）已彻底解决虚拟线程在 `synchronized` 监视器内阻塞钉住载体线程（Pinning）的问题，但为保持代码可观测性与高并发扩展性，框架与业务代码仍统一优先使用 `ReentrantLock`、`BlockingQueue`、`CompletableFuture`、`ConcurrentHashMap` 等并发原语；运行时启动参数开启 `--enable-native-access=ALL-UNNAMED` 与 `--sun-misc-unsafe-memory-access=allow` 适配 Netty/gRPC/Protobuf。
 2. **完整继承 `SimpleKtActor` 的全部 Actor 竞态修复**：
    - **构造即就绪退出句柄**：`completed = new CompletableFuture<>()`，避免 `putIfAbsent` 与线程启动窗口期内 `join()` 跳过等待。
    - **关闭窗口竞态防护**：当旧 Actor 处于 `closed = true` 尚未从 `ActorGroup` 移除的窗口期，新到的 `protoSpawn` / `protoRequestSpawn` 消息会等待旧实例 `join()` 完成后再重试创建（`callProto` 在调用方虚拟线程直接阻塞等待，`postProto` 交由虚拟线程执行器异步等待重试），杜绝重连/重建偶发丢消息。
@@ -94,10 +94,10 @@ SimpleJavaActor/
 │   │   ├── daemon_rpc.proto  # 全集群节点通用运维服务（分布式时间同步 / 节点状态 / 配置热重载）
 │   │   └── actor_internal.proto # Actor 间内部通信 Protobuf 消息
 │   └── 导出协议.bat           # 导出 protobuf/client/*.proto 为静态 TS/JS 代码至 client/src/proto/
-├── server/                   # Java 21 + Gradle 9.2.0 多模块服务端
-│   ├── buildSrc/             # java-conventions.gradle.kts（纯 JDK 21 编译与 JUnit 5 约定）
+├── server/                   # Java 25 LTS + Gradle 9.2.0 多模块服务端
+│   ├── buildSrc/             # java-conventions.gradle.kts（纯 JDK 25 编译与 JUnit 5 约定）
 │   ├── gradle/               # Gradle Wrapper 与 libs.versions.toml
-│   ├── doc/                  # 服务端框架使用指南（01~08 篇，对标 Kotlin 版并更新为 Java 21 虚拟线程）
+│   ├── doc/                  # 服务端框架使用指南（01~08 篇，对标 Kotlin 版并更新为 Java 25 虚拟线程）
 │   ├── common/               # 公共模块（CommonStart、IServerStart、虚拟线程 Actor、Cluster/gRPC、DaemonRpcImpl、类型化 HTTP、Netty 加密编解码、MongoDB/GlobalDb、Redis、6 个 Luban 配置模块、EventService、GameClock/GameTimeService、GomokuReplayArchiveService、PlayerOnlineService、RankRedisService、IdService、MsgLog/CallOrigin、Protobuf/gRPC 生成代码）
 │   ├── portal/               # Portal 服（根目录仅 PortalStart.java，GET /game 与 GET /health）
 │   ├── game/                 # Game 服（根目录仅 GameStart.java，WS 接入、Session/Account/Player 三层 Actor、跨服互踢、5 分钟脏存盘、跨天调度、五子棋代理与回放、排行榜查询、房间聊天转发）
@@ -165,10 +165,13 @@ SimpleJavaActor/
     2. `XxxActorId.java`：`public record XxxActorId(...) implements ActorIdBase`（单例型 Actor 使用 `public enum XxxActorId implements ActorIdBase { INSTANCE }` 或单一 `record` 常量，确保 `equals`/`hashCode`/`toString` 正确）；
     3. `XxxActorState.java`：`public class XxxActorState implements ActorStateBase<XxxActorId>`（存放该 Actor 独占的可变内存状态）。
 - **`SingletonFactory` 依赖注入与分层约束**：
-  - 所有 `XxxService`、`XxxManager` 与 `IActorHandler` 实现 `IService` 接口，由 `CommonStart.start(...)` 通过 `ServiceLifecycle.init` + `ClassScanUtil` 自动扫描并按 `EServiceOrder` 注册到 `SingletonFactory`；停服时逆序执行 `onShutdown()` 并清理工厂。
-  - 组件依赖一律通过延迟获取方法（如 `private FooService fooService() { return SingletonFactory.getInst(FooService.class); }`）访问，不在构造期或 `onInit()` 中强绑定尚未完成注册的依赖；Netty 等外部创建的对象通过构造函数注入依赖。
+  - 所有 `XxxService`、`XxxManager`、`IActorHandler`、`AbsPlayerRequestHandler`、`IResourceHandler` 与 `XxxRpcImpl` 均实现 `IService` 接口，由 `CommonStart.start(...)` 通过 `ServiceLifecycle.init` + `ClassScanUtil` 自动扫描并按 `EServiceOrder` 注册到 `SingletonFactory`，依次执行 `onInit()`（全量依赖字段装配与初始化）-> `onAfterInit()`（基础设施就绪后启动）；停服时逆序执行 `onShutdown()` 并清理工厂。
+  - **统一简洁依赖写法（零注解、零反射黑盒）**：
+    - 领域根 `XxxService` 与公共/节点底座组件（`RedisManager`、`ActorManagerService`、`PlayerRequestRegistry`、`XxxRpcImpl` 等）统一提供 `public static Xxx getIns() { return SingletonFactory.getInst(Xxx.class); }`；**禁止业务领域 `modules/<领域>/manager/` 下的 `XxxManager` 暴露 `public static getIns()`**。
+    - **所有托管业务组件（`Service`、`Manager`、`MsgXxxHandler`、`XxxController`、`XxxActorHandler`、`XxxRpcImpl`）完全统一**：依赖一律声明为类顶部实例字段（每条注入字段上方必须用 `// ...` 单行注释说明为何引入该 `Service`/`Manager` 以及用到了什么功能），并在 `onInit()` 中一次性绑定（内部/兄弟 `Manager` 用 `SingletonFactory.getInst(...)`，外部 `Service` 用 `XxxService.getIns()`，测试可缺省依赖用 `SingletonFactory.findInst(...)`），业务方法体内只通过字段调用；禁止写 3 行私有延迟 `SingletonFactory.getInst` getter 样板，也禁止在 `onInit()` 之外的业务方法体内散落调用 `.getIns()`（确保打开任意业务类即可在顶部一眼看全依赖及用途）。
+    - `XxxService.getIns()` 仅用于 `onInit()` 字段绑定以及非托管入口（`CommonStart`/`GameStart`/`CenterStart`/`RoomStart`/`RpcServer`/测试）；Netty 等外部创建的对象通过构造函数注入依赖。
   - 各节点的 Actor 消息注册类统一放在本节点的 `modules/actorHandler/`，每个 Actor 对应一个 `XxxActorHandler.java`。注册块内按 `玩家请求` / `非玩家请求` 分区注释（省略空分区），每条注册前写 `//功能：（请求来源）处理说明`。
-  - 客户端 `handler/`、Actor 的 `actorHandler/` 和 HTTP 的 `controller/` 均为接口层，业务只能经所属或目标领域的 `XxxService` 调用，严禁绕过 `XxxService` 直接访问其他领域的 `manager/`；同领域 `manager/` 之间可直接协作，但禁止回调本领域 `XxxService`（由 `DomainServiceBoundaryTest` 强校验）。
+  - 客户端 `handler/`、Actor 的 `actorHandler/` 和 HTTP 的 `controller/` 均为接口层，业务只能经所属或目标领域的 `XxxService` 调用，严禁绕过 `XxxService` 直接访问其他领域的 `manager/`；同领域 `manager/` 之间可直接协作，但禁止回调本领域 `XxxService`（由 `DomainServiceBoundaryTest` 进行类与源码双层强校验，并校验全节点 `onInit()` 依赖闭环）。
 
 ---
 
@@ -213,7 +216,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 ### 6.4 类型化 HTTP 契约框架（`game.common.http`）
 
-- Portal 与 Insight 共用 `game.common.http` 公共框架（底层 JDK 21 `HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson `JsonInclude.Include.NON_NULL`）。
+- Portal 与 Insight 共用 `game.common.http` 公共框架（底层 JDK 25 `HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson `JsonInclude.Include.NON_NULL`）。
 - 每个业务接口在所属领域的 `controller/XxxController.java` 中声明 `@HttpEndpoint(HttpVerb)`、`@HttpPath("/...")` 并实现 `IResourceHandler<Path, Req, Rep>`，直接返回响应对象。
 - `HttpHandlerRegistry` 统一负责：启动期重复路由 fail-fast 校验、GET 接口禁止声明请求体校验、自动 CORS 响应头与 `OPTIONS` 204 预检、`Cache-Control: no-store`、`CallOrigin` 上下文注入以及统一 `[HTTP]`/`[HTTP-ERR]` 结构化日志（响应写回成功后再打成功日志，杜绝虚假 200 日志）。
 
@@ -290,7 +293,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 1. **文件编码与换行**：所有文本文件统一 **UTF-8 无 BOM**，换行符默认 **LF（`\n`）**（Windows `.bat` 可使用 CRLF）。
 2. **单文件单类（硬性需求）**：业务 `.java` 文件每个文件只允许包含 1 个顶层类/接口/枚举/记录（`record`）。
-3. **纯 Java 21 零 Lombok（硬性需求）**：不使用 Kotlin、不使用 Lombok、不开启 `--enable-preview`；不可变 ID 与 DTO 使用 `record`，可变状态与 MongoDB POJO 使用标准类。
+3. **纯 Java 25 零 Lombok（硬性需求）**：不使用 Kotlin、不使用 Lombok、不开启 `--enable-preview`；不可变 ID 与 DTO 使用 `record`，可变状态与 MongoDB POJO 使用标准类。
 4. **接口与抽象类命名**：自定义接口以 **`I` 开头**（如 `IServerStart`、`IService`、`IActorHandler`、`IConfigModule`、`IEventData`、`IGameTimeListener`、`IResourceHandler`；沿用 Mongo 文档接口 `DbDocument`）；自定义抽象类以 **`Abs` 开头**（如 `AbsPlayerRequestHandler`）。
 5. **控制语句格式**：严禁单行无括号控制语句，`if`/`else`/`for`/`while`/`switch` 分支体必须使用完整大括号与换行。
 6. **命名见名知意**：
@@ -306,7 +309,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 ## 10. 测试套件、架构守卫与文档要求（对标 SimpleKtActor）
 
 1. **公共框架与虚拟线程单测（`server/common`）**：
-   - `FrameworkBugfixTest`：完整对标 Kotlin 版，覆盖 `protoSpawn`/`protoRequest`/`protoRequestSpawn`、单 Actor 严格串行无锁计数、万级虚拟线程 Actor 并发创建与吞吐、关闭窗口竞态重连、`spawn` 异常防僵尸、`drainRemaining` 唤醒等待者、`onClose` 清理顺序与 `finalizeProto` 优雅停机，并结合 `-Djdk.tracePinnedThreads=short` 验证零 pinning。
+   - `FrameworkBugfixTest`：完整对标 Kotlin 版，覆盖 `protoSpawn`/`protoRequest`/`protoRequestSpawn`、单 Actor 严格串行无锁计数、万级虚拟线程 Actor 并发创建与吞吐、关闭窗口竞态重连、`spawn` 异常防僵尸、`drainRemaining` 唤醒等待者、`onClose` 清理顺序与 `finalizeProto` 优雅停机。
    - `HttpHandlerRegistryLogTest`、`MsgLogTest`。
 2. **架构边界与路由守卫集成测试（`server/server`）**：
    - `DomainServiceBoundaryTest`（校验所有 `IConfigModule` 归口 `common`、`IActorHandler` 归口各节点 `modules.actorHandler`、`manager/` 仅被同领域 `Service`/`Manager` 访问）。
@@ -317,5 +320,5 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
    - `server/room`：`GomokuBoardTest`、`GomokuConfigModuleTest`。
    - `server/robot`：`CryptCodecRoundTripTest`（客户端/服务端 RSA+AES 编解码往返一致校验）。
 4. **框架文档（`server/doc/`）与压测实测**：
-   - 对标 Kotlin 版产出 `server/doc/README.md` 与 `01`~`08` 篇服务端框架文档（全面适配 Java 21 虚拟线程模型）。
+   - 对标 Kotlin 版产出 `server/doc/README.md` 与 `01`~`08` 篇服务端框架文档（全面适配 Java 25 虚拟线程模型与 Docker 容器化开发构建）。
    - 启动 Docker Compose 集群后，支持通过 `client/` 浏览器双开完整体验登录/互踢/匹配/对弈/聊天/重连/榜单/回放，通过 `server/insight_web/` 验证逻辑调时/72h 棋谱过期/节点巡检/配置热重载，并通过 `server/robot/` 进行虚拟线程并发压测。

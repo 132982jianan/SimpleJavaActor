@@ -23,12 +23,19 @@ import java.util.Map;
  功能：Game 排行榜领域唯一对外服务入口（积分榜与豆子榜同步及查询）。
  */
 public final class RankService implements IService {
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    // 将查询到的积分榜/豆子榜 TopN 与自身排名回包给客户端
+    private PlayerService playerService;
+    // 读写 Redis 积分榜/豆子榜 ZSet 与玩家排行榜展示元数据
+    private RankRedisService rankRedisService;
+
+    public static RankService getIns() {
+        return SingletonFactory.getInst(RankService.class);
     }
 
-    private RankRedisService rankRedisService() {
-        return SingletonFactory.getInst(RankRedisService.class);
+    @Override
+    public void onInit() {
+        playerService = PlayerService.getIns();
+        rankRedisService = RankRedisService.getIns();
     }
 
     /*
@@ -36,14 +43,14 @@ public final class RankService implements IService {
      */
     public void handleRankList(Player player, RankListReq request) {
         RankListResp response = queryRankList(player.getDbPlayer(), request.getRankType(), request.getTopN());
-        playerService().postToClient(player, response);
+        playerService.postToClient(player, response);
     }
 
     /*
      功能：同步玩家最新积分与豆子至 Redis ZSet 及展示元数据 Hash。
      */
     public void syncPlayerRank(DbPlayer player) {
-        rankRedisService().syncPlayerRankings(
+        rankRedisService.syncPlayerRankings(
                 player.getId(),
                 player.getNickname(),
                 player.getScore(),
@@ -56,13 +63,13 @@ public final class RankService implements IService {
      */
     public RankListResp queryRankList(DbPlayer player, RankType requestedType, int topN) {
         RankType rankTypeToQuery = requestedType == RankType.RankBeans ? RankType.RankBeans : RankType.RankScore;
-        List<RankStanding> rankedEntries = rankRedisService().getTopRank(rankTypeToQuery, topN);
+        List<RankStanding> rankedEntries = rankRedisService.getTopRank(rankTypeToQuery, topN);
         List<Long> rankedPlayerIds = new ArrayList<>(rankedEntries.size());
         for (RankStanding entry : rankedEntries) {
             rankedPlayerIds.add(entry.playerId());
         }
 
-        Map<Long, RankPlayerMeta> playerId2RankMetaMap = rankRedisService().getRankMetas(rankedPlayerIds);
+        Map<Long, RankPlayerMeta> playerId2RankMetaMap = rankRedisService.getRankMetas(rankedPlayerIds);
         List<Long> uncachedPlayerIds = new ArrayList<>();
         for (Long rankedPlayerId : rankedPlayerIds) {
             if (!playerId2RankMetaMap.containsKey(rankedPlayerId)) {
@@ -80,7 +87,7 @@ public final class RankService implements IService {
         int displayedIndex = rankedPlayerIds.indexOf(player.getId());
         int myRank = displayedIndex >= 0
                 ? displayedIndex + 1
-                : rankRedisService().getPlayerRank(rankTypeToQuery, player.getId());
+                : rankRedisService.getPlayerRank(rankTypeToQuery, player.getId());
         long myScore = rankTypeToQuery == RankType.RankBeans ? player.getBeans() : player.getScore();
 
         RankListResp.Builder builder = RankListResp.newBuilder()

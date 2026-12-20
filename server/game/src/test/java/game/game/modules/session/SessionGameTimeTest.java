@@ -38,11 +38,10 @@ class SessionGameTimeTest {
         long previousOffset = GameClock.gmTimeOffsetMillis();
         List<EmbeddedChannel> channels = List.of(new EmbeddedChannel(), new EmbeddedChannel());
         List<IService> services = ServiceRegistry.scan(PackageConstant.COMMON_SERVICES, PackageConstant.GAME_SERVICES);
-        SingletonFactory.register(services);
+        SingletonFactory.registerAndInit(services);
         try {
             GameClock.gmUpdateServerTimeOffset(0L, true);
-            SessionService sessionService = SingletonFactory.getInst(SessionService.class);
-            sessionService.onInit();
+            SessionService sessionService = SessionService.getIns();
             SingletonFactory.getInst(SessionActorHandler.class).registerHandlers();
 
             for (int i = 0; i < channels.size(); i++) {
@@ -54,8 +53,8 @@ class SessionGameTimeTest {
                 );
             }
 
-            DaemonRpcImpl daemon = SingletonFactory.getInst(DaemonRpcImpl.class);
-            ActorManagerService actors = SingletonFactory.getInst(ActorManagerService.class);
+            DaemonRpcImpl daemon = DaemonRpcImpl.getIns();
+            ActorManagerService actors = ActorManagerService.getIns();
 
             checkUpdate(daemon, actors, channels, 86_400_000L, false, true);
             checkUpdate(daemon, actors, channels, 1L, false, false);

@@ -2,7 +2,6 @@ package game.room.modules.gomoku.manager;
 
 import game.common.actor.ActorManagerService;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.proto.ChatHistoryResp;
 import game.proto.ChatSendResp;
 import game.proto.ErrorCode;
@@ -36,15 +35,19 @@ import game.rpc.proto.GomokuRoomShutdownAsk;
  功能：GomokuRoomActor 生命周期与 100% Protobuf 路由投递管理器。
  */
 public final class GomokuRoomActorManager implements IService {
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
+    // 向 GomokuRoomActor 邮箱执行 Protobuf 同步调用与停服广播关闭
+    private ActorManagerService actorManagerService;
+
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
     }
 
     /*
      功能：优雅关闭当前节点上的全部五子棋房间 Actor。
      */
     public void callAllGomokuRoomActorShutdown() {
-        actorManagerService().finalizeProto(
+        actorManagerService.finalizeProto(
                 GomokuRoomActorId.class,
                 GomokuRoomShutdownAsk.newBuilder().setReason("Room 节点停服").build()
         );
@@ -61,7 +64,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递建房初始化消息。
      */
     public GomokuRoomCreateAnswer callGomokuRoomActorCreate(GomokuRoomCreateAsk request) {
-        GomokuRoomCreateAnswer answer = actorManagerService().callProto(new GomokuRoomActorId(request.getRoomId()), request);
+        GomokuRoomCreateAnswer answer = actorManagerService.callProto(new GomokuRoomActorId(request.getRoomId()), request);
         if (answer == null) {
             return GomokuRoomCreateAnswer.newBuilder().setOk(false).setMessage("房间创建失败或已存在").build();
         }
@@ -72,7 +75,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递玩家重连恢复消息。
      */
     public GomokuRoomPlayerReconnectAnswer callGomokuRoomActorPlayerReconnect(GomokuRoomPlayerReconnectAsk request) {
-        GomokuRoomPlayerReconnectAnswer answer = actorManagerService().callProto(
+        GomokuRoomPlayerReconnectAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -89,7 +92,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递玩家离线标记消息。
      */
     public GomokuRoomPlayerOfflineAnswer callGomokuRoomActorPlayerOffline(GomokuRoomPlayerOfflineAsk request) {
-        GomokuRoomPlayerOfflineAnswer answer = actorManagerService().callProto(
+        GomokuRoomPlayerOfflineAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -106,7 +109,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递落子请求。
      */
     public GomokuRoomMoveAnswer callGomokuRoomActorMove(GomokuRoomMoveAsk request) {
-        GomokuRoomMoveAnswer answer = actorManagerService().callProto(
+        GomokuRoomMoveAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -122,7 +125,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递认输请求。
      */
     public GomokuRoomResignAnswer callGomokuRoomActorResign(GomokuRoomResignAsk request) {
-        GomokuRoomResignAnswer answer = actorManagerService().callProto(
+        GomokuRoomResignAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -138,7 +141,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递发起求和请求。
      */
     public GomokuRoomDrawOfferAnswer callGomokuRoomActorDrawOffer(GomokuRoomDrawOfferAsk request) {
-        GomokuRoomDrawOfferAnswer answer = actorManagerService().callProto(
+        GomokuRoomDrawOfferAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -154,7 +157,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递回应求和请求。
      */
     public GomokuRoomDrawRespondAnswer callGomokuRoomActorDrawRespond(GomokuRoomDrawRespondAsk request) {
-        GomokuRoomDrawRespondAnswer answer = actorManagerService().callProto(
+        GomokuRoomDrawRespondAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -170,7 +173,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递房间聊天历史查询请求。
      */
     public GomokuRoomChatHistoryAnswer callGomokuRoomActorChatHistory(GomokuRoomChatHistoryAsk request) {
-        GomokuRoomChatHistoryAnswer answer = actorManagerService().callProto(
+        GomokuRoomChatHistoryAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );
@@ -186,7 +189,7 @@ public final class GomokuRoomActorManager implements IService {
      功能：向目标房间 Actor 投递房间聊天发送请求。
      */
     public GomokuRoomChatSendAnswer callGomokuRoomActorChatSend(GomokuRoomChatSendAsk request) {
-        GomokuRoomChatSendAnswer answer = actorManagerService().callProto(
+        GomokuRoomChatSendAnswer answer = actorManagerService.callProto(
                 new GomokuRoomActorId(request.getRoomId()),
                 request
         );

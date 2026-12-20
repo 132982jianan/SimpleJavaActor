@@ -21,12 +21,19 @@ public final class GameTimeService implements IService {
 
     private final CopyOnWriteArrayList<IGameTimeListener> listeners = new CopyOnWriteArrayList<>();
 
-    private GameTimeOffsetManager gameTimeOffsetManager() {
-        return SingletonFactory.getInst(GameTimeOffsetManager.class);
+    // 加锁读写 Redis 逻辑时间偏移并在重置前清理过期棋谱
+    private GameTimeOffsetManager gameTimeOffsetManager;
+    // 向全集群节点的 DaemonRpc 广播逻辑时间同步与重置指令
+    private GameTimeBroadcastManager gameTimeBroadcastManager;
+
+    public static GameTimeService getIns() {
+        return SingletonFactory.getInst(GameTimeService.class);
     }
 
-    private GameTimeBroadcastManager gameTimeBroadcastManager() {
-        return SingletonFactory.getInst(GameTimeBroadcastManager.class);
+    @Override
+    public void onInit() {
+        gameTimeOffsetManager = SingletonFactory.getInst(GameTimeOffsetManager.class);
+        gameTimeBroadcastManager = SingletonFactory.getInst(GameTimeBroadcastManager.class);
     }
 
     /*
@@ -54,7 +61,7 @@ public final class GameTimeService implements IService {
      功能：启动时从 Redis 恢复集群逻辑时间偏移。
      */
     public long loadOffset() {
-        return gameTimeOffsetManager().loadOffset();
+        return gameTimeOffsetManager.loadOffset();
     }
 
     /*
@@ -92,7 +99,7 @@ public final class GameTimeService implements IService {
 
         long targetOffsetMillis = Math.max(0L, targetTimeMillis - systemNowMillis);
         GameTimeOffsetManager.AdvanceOffsetResult advanceResult =
-                gameTimeOffsetManager().advanceOffset(targetOffsetMillis);
+                gameTimeOffsetManager.advanceOffset(targetOffsetMillis);
         if (!advanceResult.updated()) {
             return new UpdateGameTimeResponse(
                     false,
@@ -106,7 +113,7 @@ public final class GameTimeService implements IService {
         }
 
         List<NodeTimeSyncResult> nodeResults =
-                gameTimeBroadcastManager().callAllDaemonUpdateGameTime(advanceResult.currentOffsetMillis(), false);
+                gameTimeBroadcastManager.callAllDaemonUpdateGameTime(advanceResult.currentOffsetMillis(), false);
         return new UpdateGameTimeResponse(
                 true,
                 "逻辑时间推进成功",
@@ -122,8 +129,8 @@ public final class GameTimeService implements IService {
      功能：重置全集群逻辑时间偏移为 0（清零前先清理已过期棋谱，防止回拨复活）。
      */
     public UpdateGameTimeResponse resetToSystemTime() {
-        gameTimeOffsetManager().resetToZero();
-        List<NodeTimeSyncResult> nodeResults = gameTimeBroadcastManager().callAllDaemonUpdateGameTime(0L, true);
+        gameTimeOffsetManager.resetToZero();
+        List<NodeTimeSyncResult> nodeResults = gameTimeBroadcastManager.callAllDaemonUpdateGameTime(0L, true);
         return new UpdateGameTimeResponse(
                 true,
                 "逻辑时间已重置为物理系统时间",

@@ -20,7 +20,6 @@ import game.common.redis.RedisManager;
 import game.common.rpc.Cluster;
 import game.common.rpc.RpcClient;
 import game.common.service.ServiceLifecycle;
-import game.common.service.SingletonFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -73,7 +72,7 @@ public final class CommonStart {
         NacosClient.init();
 
         // step4: 加载 Luban 业务配置与网络端口配置，构建并写入本节点元信息
-        SingletonFactory.getInst(ConfigService.class).load();
+        ConfigService.getIns().load();
         netConfig = ConfigLoader.load("net", NetConfig.class);
         NodeInfo localNodeInfo = NodeInfo.createLocal(kind, nodeId, netConfig);
         NodeContext.initNodeInfo(localNodeInfo);
@@ -83,10 +82,10 @@ public final class CommonStart {
         Db.start();
 
         // step6: 初始化 Redis 连接并恢复分布式逻辑时钟偏移
-        RedisManager redisManager = SingletonFactory.getInst(RedisManager.class);
+        RedisManager redisManager = RedisManager.getIns();
         startedRedisManager = redisManager;
         redisManager.init();
-        SingletonFactory.getInst(GameTimeService.class).loadOffset();
+        GameTimeService.getIns().loadOffset();
 
         // step7: 加载全局 ID 分区码与首次开服时间
         GlobalDb.load();

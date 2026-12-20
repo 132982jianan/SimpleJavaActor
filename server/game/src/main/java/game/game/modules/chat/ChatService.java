@@ -16,12 +16,19 @@ import game.proto.ErrorCode;
  功能：Game 聊天领域唯一对外入口（五子棋精简版仅保留房间内聊天 ChatRoom，直接路由至当前五子棋房间）。
  */
 public final class ChatService implements IService {
-    private GomokuService gomokuService() {
-        return SingletonFactory.getInst(GomokuService.class);
+    // 将房间频道 ChatRoom 的聊天发送与历史查询路由至当前五子棋对局房间
+    private GomokuService gomokuService;
+    // 频道非法时向当前玩家回包参数错误响应
+    private PlayerService playerService;
+
+    public static ChatService getIns() {
+        return SingletonFactory.getInst(ChatService.class);
     }
 
-    private PlayerService playerService() {
-        return SingletonFactory.getInst(PlayerService.class);
+    @Override
+    public void onInit() {
+        gomokuService = GomokuService.getIns();
+        playerService = PlayerService.getIns();
     }
 
     /*
@@ -29,13 +36,13 @@ public final class ChatService implements IService {
      */
     public void handleChatSend(Player player, ChatSendReq request) {
         if (request.getChannel() != ChatChannel.ChatRoom) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     ChatSendResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build()
             );
             return;
         }
-        gomokuService().handleGomokuRoomChatSend(player, request);
+        gomokuService.handleGomokuRoomChatSend(player, request);
     }
 
     /*
@@ -43,7 +50,7 @@ public final class ChatService implements IService {
      */
     public void handleChatHistory(Player player, ChatHistoryReq request) {
         if (request.getChannel() != ChatChannel.ChatRoom) {
-            playerService().postToClient(
+            playerService.postToClient(
                     player,
                     ChatHistoryResp.newBuilder()
                             .setCode(ErrorCode.ErrInvalidParam)
@@ -52,6 +59,6 @@ public final class ChatService implements IService {
             );
             return;
         }
-        gomokuService().handleGomokuRoomChatHistory(player);
+        gomokuService.handleGomokuRoomChatHistory(player);
     }
 }

@@ -14,7 +14,7 @@
 
 ## 3. 虚拟线程 `CallOrigin` 与全链路结构化日志（`MsgLog`）
 
-相比 Kotlin 协程需要实现 `ThreadContextElement` 在每次挂起/恢复时切换 `ThreadLocal`，Java 21 每个 Actor 独占一条虚拟线程，普通 `ThreadLocal<CallOriginSnapshot>` 即可在整个阻塞调用链上自动保持：
+相比 Kotlin 协程需要实现 `ThreadContextElement` 在每次挂起/恢复时切换 `ThreadLocal`，Java 25 每个 Actor 独占一条虚拟线程，普通 `ThreadLocal<CallOriginSnapshot>` 即可在整个阻塞调用链上自动保持：
 
 - 客户端收发：`[RECV][accountId][playerId] MsgId size=... msg=...` / `[SEND]...`
 - HTTP 接口：`[HTTP] METHOD /path status=200 cost=Xms req=... resp=...` / `[HTTP-ERR]...`

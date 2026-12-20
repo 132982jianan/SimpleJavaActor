@@ -3,6 +3,7 @@ package game.common.redis;
 import game.common.config.ConfigLoader;
 import game.common.config.RedisConfig;
 import game.common.service.IService;
+import game.common.service.SingletonFactory;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
 import io.lettuce.core.SetArgs;
@@ -23,6 +24,10 @@ public final class RedisManager implements IService {
     private volatile RedisClient redisClient;
     private volatile StatefulRedisConnection<String, String> statefulRedisConnection;
     private volatile RedisCommands<String, String> redisCommands;
+
+    public static RedisManager getIns() {
+        return SingletonFactory.getInst(RedisManager.class);
+    }
 
     /*
      功能：初始化 Lettuce Redis 连接与同步命令入口。

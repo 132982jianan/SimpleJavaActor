@@ -6,7 +6,6 @@ import game.common.http.HttpPath;
 import game.common.http.HttpVerb;
 import game.common.http.IResourceHandler;
 import game.common.modules.gameTime.model.UpdateGameTimeResponse;
-import game.common.service.SingletonFactory;
 import game.insight.modules.gameTime.InsightTimeService;
 import game.insight.modules.gameTime.model.UpdateGameTimeRequest;
 
@@ -21,12 +20,16 @@ public final class UpdateGameTimeController
     public record Path() {
     }
 
-    private InsightTimeService insightTimeService() {
-        return SingletonFactory.getInst(InsightTimeService.class);
+    // 执行分布式逻辑时间推进或重置并汇总全集群同步结果
+    private InsightTimeService insightTimeService;
+
+    @Override
+    public void onInit() {
+        insightTimeService = InsightTimeService.getIns();
     }
 
     @Override
     public UpdateGameTimeResponse handlerCall(HttpCallContext ctx, Path path, UpdateGameTimeRequest req) {
-        return insightTimeService().updateGameTime(req);
+        return insightTimeService.updateGameTime(req);
     }
 }

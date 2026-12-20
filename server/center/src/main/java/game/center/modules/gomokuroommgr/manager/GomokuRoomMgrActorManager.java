@@ -7,7 +7,6 @@ import game.center.modules.gomokuroommgr.model.GomokuRoomRouteInfo;
 import game.common.actor.ActorManagerService;
 import game.common.nacos.NodeId;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.rpc.proto.CenterGomokuRoomFinishedAnswer;
 import game.rpc.proto.CenterGomokuRoomFinishedAsk;
 import game.rpc.proto.GomokuRoomMgrQueryPlayerAnswer;
@@ -24,8 +23,12 @@ import org.slf4j.LoggerFactory;
 public final class GomokuRoomMgrActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(GomokuRoomMgrActorManager.class);
 
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
+    // 向 GomokuRoomMgrActor 邮箱投递房间登记、终局移除与玩家房间查询消息
+    private ActorManagerService actorManagerService;
+
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
     }
 
     private GomokuRoomMgrActorState ensureState(GomokuRoomMgrActor actor) {
@@ -104,7 +107,7 @@ public final class GomokuRoomMgrActorManager implements IService {
      功能：使用 Protobuf 登记新建五子棋对局房间路由。
      */
     public GomokuRoomMgrRegisterAnswer callGomokuRoomMgrActorRegisterRoom(GomokuRoomMgrRegisterAsk request) {
-        GomokuRoomMgrRegisterAnswer answer = actorManagerService().callProto(GomokuRoomMgrActorId.INSTANCE, request);
+        GomokuRoomMgrRegisterAnswer answer = actorManagerService.callProto(GomokuRoomMgrActorId.INSTANCE, request);
         return answer != null ? answer : GomokuRoomMgrRegisterAnswer.newBuilder().setOk(false).build();
     }
 
@@ -112,7 +115,7 @@ public final class GomokuRoomMgrActorManager implements IService {
      功能：使用 Protobuf 清理终局五子棋房间路由。
      */
     public CenterGomokuRoomFinishedAnswer callGomokuRoomMgrActorFinishRoom(CenterGomokuRoomFinishedAsk request) {
-        CenterGomokuRoomFinishedAnswer answer = actorManagerService().callProto(GomokuRoomMgrActorId.INSTANCE, request);
+        CenterGomokuRoomFinishedAnswer answer = actorManagerService.callProto(GomokuRoomMgrActorId.INSTANCE, request);
         return answer != null ? answer : CenterGomokuRoomFinishedAnswer.newBuilder().setOk(false).build();
     }
 
@@ -120,7 +123,7 @@ public final class GomokuRoomMgrActorManager implements IService {
      功能：使用 Protobuf 查询玩家当前活跃五子棋房间路由。
      */
     public GomokuRoomMgrQueryPlayerAnswer callGomokuRoomMgrActorQueryPlayerRoom(GomokuRoomMgrQueryPlayerAsk request) {
-        GomokuRoomMgrQueryPlayerAnswer answer = actorManagerService().callProto(GomokuRoomMgrActorId.INSTANCE, request);
+        GomokuRoomMgrQueryPlayerAnswer answer = actorManagerService.callProto(GomokuRoomMgrActorId.INSTANCE, request);
         return answer != null ? answer : GomokuRoomMgrQueryPlayerAnswer.newBuilder().setInRoom(false).build();
     }
 }

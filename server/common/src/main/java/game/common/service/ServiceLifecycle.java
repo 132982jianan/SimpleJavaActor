@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：统一扫描并登记单例，执行组件依赖装配（onInit）、初始化（onAfterInit）与逆序关闭（onShutdown）。
+ 功能：统一扫描并登记单例，依次执行组件依赖装配（onInit）、启动后初始化（onAfterInit）与逆序关闭（onShutdown）。
  */
 public final class ServiceLifecycle {
     private static final Logger logger = LoggerFactory.getLogger(ServiceLifecycle.class);
@@ -24,7 +24,7 @@ public final class ServiceLifecycle {
     }
 
     /*
-     功能：扫描全部 IService 组件，先全部登记到 SingletonFactory，再依次执行组件初始化。
+     功能：扫描全部 IService 组件，先全部登记到 SingletonFactory，再按 EServiceOrder 依次执行 onInit() 完成依赖装配与初始化。
      */
     public static void init(String... packageNames) {
         lifecycleLock.lock();
@@ -34,10 +34,7 @@ public final class ServiceLifecycle {
             }
             initialized = true;
             managedServices = ServiceRegistry.scan(packageNames);
-            SingletonFactory.register(managedServices);
-            for (IService service : managedServices) {
-                service.onInit();
-            }
+            SingletonFactory.registerAndInit(managedServices);
             logger.info("单例依赖装配完成: count={}", managedServices.size());
         } finally {
             lifecycleLock.unlock();

@@ -54,35 +54,34 @@ import org.slf4j.LoggerFactory;
 public final class PlayerActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(PlayerActorManager.class);
 
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
-    }
+    // 向 PlayerActor 邮箱投递登录、登出、客户端上行、心跳、下行推送、广播与结算消息
+    private ActorManagerService actorManagerService;
+    // 玩家上线登录时执行首次业务日跨天同步流程
+    private PlayerDailyResetManager playerDailyResetManager;
+    // 玩家上线时启动 5 分钟脏存盘调度，下线时执行重试强落库
+    private PlayerSaveManager playerSaveManager;
+    // 向客户端推送登录响应/资料同步并向 Center 同步玩家简要资料
+    private PlayerSyncManager playerSyncManager;
+    // 在 Redis 维护玩家上线所在 Game 节点快照并在下线时清除
+    private PlayerOnlineService playerOnlineService;
+    // 玩家上线建角及下线退匹配退款后同步刷新积分榜与豆子榜
+    private RankService rankService;
 
-    private PlayerDailyResetManager playerDailyResetManager() {
-        return SingletonFactory.getInst(PlayerDailyResetManager.class);
-    }
-
-    private PlayerSaveManager playerSaveManager() {
-        return SingletonFactory.getInst(PlayerSaveManager.class);
-    }
-
-    private PlayerSyncManager playerSyncManager() {
-        return SingletonFactory.getInst(PlayerSyncManager.class);
-    }
-
-    private PlayerOnlineService playerOnlineService() {
-        return SingletonFactory.getInst(PlayerOnlineService.class);
-    }
-
-    private RankService rankService() {
-        return SingletonFactory.getInst(RankService.class);
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
+        playerDailyResetManager = SingletonFactory.getInst(PlayerDailyResetManager.class);
+        playerSaveManager = SingletonFactory.getInst(PlayerSaveManager.class);
+        playerSyncManager = SingletonFactory.getInst(PlayerSyncManager.class);
+        playerOnlineService = PlayerOnlineService.getIns();
+        rankService = RankService.getIns();
     }
 
     /*
      功能：使用 Protobuf 触发玩家登录上线。
      */
     public PlayerLoginAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
-        PlayerLoginAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
+        PlayerLoginAnswer answer = actorManagerService.callProto(new PlayerActorId(playerId), request);
         return answer != null ? answer : PlayerLoginAnswer.newBuilder().setOk(false).build();
     }
 
@@ -90,7 +89,7 @@ public final class PlayerActorManager implements IService {
      功能：使用 Protobuf 触发玩家登出下线。
      */
     public PlayerLogoutAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
-        PlayerLogoutAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
+        PlayerLogoutAnswer answer = actorManagerService.callProto(new PlayerActorId(playerId), request);
         return answer != null ? answer : PlayerLogoutAnswer.newBuilder().setOk(false).build();
     }
 
@@ -98,21 +97,21 @@ public final class PlayerActorManager implements IService {
      功能：使用 Protobuf 异步投递客户端上行业务消息至 PlayerActor。
      */
     public boolean postPlayerActorClientMsg(long playerId, PlayerClientMsgAsk request) {
-        return actorManagerService().postProto(new PlayerActorId(playerId), request);
+        return actorManagerService.postProto(new PlayerActorId(playerId), request);
     }
 
     /*
      功能：使用 Protobuf 异步投递玩家心跳至 PlayerActor。
      */
     public boolean postPlayerActorHeartbeat(long playerId) {
-        return actorManagerService().postProto(new PlayerActorId(playerId), PlayerHeartbeatAsk.getDefaultInstance());
+        return actorManagerService.postProto(new PlayerActorId(playerId), PlayerHeartbeatAsk.getDefaultInstance());
     }
 
     /*
      功能：直接透传 GamePushPlayerAsk Protobuf 向指定在线玩家推送下行消息。
      */
     public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk request) {
-        boolean ok = actorManagerService().postProto(new PlayerActorId(request.getPlayerId()), request);
+        boolean ok = actorManagerService.postProto(new PlayerActorId(request.getPlayerId()), request);
         return GamePushPlayerAnswer.newBuilder().setOk(ok).build();
     }
 
@@ -124,7 +123,7 @@ public final class PlayerActorManager implements IService {
                 .setMsgId(request.getMsgId())
                 .setBody(request.getBody())
                 .build();
-        int count = actorManagerService().broadcastProto(PlayerActorId.class, pushAsk);
+        int count = actorManagerService.broadcastProto(PlayerActorId.class, pushAsk);
         return GameBroadcastAnswer.newBuilder().setDeliveredCount(count).build();
     }
 
@@ -132,7 +131,7 @@ public final class PlayerActorManager implements IService {
      功能：透传 GameGomokuMatchSuccessAsk 绑定五子棋对局房间。
      */
     public GameGomokuMatchSuccessAnswer callPlayerActorGomokuMatchSuccess(GameGomokuMatchSuccessAsk request) {
-        GameGomokuMatchSuccessAnswer answer = actorManagerService().callProto(
+        GameGomokuMatchSuccessAnswer answer = actorManagerService.callProto(
                 new PlayerActorId(request.getPlayerId()),
                 request
         );
@@ -143,7 +142,7 @@ public final class PlayerActorManager implements IService {
      功能：尝试向在线 PlayerActor 投递五子棋对局结算 Protobuf（不在线返回 null 交由离线兜底）。
      */
     public GameGomokuSettleAnswer callPlayerActorGomokuGameSettle(GameGomokuSettleAsk request) {
-        return actorManagerService().callProto(new PlayerActorId(request.getPlayerId()), request);
+        return actorManagerService.callProto(new PlayerActorId(request.getPlayerId()), request);
     }
 
     /*
@@ -177,9 +176,9 @@ public final class PlayerActorManager implements IService {
             Player player = new Player(dbPlayer, req.getSessionId(), storedPlayer);
             actor.setState(new PlayerActorState(player));
             if (storedPlayer == null) {
-                playerSaveManager().saveChangedProfile(player);
+                playerSaveManager.saveChangedProfile(player);
             }
-            playerSaveManager().scheduleProfileSave(actor);
+            playerSaveManager.scheduleProfileSave(actor);
         } else {
             Player existing = actor.getState().getPlayer();
             DbPlayer updated = existing.getDbPlayer().copy();
@@ -191,8 +190,8 @@ public final class PlayerActorManager implements IService {
         Player state = actor.getState().getPlayer();
         int selfGameId = NodeContext.getNodeId().id();
 
-        playerOnlineService().setPlayerOnline(state.getPlayerId(), selfGameId);
-        rankService().syncPlayerRank(state.getDbPlayer());
+        playerOnlineService.setPlayerOnline(state.getPlayerId(), selfGameId);
+        rankService.syncPlayerRank(state.getDbPlayer());
 
         boolean inRoom = false;
         long roomId = 0L;
@@ -218,9 +217,9 @@ public final class PlayerActorManager implements IService {
             state.setMatchingGameType(GameType.GameUnknown);
         }
 
-        playerDailyResetManager().synchronize(state, true);
+        playerDailyResetManager.synchronize(state, true);
         PlayerBrief brief = state.getDbPlayer().toBrief(true);
-        playerSyncManager().postToClient(
+        playerSyncManager.postToClient(
                 state,
                 PlayerLoginResp.newBuilder()
                         .setCode(ErrorCode.ErrOk)
@@ -229,7 +228,7 @@ public final class PlayerActorManager implements IService {
                         .setServerTime(GameClock.nowMillis())
                         .build()
         );
-        playerSyncManager().postToClient(
+        playerSyncManager.postToClient(
                 state,
                 PlayerLoginFinishPush.newBuilder()
                         .setPlayerId(state.getPlayerId())
@@ -257,7 +256,7 @@ public final class PlayerActorManager implements IService {
                 state.setRoomNodeId(null);
                 state.setActiveGameType(GameType.GameUnknown);
             } else if (reconnectResp.hasSnapshot()) {
-                playerSyncManager().postToClient(state, reconnectResp.getSnapshot());
+                playerSyncManager.postToClient(state, reconnectResp.getSnapshot());
             }
         }
         logger.info(
@@ -293,7 +292,7 @@ public final class PlayerActorManager implements IService {
             DbPlayer updated = state.getDbPlayer().copy();
             updated.setBeans(updated.getBeans() + entryFee);
             state.setDbPlayer(updated);
-            rankService().syncPlayerRank(updated);
+            rankService.syncPlayerRank(updated);
             logger.info("玩家下线时自动退出五子棋匹配队列并退还 {} 豆: playerId={}", entryFee, playerId);
         }
         state.setMatchingGameType(GameType.GameUnknown);
@@ -312,8 +311,8 @@ public final class PlayerActorManager implements IService {
             );
         }
 
-        boolean saved = playerSaveManager().saveProfileOnLogout(state);
-        playerOnlineService().removePlayerOnline(playerId);
+        boolean saved = playerSaveManager.saveProfileOnLogout(state);
+        playerOnlineService.removePlayerOnline(playerId);
         actor.close();
 
         if (saved) {

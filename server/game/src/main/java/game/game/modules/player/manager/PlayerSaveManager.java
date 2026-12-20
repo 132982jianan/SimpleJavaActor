@@ -6,7 +6,6 @@ import game.common.db.DbPlayer;
 import game.common.log.CallOrigin;
 import game.common.mongo.Db;
 import game.common.service.IService;
-import game.common.service.SingletonFactory;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.actor.PlayerActorId;
 import game.game.modules.player.model.Player;
@@ -26,8 +25,12 @@ public final class PlayerSaveManager implements IService {
     private static final int MAX_LOGOUT_SAVE_RETRIES = 5;
     private static final long LOGOUT_RETRY_DELAY_MILLIS = TimeUnit.SECONDS.toMillis(5);
 
-    private ActorManagerService actorManagerService() {
-        return SingletonFactory.getInst(ActorManagerService.class);
+    // 定时每 5 分钟向在线 PlayerActor 邮箱投递脏存盘检查消息
+    private ActorManagerService actorManagerService;
+
+    @Override
+    public void onInit() {
+        actorManagerService = ActorManagerService.getIns();
     }
 
     /*
@@ -38,7 +41,7 @@ public final class PlayerSaveManager implements IService {
         ScheduledFuture<?> future = VirtualExecutors.scheduleAtFixedRate(
                 () -> CallOrigin.runWithComponentOrigin(
                         "PlayerSaveManager",
-                        () -> actorManagerService().postProto(playerId, PlayerSaveProfileAsk.getDefaultInstance())
+                        () -> actorManagerService.postProto(playerId, PlayerSaveProfileAsk.getDefaultInstance())
                 ),
                 SAVE_INTERVAL_MILLIS,
                 SAVE_INTERVAL_MILLIS,

@@ -6,7 +6,6 @@ import game.common.http.HttpEndpoint;
 import game.common.http.HttpPath;
 import game.common.http.HttpVerb;
 import game.common.http.IResourceHandler;
-import game.common.service.SingletonFactory;
 import game.insight.modules.cluster.InsightClusterService;
 import java.util.Map;
 
@@ -21,12 +20,16 @@ public final class GlobalConfigController
     public record Path() {
     }
 
-    private InsightClusterService insightClusterService() {
-        return SingletonFactory.getInst(InsightClusterService.class);
+    // 读取当前节点生效的 Luban 全局配置表快照
+    private InsightClusterService insightClusterService;
+
+    @Override
+    public void onInit() {
+        insightClusterService = InsightClusterService.getIns();
     }
 
     @Override
     public Map<String, Object> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
-        return insightClusterService().getGlobalConfig();
+        return insightClusterService.getGlobalConfig();
     }
 }

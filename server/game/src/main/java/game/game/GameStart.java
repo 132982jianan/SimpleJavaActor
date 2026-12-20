@@ -39,15 +39,15 @@ public final class GameStart implements IServerStart {
     @Override
     public void start(NodeId nodeId) {
         NodeInfo nodeInfo = CommonStart.start(NodeKind.game, nodeId, PackageConstant.GAME_SERVICES);
-        SingletonFactory.getInst(PlayerOnlineService.class).clearGameOnlineSnapshot(nodeId.id());
+        PlayerOnlineService.getIns().clearGameOnlineSnapshot(nodeId.id());
 
-        GameRpcImpl gameRpcImpl = SingletonFactory.getInst(GameRpcImpl.class);
+        GameRpcImpl gameRpcImpl = GameRpcImpl.getIns();
         RpcServer rpc = new RpcServer(nodeInfo.privateRpcPort(), gameRpcImpl);
         rpc.start();
         this.rpcServer = rpc;
 
         int wsListenPort = CommonStart.getNetConfig().listenWsPort(nodeId);
-        SessionService sessionService = SingletonFactory.getInst(SessionService.class);
+        SessionService sessionService = SessionService.getIns();
         GameWsServer ws = new GameWsServer(wsListenPort, sessionService);
         ws.start();
         this.wsServer = ws;

@@ -1,14 +1,14 @@
 # SimpleJavaActor
 
-> 基于纯 **Java 21 虚拟线程（Virtual Threads）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 构建的分布式 Actor 五子棋游戏服务端与完整配套生态。
+> 基于纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 消除 `synchronized` Pinning）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 构建的分布式 Actor 五子棋游戏服务端与完整配套生态。
 
-[![Java](https://img.shields.io/badge/Java-21%20LTS-orange.svg)](https://openjdk.org/projects/jdk/21/)
+[![Java](https://img.shields.io/badge/Java-25%20LTS-orange.svg)](https://openjdk.org/projects/jdk/25/)
 [![Gradle](https://img.shields.io/badge/Gradle-9.2.0-02303A.svg)](https://gradle.org/)
 [![Netty](https://img.shields.io/badge/Netty-4.1.112-green.svg)](https://netty.io/)
 [![gRPC](https://img.shields.io/badge/gRPC--Java-1.68.1-244c5a.svg)](https://grpc.io/)
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
-`SimpleJavaActor` 旨在以零 Kotlin、零 Lombok、零预览特性的纯 Java 21 同步编程模型，1:1 对标 `SimpleKtActor`（Kotlin 协程 + `Channel` 分布式 Actor 框架）的五子棋业务与全部基础设施，直观呈现 **Java 21 虚拟线程** 在高并发有状态游戏服中的工程实践。
+`SimpleJavaActor` 旨在以零 Kotlin、零 Lombok、零预览特性的纯 Java 25 同步编程模型，1:1 对标 `SimpleKtActor`（Kotlin 协程 + `Channel` 分布式 Actor 框架）的五子棋业务与全部基础设施，直观呈现 **Java 25 虚拟线程** 在高并发有状态游戏服中的工程实践。
 
 ---
 
@@ -56,7 +56,7 @@
 
 ## 核心特性与技术栈
 
-- **零 Kotlin、零 Lombok、零预览特性**：纯 Java 21 LTS + Gradle 9.2.0 多模块聚合构建。
+- **零 Kotlin、零 Lombok、零预览特性**：纯 Java 25 LTS + Gradle 9.2.0 多模块聚合构建，Docker 容器内编译与运行（宿主机无需安装 JDK）。
 - **全虚拟线程 Actor 模型**：每个 Actor 独占 1 条虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；调度器与后台异步执行器同样全部基于虚拟线程（`VirtualExecutors`）；阻塞路径严禁 `synchronized`，默认开启 `-Djdk.tracePinnedThreads=short` 零载体钉住验证。
 - **强类型 Handler 与零样板同步 RPC**：
   - Actor 三件套（`XxxActor` / `XxxActorId` / `XxxActorState`）+ `AbsActorHandler<ActorId, ActorState, XxxActor>`；
@@ -74,9 +74,9 @@
 
 ---
 
-## Java 21 虚拟线程 vs Kotlin 协程 + Channel 对比
+## Java 25 虚拟线程 vs Kotlin 协程 + Channel 对比
 
-| 能力维度 | `SimpleKtActor`（Kotlin 协程） | `SimpleJavaActor`（Java 21 虚拟线程） |
+| 能力维度 | `SimpleKtActor`（Kotlin 协程） | `SimpleJavaActor`（Java 25 虚拟线程） |
 |---|---|---|
 | Actor 串行载体 | `Dispatcher.Actor.limitedParallelism(1)` 单并发协程 | 独占虚拟线程 `Thread.ofVirtual().name("actor-" + id)` |
 | 邮箱队列 | `kotlinx.coroutines.channels.Channel` | `BlockingQueue`（无界 `LinkedBlockingQueue` / 有界 `ArrayBlockingQueue`） |
@@ -91,8 +91,7 @@
 
 ### 1. 环境准备
 
-- **JDK 21 LTS**（推荐 Temurin 21）
-- **Docker Desktop**（运行 `mongodb` / `redis` / `nacos` 与服务端容器）
+- **Docker Desktop**（宿主机**无需下载安装 JDK 25**，编译、测试与 10 容器集群运行均在 `eclipse-temurin:25-jdk-noble` 容器内完成）
 - **Node.js 20+**（运行前端客户端与运维台）
 - **.NET 8 Runtime**（仅在修改 `excel/Excels/*.xlsx` 重新导出 Luban 配置时需要）
 
@@ -105,8 +104,10 @@ copy deploy\.env.example deploy\.env
 deploy\start.bat
 ```
 
-脚本将自动编译 `:server:installDist` 并按依赖顺序启动全集群：
+脚本将自动在 **JDK 25 Docker 容器内**（持久化复用命名卷 `simplejavaactor-gradle-cache`）执行单元测试与 `:server:installDist` 打包，再按依赖顺序启动全集群：
 `mongodb / redis / nacos -> center -> room1-2 / game1-2 -> portal / insight`
+
+常用参数：`deploy\start.bat --skip-test`（跳过单测快速打包起服）、`deploy\start.bat --skip-build`（直接用已有产物起服）。
 
 按依赖逆序优雅停服（仅发 `SIGTERM` 等待玩家主档落库后退出）：
 
@@ -138,9 +139,8 @@ npm run dev
 ### 4. 运行测试与压测机器人
 
 ```powershell
-# 运行全模块 JUnit 5 测试（含 10,000+ 虚拟线程 Actor 并发、架构边界与零 Pinning 验证）
-cd server
-.\gradlew.bat test --no-daemon
+# 在 JDK 25 容器内运行全模块 JUnit 5 测试（本地无需安装 JDK）
+docker run --rm -e GRADLE_USER_HOME=/gradle-cache -v "${PWD}:/workspace" -v "simplejavaactor-gradle-cache:/gradle-cache" -w /workspace/server swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/eclipse-temurin:25-jdk-noble sh -c "sh ./gradlew --no-daemon test"
 
 # 运行虚拟线程加密 WebSocket 五子棋压测机器人
 .\gradlew.bat :robot:run --args="--portal=http://127.0.0.1:20000 --robots=40 --duration=30 --ramp-up=2 --reconnect"

@@ -2,6 +2,7 @@ package game.common.actor;
 
 import com.google.protobuf.MessageLite;
 import game.common.service.IService;
+import game.common.service.SingletonFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,6 +14,10 @@ import java.util.function.Consumer;
 public final class ActorManagerService implements IService {
     private final ConcurrentHashMap<Class<? extends ActorIdBase>, ActorGroup<?, ?, ?>> actorIdClass2ActorGroupMap =
             new ConcurrentHashMap<>();
+
+    public static ActorManagerService getIns() {
+        return SingletonFactory.getInst(ActorManagerService.class);
+    }
 
     /*
      功能：使用默认 Actor 类型注册一组 Actor 消息处理器（默认无界邮箱）。
