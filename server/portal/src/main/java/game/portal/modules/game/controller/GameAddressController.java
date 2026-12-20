@@ -1,0 +1,32 @@
+package game.portal.modules.game.controller;
+
+import game.common.http.HttpCallContext;
+import game.common.http.HttpEmpty;
+import game.common.http.HttpEndpoint;
+import game.common.http.HttpPath;
+import game.common.http.HttpVerb;
+import game.common.http.IResourceHandler;
+import game.common.service.SingletonFactory;
+import game.portal.modules.game.GameRouteService;
+import game.portal.modules.game.model.GameAddressResponse;
+
+/*
+ 功能：处理客户端 GET /game 请求，返回轮询分配的 Game 接入地址。
+ */
+@HttpEndpoint(HttpVerb.GET)
+public final class GameAddressController
+        implements IResourceHandler<GameAddressController.Path, HttpEmpty, GameAddressResponse> {
+
+    @HttpPath("/game")
+    public record Path() {
+    }
+
+    private GameRouteService gameRouteService() {
+        return SingletonFactory.getInst(GameRouteService.class);
+    }
+
+    @Override
+    public GameAddressResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+        return gameRouteService().selectGameAddress();
+    }
+}

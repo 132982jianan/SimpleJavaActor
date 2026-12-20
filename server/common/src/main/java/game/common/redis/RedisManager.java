@@ -1,0 +1,135 @@
+package game.common.redis;
+
+import game.common.config.ConfigLoader;
+import game.common.config.RedisConfig;
+import game.common.service.IService;
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.RedisURI;
+import io.lettuce.core.SetArgs;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.api.sync.RedisCommands;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/*
+ 功能：Redis 7.0 通用同步客户端管理（Lettuce 同步 RedisCommands，不含具体业务逻辑，不使用 Lua 脚本）。
+ */
+public final class RedisManager implements IService {
+    private static final Logger logger = LoggerFactory.getLogger(RedisManager.class);
+
+    private volatile RedisClient redisClient;
+    private volatile StatefulRedisConnection<String, String> statefulRedisConnection;
+    private volatile RedisCommands<String, String> redisCommands;
+
+    /*
+     功能：初始化 Lettuce Redis 连接与同步命令入口。
+     */
+    public void init() {
+        RedisKeyEnum.checkDuplicateKeys();
+        RedisConfig redisConfig = ConfigLoader.load("redis", RedisConfig.class).withEnvOverrides();
+        RedisURI.Builder uriBuilder = RedisURI.builder()
+                .withHost(redisConfig.getHost())
+                .withPort(redisConfig.getPort())
+                .withDatabase(redisConfig.getDatabase())
+                .withTimeout(Duration.ofSeconds(10));
+        if (redisConfig.getPassword() != null && !redisConfig.getPassword().isBlank()) {
+            uriBuilder.withPassword(redisConfig.getPassword().toCharArray());
+        }
+        RedisClient createdClient = RedisClient.create(uriBuilder.build());
+        StatefulRedisConnection<String, String> createdConnection = createdClient.connect();
+        this.redisClient = createdClient;
+        this.statefulRedisConnection = createdConnection;
+        this.redisCommands = createdConnection.sync();
+        logger.info("Redis 连接初始化完成: {}:{}, db={}",
+                redisConfig.getHost(), redisConfig.getPort(), redisConfig.getDatabase());
+    }
+
+    /*
+     功能：获取共享同步 Redis 命令入口（虚拟线程上阻塞等待时自动 unmount）。
+     */
+    public RedisCommands<String, String> getRedisCommands() {
+        RedisCommands<String, String> commands = this.redisCommands;
+        if (commands == null) {
+            throw new IllegalStateException("RedisManager 尚未初始化");
+        }
+        return commands;
+    }
+
+    /*
+     功能：获取当前 Redis 服务端时间戳（毫秒）。
+     */
+    public long currentRedisTimeMillis() {
+        List<String> timeParts = getRedisCommands().time();
+        if (timeParts == null || timeParts.size() < 2) {
+            return System.currentTimeMillis();
+        }
+        long seconds = Long.parseLong(timeParts.get(0));
+        long micros = Long.parseLong(timeParts.get(1));
+        return seconds * 1000L + micros / 1000L;
+    }
+
+    /*
+     功能：尝试获取 Redis 分布式锁（SET NX EX，无 Lua 脚本，仅限系统元数据场景）。
+     */
+    public String tryLock(String lockName, long expireSeconds) {
+        long safeExpireSeconds = expireSeconds > 0L ? expireSeconds : RedisKeyEnum.LOCK.getExpireSeconds();
+        String lockKey = RedisKeyEnum.LOCK.buildKey(lockName);
+        String lockToken = UUID.randomUUID().toString();
+        String setResult = getRedisCommands().set(lockKey, lockToken, SetArgs.Builder.nx().ex(safeExpireSeconds));
+        if ("OK".equals(setResult)) {
+            return lockToken;
+        }
+        return null;
+    }
+
+    /*
+     功能：在独立连接上使用 WATCH + MULTI + DEL + EXEC 原子释放自己持有的 Redis 锁（无 Lua 脚本）。
+     */
+    public void unlock(String lockName, String lockToken) {
+        RedisClient client = this.redisClient;
+        if (client == null || lockToken == null) {
+            return;
+        }
+        String lockKey = RedisKeyEnum.LOCK.buildKey(lockName);
+        try (StatefulRedisConnection<String, String> connection = client.connect()) {
+            RedisCommands<String, String> sync = connection.sync();
+            sync.watch(lockKey);
+            String currentLockToken = sync.get(lockKey);
+            if (lockToken.equals(currentLockToken)) {
+                sync.multi();
+                sync.del(lockKey);
+                sync.exec();
+            } else {
+                sync.unwatch();
+            }
+        } catch (Exception ex) {
+            logger.warn("释放 Redis 锁异常: lockName={}", lockName, ex);
+        }
+    }
+
+    /*
+     功能：优雅关闭 Redis 连接与客户端资源。
+     */
+    public void shutdown() {
+        try {
+            if (statefulRedisConnection != null) {
+                statefulRedisConnection.close();
+                statefulRedisConnection = null;
+            }
+        } catch (Exception ex) {
+            logger.warn("关闭 Redis 连接异常", ex);
+        }
+        try {
+            if (redisClient != null) {
+                redisClient.shutdown();
+                redisClient = null;
+            }
+        } catch (Exception ex) {
+            logger.warn("关闭 RedisClient 异常", ex);
+        }
+        redisCommands = null;
+    }
+}

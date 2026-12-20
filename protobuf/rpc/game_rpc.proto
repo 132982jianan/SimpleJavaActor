@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "msgId.proto";
+import "error.proto";
+import "login.proto";
+import "gomoku.proto";
+
+// Game 节点内部 gRPC 服务
+service GameRpcService {
+  // ==================== 账号与会话 ====================
+  // 跨 Game 互踢旧账号占位
+  rpc KickAccount(GameKickAccountAsk) returns (GameKickAccountAnswer);
+
+  // ==================== 消息推送与广播 ====================
+  // Center/Room 通过 Game 向指定在线玩家推送客户端消息
+  rpc PushToPlayer(GamePushPlayerAsk) returns (GamePushPlayerAnswer);
+  // 向本 Game 所有在线玩家广播消息
+  rpc BroadcastOnline(GameBroadcastAsk) returns (GameBroadcastAnswer);
+
+  // ==================== 五子棋对局通知 ====================
+  // Center 通知玩家五子棋匹配成功并绑定房间
+  rpc NotifyGomokuMatchSuccess(GameGomokuMatchSuccessAsk) returns (GameGomokuMatchSuccessAnswer);
+  // Room 通知玩家五子棋对局结束结算（豆子/积分/战绩）
+  rpc NotifyGomokuGameSettle(GameGomokuSettleAsk) returns (GameGomokuSettleAnswer);
+}
+
+// ==================== 账号与会话 ====================
+
+// 账号登录
+message GameAccountLoginAsk {
+  string accountId = 1; // 账号唯一 ID（格式：{loginType}_{loginName}）
+  string loginName = 2; // 玩家原始登录名
+  int64 sessionId = 4;  // 来源 SessionActor 会话 ID
+}
+message GameAccountLoginAnswer {
+  bool ok = 1;                   // 登录占位是否成功
+  proto.ErrorCode errorCode = 2; // 失败时的业务错误码
+  string message = 3;            // 失败时的提示说明
+}
+
+// 账号登出/断线通知
+message GameAccountLogoutAsk {
+  string accountId = 1;          // 账号唯一 ID
+  int64 sessionId = 2;           // 断开连接的 SessionActor 会话 ID
+  proto.LogoutReason reason = 3; // 下线原因
+}
+message GameAccountLogoutAnswer {
+  bool ok = 1; // 是否已受理登出通知
+}
+
+// 客户端上行业务消息转发
+message GameClientMsgAsk {
+  string accountId = 1;  // 来源账号唯一 ID
+  int64 sessionId = 2;   // 来源 SessionActor 会话 ID
+  proto.MsgId msgId = 3; // 客户端消息 ID
+  bytes body = 4;        // 客户端消息体二进制数据
+}
+message GameClientMsgAnswer {
+  bool ok = 1; // 是否成功转发
+}
+
+// 跨 Game 互踢旧账号
+message GameKickAccountAsk {
+  string accountId = 1;          // 需要被踢出的账号唯一 ID
+  proto.LogoutReason reason = 2; // 踢出原因
+  string message = 3;            // 踢出提示文案
+}
+message GameKickAccountAnswer {
+  bool ok = 1; // 是否已触发旧连接踢出
+}
+
+// ==================== 消息推送与广播 ====================
+
+// 向指定在线玩家推送下行消息
+message GamePushPlayerAsk {
+  int64 playerId = 1;    // 目标玩家 ID
+  proto.MsgId msgId = 2; // 推送消息 ID
+  bytes body = 3;        // 推送消息体二进制数据
+}
+message GamePushPlayerAnswer {
+  bool ok = 1; // 是否成功投递到在线玩家
+}
+
+// 向本 Game 全部在线玩家广播消息
+message GameBroadcastAsk {
+  proto.MsgId msgId = 1; // 广播消息 ID
+  bytes body = 2;        // 广播消息体二进制数据
+}
+message GameBroadcastAnswer {
+  int32 deliveredCount = 1; // 成功投递的在线玩家数量
+}
+
+// ==================== 五子棋对局通知 ====================
+
+// 五子棋匹配成功通知
+message GameGomokuMatchSuccessAsk {
+  int64 playerId = 1;                               // 玩家 ID
+  int64 roomId = 2;                                 // 分配的五子棋对局房间 ID
+  int32 roomNodeId = 3;                             // 承载该房间的 Room 节点 ID
+  int64 opponentId = 4;                             // 对手玩家 ID
+  string opponentName = 5;                          // 对手玩家昵称
+  int32 myColor = 6;                                // 己方执子颜色（1=黑 2=白）
+  proto.GomokuRoomSnapshotPush initialSnapshot = 7; // 首帧全量棋盘快照（Game 绑定房间后严格顺序发送 MatchSuccessPush -> RoomSnapshotPush）
+}
+message GameGomokuMatchSuccessAnswer {
+  bool ok = 1; // 是否已绑定房间并推送给玩家
+}
+
+// 五子棋对局结束结算通知
+message GameGomokuSettleAsk {
+  int64 playerId = 1;                     // 玩家 ID
+  int64 roomId = 2;                       // 已结束的五子棋对局房间 ID
+  int32 outcome = 3;                      // 本局胜负结果（1=胜 2=负 3=和）
+  int64 beansDelta = 4;                   // 本局豆子变动值
+  int32 scoreDelta = 5;                   // 本局积分变动值
+  proto.GomokuPieceColor winnerColor = 6; // 获胜方棋子颜色
+  int64 winnerPlayerId = 7;               // 获胜方玩家 ID（和棋为 0）
+  proto.GomokuGameOverReason reason = 8;  // 对局结束原因
+  int64 replayId = 9;                     // 棋谱编号
+  int64 endedAtMillis = 10;               // 棋谱终局逻辑时间
+  int32 moveCount = 11;                   // 双方总落子数（黑白交替）
+}
+message GameGomokuSettleAnswer {
+  bool ok = 1;        // 结算是否入库成功
+  int64 newBeans = 2; // 结算后玩家最新豆子余额
+  int32 newScore = 3; // 结算后玩家最新积分
+}
+
+//////////下面是一些结构//////////

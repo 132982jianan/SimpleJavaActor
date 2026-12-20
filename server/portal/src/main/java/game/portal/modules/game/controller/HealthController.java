@@ -1,0 +1,32 @@
+package game.portal.modules.game.controller;
+
+import game.common.http.HttpCallContext;
+import game.common.http.HttpEmpty;
+import game.common.http.HttpEndpoint;
+import game.common.http.HttpPath;
+import game.common.http.HttpVerb;
+import game.common.http.IResourceHandler;
+import game.common.service.SingletonFactory;
+import game.portal.modules.game.GameRouteService;
+import game.portal.modules.game.model.HealthResponse;
+
+/*
+ 功能：处理 GET /health 请求，返回核心业务节点存活数量。
+ */
+@HttpEndpoint(HttpVerb.GET)
+public final class HealthController
+        implements IResourceHandler<HealthController.Path, HttpEmpty, HealthResponse> {
+
+    @HttpPath("/health")
+    public record Path() {
+    }
+
+    private GameRouteService gameRouteService() {
+        return SingletonFactory.getInst(GameRouteService.class);
+    }
+
+    @Override
+    public HealthResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+        return gameRouteService().getHealthStatus();
+    }
+}
