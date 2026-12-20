@@ -8,17 +8,13 @@ option java_multiple_files = true;
 import "msgId.proto";
 import "login.proto";
 
-// ==================== 通用内部应答 ====================
-
-// Actor 内部通用确认回执
-message ActorAnswer {
-  bool ok = 1; // 是否处理成功
-}
-
 // ==================== SessionActor 内部协议 ====================
 
 // Netty 握手完成，连接对象随本地 Actor 初始状态绑定
 message SessionConnectedAsk {
+}
+message SessionConnectedAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 客户端业务消息投递至 SessionActor
@@ -26,19 +22,31 @@ message SessionClientMsgAsk {
   proto.MsgId msgId = 1; // 客户端消息 ID
   bytes body = 2;        // 客户端消息体二进制数据
 }
+message SessionClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // 本节点应用了 GM 调时，通知会话读取最新逻辑时间并推送
 message SessionSyncGameTimeAsk {
+}
+message SessionSyncGameTimeAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // WebSocket 连接断开通知 SessionActor
 message SessionDisconnectedAsk {
   string reason = 1; // 断开原因说明
 }
+message SessionDisconnectedAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Game 节点停服时广播关闭全部 SessionActor
 message SessionShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message SessionShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 向目标 SessionActor 投递下行推送
@@ -68,14 +76,23 @@ message SessionKickAnswer {
 // 逻辑日期变化，唤醒在线玩家在自己的邮箱内检查业务日
 message PlayerCheckDayAsk {
 }
+message PlayerCheckDayAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // SessionActor 收到已登录连接的心跳后通知 AccountActor 转发至在线 PlayerActor
 message AccountHeartbeatAsk {
   int64 sessionId = 1; // 来源 SessionActor 会话 ID
 }
+message AccountHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // AccountActor 将客户端心跳转发至 PlayerActor，驱动分钟级心跳检测
 message PlayerHeartbeatAsk {
+}
+message PlayerHeartbeatAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // AccountActor 触发 PlayerActor 登录与上线初始化
@@ -85,11 +102,17 @@ message PlayerLoginAsk {
   int64 sessionId = 4;  // 来源 SessionActor 会话 ID
   int32 sectorId = 5;   // 选择的区服编号
 }
+message PlayerLoginAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // AccountActor 通知 PlayerActor 登出下线
 message PlayerLogoutAsk {
   int64 sessionId = 1;           // 关联 SessionActor 会话 ID
   proto.LogoutReason reason = 2; // 登出原因枚举
+}
+message PlayerLogoutAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // AccountActor 将客户端上行业务消息转发至 PlayerActor
@@ -98,9 +121,15 @@ message PlayerClientMsgAsk {
   proto.MsgId msgId = 2; // 客户端消息 ID
   bytes body = 3;        // 客户端消息体二进制数据
 }
+message PlayerClientMsgAnswer {
+  bool ok = 1; // 是否处理成功
+}
 
 // Game 定时任务通知 PlayerActor 检查是否需要保存档案，不创建离线 Actor
 message PlayerSaveProfileAsk {
+}
+message PlayerSaveProfileAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // ==================== 经典五子棋内部协议 ====================
@@ -108,6 +137,9 @@ message PlayerSaveProfileAsk {
 // Room 节点停服时广播关闭全部 GomokuRoomActor
 message GomokuRoomShutdownAsk {
   string reason = 1; // 关闭原因说明
+}
+message GomokuRoomShutdownAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
 // 登记新建五子棋对局房间路由索引

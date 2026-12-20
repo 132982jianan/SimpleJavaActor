@@ -19,10 +19,10 @@ import game.proto.GomokuMoveReq;
 import game.proto.GomokuMoveResp;
 import game.proto.LoginType;
 import game.proto.MsgId;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.DaemonReloadConfigAnswer;
 import game.rpc.proto.DaemonReloadConfigAsk;
 import game.rpc.proto.DaemonRpcServiceGrpc;
+import game.rpc.proto.PlayerCheckDayAnswer;
 import game.rpc.proto.PlayerCheckDayAsk;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -184,11 +184,11 @@ class MsgLogTest {
 
         ActorManagerService actorManagerService = new ActorManagerService();
         actorManagerService.serve(MockActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerCheckDayAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask, spawning) -> {
                 if (spawning) {
                     actor.setState(new MockActorState());
                 }
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
             });
         });
 
@@ -226,7 +226,7 @@ class MsgLogTest {
                 .build();
         try {
             CallOrigin.runWithComponentOrigin("CenterStart.start", () -> {
-                ActorAnswer initAnswer = actorManagerService.callProto(
+                PlayerCheckDayAnswer initAnswer = actorManagerService.callProto(
                         MockActorId.INSTANCE,
                         PlayerCheckDayAsk.getDefaultInstance()
                 );
@@ -237,7 +237,7 @@ class MsgLogTest {
                     it -> it.startsWith("[ACTOR-RECV][center1.CenterStart.start -> center1.GomokuMatchActor] PlayerCheckDayAsk ")
             ));
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> center1.CenterStart.start] ActorAnswer cost=")
+                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> center1.CenterStart.start] PlayerCheckDayAnswer cost=")
             ));
 
             capturedRpcMessages.clear();
@@ -259,7 +259,7 @@ class MsgLogTest {
                     it -> it.startsWith("[ACTOR-RECV][game1.PlayerActor(10001) -> center1.GomokuMatchActor] PlayerCheckDayAsk ")
             ));
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> game1.PlayerActor(10001)] ActorAnswer cost=")
+                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> game1.PlayerActor(10001)] PlayerCheckDayAnswer cost=")
             ));
             assertTrue(capturedRpcMessages.stream().anyMatch(
                     it -> it.startsWith("[RPC-SEND][center1.DaemonRpcService/ReloadConfig -> game1.PlayerActor(10001)] DaemonReloadConfigAnswer cost=")

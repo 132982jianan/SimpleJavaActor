@@ -182,7 +182,7 @@ SimpleJavaActor/
 | Game 向客户端返回对应请求的结果 | `Resp` | `GomokuMoveResp` |
 | 服务端向客户端推送通知 | `Push` | `GomokuMovePush` |
 | 服务端内部向其他节点或 Actor 发起调用、投递通知 | `Ask` | `CenterJoinGomokuMatchAsk`、`PlayerSaveProfileAsk` |
-| 内部 gRPC 或 Actor 返回处理结果 | `Answer` | `CenterJoinGomokuMatchAnswer`、`ActorAnswer` |
+| 内部 gRPC 或 Actor 返回处理结果 | `Answer` | `CenterJoinGomokuMatchAnswer`、`SessionPushAnswer`（与 `XxxAsk` 严格一一对应） |
 
 1. `protobuf/client/msgId.proto` 仅定义 `enum MsgId`：**`Req` 为奇数**、**`Resp`/`Push` 为偶数**；不设通用 `MsgErrorPush`，错误码一律在对应 `XxxResp` 的 `ErrorCode code` 返回。五子棋子项目保留协议号段：
    - **100~199 登录与会话**：`MsgHeartBeatReq/Resp`、`MsgAccountLoginReq/Resp`、`MsgSectorListReq/Resp`、`MsgPlayerLoginReq/Resp`、`MsgAccountFailPush`、`MsgAccountLogoutPush`、`MsgPlayerLoginFinishPush`、`MsgPlayerInfoPush`、`MsgGameTimeSyncPush`、`MsgPlayerDayChangedPush`；

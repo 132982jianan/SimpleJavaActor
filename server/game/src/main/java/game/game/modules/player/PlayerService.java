@@ -20,7 +20,6 @@ import game.game.modules.player.manager.PlayerSyncManager;
 import game.game.modules.player.model.Player;
 import game.proto.ClientMsg;
 import game.proto.MsgId;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.GameBroadcastAnswer;
 import game.rpc.proto.GameBroadcastAsk;
 import game.rpc.proto.GameGomokuMatchSuccessAnswer;
@@ -30,7 +29,9 @@ import game.rpc.proto.GameGomokuSettleAsk;
 import game.rpc.proto.GamePushPlayerAnswer;
 import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.PlayerClientMsgAsk;
+import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
+import game.rpc.proto.PlayerLogoutAnswer;
 import game.rpc.proto.PlayerLogoutAsk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,14 +74,14 @@ public final class PlayerService implements IService {
     /*
      功能：受理玩家上线登录请求。
      */
-    public ActorAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
+    public PlayerLoginAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
         return playerActorManager().callPlayerActorLogin(playerId, request);
     }
 
     /*
      功能：受理玩家登出下线请求。
      */
-    public ActorAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
+    public PlayerLogoutAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
         return playerActorManager().callPlayerActorLogout(playerId, request);
     }
 

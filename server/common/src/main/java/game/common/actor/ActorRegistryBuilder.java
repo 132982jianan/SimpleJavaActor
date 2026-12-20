@@ -1,7 +1,6 @@
 package game.common.actor;
 
 import com.google.protobuf.MessageLite;
-import game.rpc.proto.ActorAnswer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -13,6 +12,7 @@ public final class ActorRegistryBuilder<
         ActorState extends ActorStateBase<ActorId>,
         A extends Actor<ActorId, ActorState>
 > {
+    private static final String RPC_PROTO_PACKAGE = "game.rpc.proto";
     private final Map<Class<? extends MessageLite>, ActorTask<ActorId, ActorState, A, ?, ?>> protoClass2ActorTaskMap =
             new HashMap<>();
 
@@ -69,12 +69,21 @@ public final class ActorRegistryBuilder<
             Class<Answer> answerType,
             ActorTask<ActorId, ActorState, A, Answer, Ask> task
     ) {
-        String rpcPackage = ActorAnswer.class.getPackageName();
-        if (!rpcPackage.equals(askType.getPackageName()) || !askType.getSimpleName().endsWith("Ask")) {
+        if (!RPC_PROTO_PACKAGE.equals(askType.getPackageName()) || !askType.getSimpleName().endsWith("Ask")) {
             throw new IllegalArgumentException("Actor 入站消息必须使用内部 XxxAsk，实际为 " + askType.getName());
         }
-        if (!rpcPackage.equals(answerType.getPackageName()) || !answerType.getSimpleName().endsWith("Answer")) {
+        if (!RPC_PROTO_PACKAGE.equals(answerType.getPackageName()) || !answerType.getSimpleName().endsWith("Answer")) {
             throw new IllegalArgumentException("Actor 回包必须使用内部 XxxAnswer，实际为 " + answerType.getName());
+        }
+        String expectedAnswerName = askType.getSimpleName().substring(
+                0,
+                askType.getSimpleName().length() - "Ask".length()
+        ) + "Answer";
+        if (!expectedAnswerName.equals(answerType.getSimpleName())) {
+            throw new IllegalArgumentException(
+                    "Actor 入站消息与回包必须严格一一对应: " + askType.getSimpleName()
+                            + " 必须对应 " + expectedAnswerName + "，实际为 " + answerType.getSimpleName()
+            );
         }
         if (protoClass2ActorTaskMap.containsKey(askType)) {
             throw new IllegalArgumentException("Actor 重复注册消息处理器: " + askType.getName());

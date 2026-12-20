@@ -2,10 +2,13 @@ package game.common.actor;
 
 import game.common.netty.CryptServerCodec;
 import game.common.time.GameClock;
-import game.rpc.proto.ActorAnswer;
+import game.rpc.proto.PlayerCheckDayAnswer;
 import game.rpc.proto.PlayerCheckDayAsk;
+import game.rpc.proto.PlayerHeartbeatAnswer;
 import game.rpc.proto.PlayerHeartbeatAsk;
+import game.rpc.proto.SessionConnectedAnswer;
 import game.rpc.proto.SessionConnectedAsk;
+import game.rpc.proto.SessionShutdownAnswer;
 import game.rpc.proto.SessionShutdownAsk;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
@@ -49,13 +52,13 @@ class FrameworkBugfixTest {
         ActorManagerService manager = new ActorManagerService();
         AtomicInteger attempt = new AtomicInteger(0);
         manager.serve(TestActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerCheckDayAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask, spawning) -> {
                 int count = attempt.incrementAndGet();
                 if (count == 1) {
                     throw new IllegalStateException("模拟首次初始化失败");
                 }
                 actor.setState(new TestActorState(count));
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
             });
         });
 
@@ -66,7 +69,7 @@ class FrameworkBugfixTest {
                     () -> manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance())
             );
 
-            ActorAnswer retryAnswer = manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance());
+            PlayerCheckDayAnswer retryAnswer = manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance());
             assertNotNull(retryAnswer);
             assertTrue(retryAnswer.getOk());
             assertEquals(2, attempt.get());
@@ -84,7 +87,7 @@ class FrameworkBugfixTest {
         AtomicInteger spawnCount = new AtomicInteger(0);
 
         manager.serve(TestActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerCheckDayAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask, spawning) -> {
                 if (spawning) {
                     int seq = spawnCount.incrementAndGet();
                     actor.setState(new TestActorState(seq));
@@ -96,24 +99,24 @@ class FrameworkBugfixTest {
                         });
                     }
                 }
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
             });
-            builder.protoRequest(SessionShutdownAsk.class, ActorAnswer.class, (actor, ask) -> {
+            builder.protoRequest(SessionShutdownAsk.class, SessionShutdownAnswer.class, (actor, ask) -> {
                 actor.close();
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return SessionShutdownAnswer.newBuilder().setOk(true).build();
             });
         });
 
         try {
             TestActorId actorId = new TestActorId(2L);
-            ActorAnswer first = manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance());
+            PlayerCheckDayAnswer first = manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance());
             assertNotNull(first);
             assertTrue(first.getOk());
 
             manager.postProto(actorId, SessionShutdownAsk.getDefaultInstance());
             closeHookStarted.get(3, TimeUnit.SECONDS);
 
-            CompletableFuture<ActorAnswer> respawnFuture = CompletableFuture.supplyAsync(
+            CompletableFuture<PlayerCheckDayAnswer> respawnFuture = CompletableFuture.supplyAsync(
                     () -> manager.callProto(actorId, PlayerCheckDayAsk.getDefaultInstance()),
                     runnable -> Thread.ofVirtual().start(runnable)
             );
@@ -121,7 +124,7 @@ class FrameworkBugfixTest {
             assertEquals(1, spawnCount.get());
 
             allowCloseHookFinish.complete(null);
-            ActorAnswer respawnAnswer = respawnFuture.get(3, TimeUnit.SECONDS);
+            PlayerCheckDayAnswer respawnAnswer = respawnFuture.get(3, TimeUnit.SECONDS);
             assertNotNull(respawnAnswer);
             assertTrue(respawnAnswer.getOk());
             assertTrue(closeHookFinished.get());
@@ -137,7 +140,7 @@ class FrameworkBugfixTest {
         List<String> hookOrder = new CopyOnWriteArrayList<>();
         CompletableFuture<Boolean> hookExecuted = new CompletableFuture<>();
         manager.serve(TestActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerCheckDayAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask, spawning) -> {
                 if (spawning) {
                     actor.setState(new TestActorState(1));
                     actor.onClose(() -> {
@@ -153,7 +156,7 @@ class FrameworkBugfixTest {
                         hookExecuted.complete(true);
                     });
                 }
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
             });
         });
 
@@ -168,20 +171,23 @@ class FrameworkBugfixTest {
     void actorRegistryRejectsDuplicateAskDuplicateGroupAndInvalidBoundedSuspend() {
         ActorManagerService manager = new ActorManagerService();
         assertThrows(IllegalArgumentException.class, () -> manager.serve(TestActorId.class, builder -> {
-            builder.protoRequest(SessionShutdownAsk.class, ActorAnswer.class, (actor, ask) -> ActorAnswer.getDefaultInstance());
-            builder.protoRequest(SessionShutdownAsk.class, ActorAnswer.class, (actor, ask) -> ActorAnswer.getDefaultInstance());
+            builder.protoRequest(SessionShutdownAsk.class, SessionShutdownAnswer.class, (actor, ask) -> SessionShutdownAnswer.getDefaultInstance());
+            builder.protoRequest(SessionShutdownAsk.class, SessionShutdownAnswer.class, (actor, ask) -> SessionShutdownAnswer.getDefaultInstance());
         }));
+        assertThrows(IllegalArgumentException.class, () -> manager.serve(TestActorId.class, builder ->
+                builder.protoRequest(SessionShutdownAsk.class, PlayerCheckDayAnswer.class, (actor, ask) -> PlayerCheckDayAnswer.getDefaultInstance())
+        ));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> manager.serve(TestActorId.class, 16, BufferOverflow.SUSPEND, builder ->
-                        builder.protoSpawn(SessionConnectedAsk.class, ActorAnswer.class, (actor, ask) -> ActorAnswer.getDefaultInstance()))
+                        builder.protoSpawn(SessionConnectedAsk.class, SessionConnectedAnswer.class, (actor, ask) -> SessionConnectedAnswer.getDefaultInstance()))
         );
         manager.serve(TestActorId.class, builder ->
-                builder.protoSpawn(SessionConnectedAsk.class, ActorAnswer.class, (actor, ask) -> ActorAnswer.getDefaultInstance()));
+                builder.protoSpawn(SessionConnectedAsk.class, SessionConnectedAnswer.class, (actor, ask) -> SessionConnectedAnswer.getDefaultInstance()));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> manager.serve(TestActorId.class, builder ->
-                        builder.protoSpawn(SessionConnectedAsk.class, ActorAnswer.class, (actor, ask) -> ActorAnswer.getDefaultInstance()))
+                        builder.protoSpawn(SessionConnectedAsk.class, SessionConnectedAnswer.class, (actor, ask) -> SessionConnectedAnswer.getDefaultInstance()))
         );
         manager.onShutdown();
     }
@@ -191,7 +197,7 @@ class FrameworkBugfixTest {
         ActorManagerService manager = new ActorManagerService();
         AtomicInteger finalValue = new AtomicInteger(0);
         manager.serve(TestActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerHeartbeatAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerHeartbeatAsk.class, PlayerHeartbeatAnswer.class, (actor, ask, spawning) -> {
                 if (spawning || !actor.hasState()) {
                     actor.setState(new TestActorState(0));
                 }
@@ -199,7 +205,7 @@ class FrameworkBugfixTest {
                 TestActorState state = (TestActorState) actor.getState();
                 state.value += 1;
                 finalValue.set(state.value);
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerHeartbeatAnswer.newBuilder().setOk(true).build();
             });
         });
 
@@ -212,7 +218,7 @@ class FrameworkBugfixTest {
                 Thread.ofVirtual().start(() -> {
                     try {
                         for (int i = 0; i < incrementsPerWorker; i++) {
-                            ActorAnswer ans = manager.callProto(actorId, PlayerHeartbeatAsk.getDefaultInstance());
+                            PlayerHeartbeatAnswer ans = manager.callProto(actorId, PlayerHeartbeatAsk.getDefaultInstance());
                             assertNotNull(ans);
                             assertTrue(ans.getOk());
                         }
@@ -234,13 +240,13 @@ class FrameworkBugfixTest {
         int actorCount = 10_000;
         AtomicInteger handled = new AtomicInteger(0);
         manager.serve(TestActorId.class, builder -> {
-            builder.protoRequestSpawn(PlayerCheckDayAsk.class, ActorAnswer.class, (actor, ask, spawning) -> {
+            builder.protoRequestSpawn(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask, spawning) -> {
                 assertTrue(Thread.currentThread().isVirtual());
                 if (spawning) {
                     actor.setState(new TestActorState(1));
                 }
                 handled.incrementAndGet();
-                return ActorAnswer.newBuilder().setOk(true).build();
+                return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
             });
         });
 
@@ -250,7 +256,7 @@ class FrameworkBugfixTest {
                 long id = i;
                 Thread.ofVirtual().start(() -> {
                     try {
-                        ActorAnswer answer = manager.callProto(new TestActorId(id), PlayerCheckDayAsk.getDefaultInstance());
+                        PlayerCheckDayAnswer answer = manager.callProto(new TestActorId(id), PlayerCheckDayAsk.getDefaultInstance());
                         assertNotNull(answer);
                         assertTrue(answer.getOk());
                     } finally {

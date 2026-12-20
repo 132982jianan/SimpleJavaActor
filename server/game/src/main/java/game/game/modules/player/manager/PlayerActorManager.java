@@ -23,7 +23,6 @@ import game.proto.GameType;
 import game.proto.PlayerBrief;
 import game.proto.PlayerLoginFinishPush;
 import game.proto.PlayerLoginResp;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.CenterPlayerOfflineAnswer;
 import game.rpc.proto.CenterPlayerOfflineAsk;
 import game.rpc.proto.CenterPlayerOnlineAnswer;
@@ -41,7 +40,9 @@ import game.rpc.proto.GomokuRoomPlayerReconnectAnswer;
 import game.rpc.proto.GomokuRoomPlayerReconnectAsk;
 import game.rpc.proto.PlayerClientMsgAsk;
 import game.rpc.proto.PlayerHeartbeatAsk;
+import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
+import game.rpc.proto.PlayerLogoutAnswer;
 import game.rpc.proto.PlayerLogoutAsk;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -80,17 +81,17 @@ public final class PlayerActorManager implements IService {
     /*
      功能：使用 Protobuf 触发玩家登录上线。
      */
-    public ActorAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
-        ActorAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
-        return answer != null ? answer : ActorAnswer.newBuilder().setOk(false).build();
+    public PlayerLoginAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
+        PlayerLoginAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
+        return answer != null ? answer : PlayerLoginAnswer.newBuilder().setOk(false).build();
     }
 
     /*
      功能：使用 Protobuf 触发玩家登出下线。
      */
-    public ActorAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
-        ActorAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
-        return answer != null ? answer : ActorAnswer.newBuilder().setOk(false).build();
+    public PlayerLogoutAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
+        PlayerLogoutAnswer answer = actorManagerService().callProto(new PlayerActorId(playerId), request);
+        return answer != null ? answer : PlayerLogoutAnswer.newBuilder().setOk(false).build();
     }
 
     /*

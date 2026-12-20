@@ -13,7 +13,6 @@ import game.room.modules.gomoku.GomokuRoomService;
 import game.room.modules.gomoku.actor.GomokuRoomActor;
 import game.room.modules.gomoku.actor.GomokuRoomActorId;
 import game.room.modules.gomoku.actor.GomokuRoomActorState;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.GomokuRoomChatHistoryAnswer;
 import game.rpc.proto.GomokuRoomChatHistoryAsk;
 import game.rpc.proto.GomokuRoomChatSendAnswer;
@@ -32,6 +31,7 @@ import game.rpc.proto.GomokuRoomPlayerReconnectAnswer;
 import game.rpc.proto.GomokuRoomPlayerReconnectAsk;
 import game.rpc.proto.GomokuRoomResignAnswer;
 import game.rpc.proto.GomokuRoomResignAsk;
+import game.rpc.proto.GomokuRoomShutdownAnswer;
 import game.rpc.proto.GomokuRoomShutdownAsk;
 
 /*
@@ -119,9 +119,9 @@ public final class GomokuRoomActorHandler
         );
 
         //功能：（Room.RoomStart.stop -> Room.GomokuRoomActor）关闭本五子棋房间 Actor，结束其邮箱处理。
-        builder.protoRequest(GomokuRoomShutdownAsk.class, ActorAnswer.class, (actor, ask) -> {
+        builder.protoRequest(GomokuRoomShutdownAsk.class, GomokuRoomShutdownAnswer.class, (actor, ask) -> {
             gomokuRoomService().handleGomokuRoomShutdown(actor);
-            return ActorAnswer.newBuilder().setOk(true).build();
+            return GomokuRoomShutdownAnswer.newBuilder().setOk(true).build();
         });
     }
 }

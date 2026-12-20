@@ -32,7 +32,6 @@ import game.proto.PlayerLoginResp;
 import game.proto.SectorInfo;
 import game.proto.SectorListResp;
 import game.rpc.proto.AccountHeartbeatAsk;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
 import game.rpc.proto.GameAccountLogoutAnswer;
@@ -42,6 +41,7 @@ import game.rpc.proto.GameClientMsgAsk;
 import game.rpc.proto.GameKickAccountAnswer;
 import game.rpc.proto.GameKickAccountAsk;
 import game.rpc.proto.PlayerClientMsgAsk;
+import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
 import game.rpc.proto.PlayerLogoutAsk;
 import game.rpc.proto.SessionKickAsk;
@@ -420,7 +420,7 @@ public final class AccountActorManager implements IService {
 
         long playerId = state.getDbAccount().getPlayerId();
         try {
-            ActorAnswer login = playerService().callPlayerActorLogin(
+            PlayerLoginAnswer login = playerService().callPlayerActorLogin(
                     playerId,
                     PlayerLoginAsk.newBuilder()
                             .setAccountId(state.getDbAccount().getId())

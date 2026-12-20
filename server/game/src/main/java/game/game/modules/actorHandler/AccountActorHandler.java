@@ -7,8 +7,8 @@ import game.game.modules.account.AccountService;
 import game.game.modules.account.actor.AccountActor;
 import game.game.modules.account.actor.AccountActorId;
 import game.game.modules.account.actor.AccountActorState;
+import game.rpc.proto.AccountHeartbeatAnswer;
 import game.rpc.proto.AccountHeartbeatAsk;
-import game.rpc.proto.ActorAnswer;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
 import game.rpc.proto.GameAccountLogoutAnswer;
@@ -46,9 +46,9 @@ public final class AccountActorHandler extends AbsActorHandler<AccountActorId, A
         /*******************非玩家请求*******************/
 
         //功能：（Game.SessionActor -> Game.AccountActor）核对会话 ID 后将心跳转发至在线 PlayerActor。
-        builder.protoRequest(AccountHeartbeatAsk.class, ActorAnswer.class, (actor, ask) -> {
+        builder.protoRequest(AccountHeartbeatAsk.class, AccountHeartbeatAnswer.class, (actor, ask) -> {
             accountService().handleAccountHeartbeat(actor, ask);
-            return ActorAnswer.newBuilder().setOk(true).build();
+            return AccountHeartbeatAnswer.newBuilder().setOk(true).build();
         });
 
         //功能：（Game.SessionActor -> Game.AccountActor）核对本地会话 ID，释放对应账号占位并通知玩家下线。
