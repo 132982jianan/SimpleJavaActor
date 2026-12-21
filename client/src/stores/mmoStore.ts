@@ -40,6 +40,7 @@ export interface LiveEntity {
   weaponId: number
   teamId: string
   stunned: boolean
+  facing: 1 | -1
   shieldUntil: number
   hurtFlashUntil: number
 }
@@ -708,9 +709,15 @@ export const useMmoStore = defineStore('mmo', {
           const push = proto.MapMovePush.decode(body)
           const ent = this.entities[push.entityId]
           if (ent) {
+            const nextPath = (push.path ?? []).map((p) => ({ x: p.x ?? 0, y: p.y ?? 0 }))
+            const destX = nextPath.length > 0 ? nextPath[0].x : push.x
+            const dx = destX - ent.x
+            if (Math.abs(dx) > 1) {
+              ent.facing = dx < 0 ? -1 : 1
+            }
             ent.x = push.x
             ent.y = push.y
-            ent.path = (push.path ?? []).map((p) => ({ x: p.x ?? 0, y: p.y ?? 0 }))
+            ent.path = nextPath
           }
           break
         }
@@ -729,6 +736,9 @@ export const useMmoStore = defineStore('mmo', {
             this.skillCdEnds[push.skillId] = this.serverNowMillis + skill.cd * 1000
           }
           if (caster) {
+            if (push.x && Math.abs(push.x - caster.x) > 2) {
+              caster.facing = push.x < caster.x ? -1 : 1
+            }
             if (push.skillId === 1002) {
               caster.x = push.x
               caster.y = push.y
@@ -890,6 +900,13 @@ export const useMmoStore = defineStore('mmo', {
           const resp = proto.GmCommandResp.decode(body)
           this.gmOutput = resp.output || errorCodeText(resp.code)
           this.pushToast(this.gmOutput, 'gold')
+          break
+        }
+        case M.MsgChatSendResp: {
+          const resp = proto.ChatSendResp.decode(body)
+          if (resp.code !== proto.ErrorCode.ErrOk) {
+            this.pushToast(errorCodeText(resp.code), 'warn')
+          }
           break
         }
         case M.MsgChatHistoryResp: {
@@ -1054,6 +1071,7 @@ export const useMmoStore = defineStore('mmo', {
         weaponId: e.weaponId ?? 0,
         teamId: toIdStr(e.teamId),
         stunned: Boolean(e.stunned),
+        facing: 1,
         shieldUntil: 0,
         hurtFlashUntil: 0,
       }

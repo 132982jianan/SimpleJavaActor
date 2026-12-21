@@ -207,6 +207,10 @@ function handleCanvasClick(ev: MouseEvent) {
   // 5. 普通地面寻路移动
   const path = findClientPath(me.x, me.y, worldX, worldY)
   if (path.length > 0) {
+    const dx = path[0].x - me.x
+    if (Math.abs(dx) > 0.5) {
+      me.facing = dx < 0 ? -1 : 1
+    }
     me.path = [...path]
     store.requestMove(me.x, me.y, path)
   }
@@ -240,6 +244,9 @@ function advanceClientEntities(dtSec: number) {
       const next = ent.path[0]
       const dx = next.x - ent.x
       const dy = next.y - ent.y
+      if (Math.abs(dx) > 0.5) {
+        ent.facing = dx < 0 ? -1 : 1
+      }
       const seg = Math.hypot(dx, dy)
       if (seg <= 1 || distLeft >= seg) {
         ent.x = next.x
@@ -569,7 +576,11 @@ function drawMonster(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number
     if (now < ent.hurtFlashUntil) {
       ctx.filter = 'brightness(2.2) saturate(2)'
     }
-    ctx.drawImage(img, ent.x - size / 2, ent.y - size / 2 - 6, size, size)
+    ctx.translate(ent.x, ent.y)
+    if (ent.facing === -1) {
+      ctx.scale(-1, 1)
+    }
+    ctx.drawImage(img, -size / 2, -size / 2 - 6, size, size)
     ctx.restore()
   }
 
@@ -620,7 +631,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number)
     if (now < ent.hurtFlashUntil) {
       ctx.filter = 'brightness(2.2)'
     }
-    ctx.drawImage(img, ent.x - 28, ent.y - 34, 56, 56)
+    ctx.translate(ent.x, ent.y)
+    if (ent.facing === -1) {
+      ctx.scale(-1, 1)
+    }
+    ctx.drawImage(img, -28, -34, 56, 56)
     ctx.restore()
   }
 

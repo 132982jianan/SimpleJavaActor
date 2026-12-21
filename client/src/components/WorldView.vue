@@ -63,10 +63,7 @@ const equippedSkillSlots = computed(() => {
 })
 
 const filteredChats = computed(() => {
-  if (store.chatChannel === proto.ChatChannel.ChatWorld) {
-    return store.chatMessages
-  }
-  return store.chatMessages.filter((m) => (m.channel ?? 0) === store.chatChannel)
+  return store.chatMessages.filter((m) => (m.channel ?? proto.ChatChannel.ChatWorld) === store.chatChannel)
 })
 
 const activeQuests = computed(() => {
