@@ -9,9 +9,11 @@ import game.proto.MapCopyMatchCancelReq;
 import game.proto.MapCopyMatchStartReq;
 import game.proto.MapEnterReq;
 import game.proto.MapInspectPlayerReq;
+import game.proto.MapLineListReq;
 import game.proto.MapMoveReq;
 import game.proto.MapPickItemReq;
 import game.proto.MapRespawnReq;
+import game.proto.MapSwitchLineReq;
 import game.proto.MapUseSkillReq;
 
 /*
@@ -91,5 +93,33 @@ public final class MapProxyService implements IService {
      */
     public void handleMapRespawn(PlayerActor actor, MapRespawnReq req) {
         mapProxyManager.handleMapRespawn(actor, req);
+    }
+
+    /*
+     功能：查询指定或当前静态地图的所有活跃分线摘要。
+     */
+    public void handleMapLineList(PlayerActor actor, MapLineListReq req) {
+        mapProxyManager.handleMapLineList(actor, req);
+    }
+
+    /*
+     功能：切换当前地图分线（支持指定分线号或一键跟随队长分线）。
+     */
+    public void handleMapSwitchLine(PlayerActor actor, MapSwitchLineReq req) {
+        mapProxyManager.handleMapSwitchLine(actor, req);
+    }
+
+    /*
+     功能：供 GM 指令调用的切线与分线列表文本摘要。
+     */
+    public String executeGmSwitchLine(PlayerActor actor, int targetLineId) {
+        return mapProxyManager.executeGmSwitchLine(actor, targetLineId);
+    }
+
+    /*
+     功能：供 GM 指令调用的当前地图分线总览文本。
+     */
+    public String formatGmSubLineSummary(PlayerActor actor) {
+        return mapProxyManager.formatGmSubLineSummary(actor);
     }
 }

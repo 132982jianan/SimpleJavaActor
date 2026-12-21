@@ -35,6 +35,11 @@ enum ErrorCode {
   MapRoleStunned = 207;     // 处于眩晕状态无法行动
   MapCopyAlreadyMatch = 208;// 已在跨服副本匹配队列中
   MapRespawnCooldown = 209; // 安全区免费复活倒计时尚未结束
+  MapLineNotSupported = 210;// 当前地图不支持分线切换
+  MapLineNotFound = 211;    // 目标分线不存在或已关闭
+  MapLineFull = 212;        // 目标分线人数已满
+  MapLineCooldown = 213;    // 切换分线冷却中，请稍后再试
+  MapLineSame = 214;        // 已在目标分线中
 
   // ==================== 背包、装备、商店与经济 (300~399) ====================
   GoldNotEnough = 300;      // 金币余额不足

@@ -6,6 +6,7 @@ import {
   getAllTitles,
   getHeroConfig,
   getItemConfig,
+  getMapConfig,
   getShopItemsByShop,
   getShopsByMap,
   getSkillConfig,
@@ -94,6 +95,16 @@ const gmInput = ref('addgold 1000')
 const titles = computed(() => getAllTitles())
 const signIns = computed(() => getAllSignIns())
 const rankTabs = computed(() => tables.TbRankConfig.getDataList())
+const totalServerCount = computed(() => tables.TbGlobalConfig.serverCount || 5)
+const canFollowTeamLeaderLine = computed(() => {
+  if (!store.team || store.isTeamLeader || store.lineId <= 0) return false
+  const leaderId = idStr(store.team.leaderRoleId)
+  const leader = (store.team.members ?? []).find((m) => idStr(m.roleId) === leaderId)
+  if (!leader || !leader.online) return false
+  if ((leader.mapId ?? 0) !== store.mapId) return false
+  if (!store.isCrossMap && (leader.sectorId ?? 0) !== store.currentSectorId) return false
+  return (leader.lineId ?? 0) > 0 && leader.lineId !== store.lineId
+})
 
 function idStr(v: number | { toString(): string } | null | undefined): string {
   if (v === null || v === undefined) return '0'
@@ -356,6 +367,13 @@ function closeModal() {
           </div>
           <div class="my-team-actions">
             <button
+              v-if="canFollowTeamLeaderLine"
+              class="legend-btn btn-sm"
+              @click="store.requestSwitchLine(0, true)"
+            >
+              🌐 一键切至队长分线
+            </button>
+            <button
               v-if="store.isTeamLeader"
               class="legend-btn btn-sm"
               @click="store.requestCopyMatchStart(2)"
@@ -374,7 +392,10 @@ function closeModal() {
               <span v-if="idStr(m.roleId) === idStr(store.team.leaderRoleId)" class="crown-badge">👑 队长</span>
               <span class="sector-pill">{{ m.sectorId }}服</span>
               <strong>{{ m.nickname }}</strong>
-              <span class="member-meta">Lv.{{ m.level }} · 战力 {{ m.power }}</span>
+              <span class="member-meta">
+                Lv.{{ m.level }} · 战力 {{ m.power }} · {{ getMapConfig(m.mapId ?? 1)?.name ?? `地图#${m.mapId}`
+                }}<template v-if="(m.lineId ?? 0) > 0"> {{ m.lineId }}线</template>
+              </span>
               <span class="online-dot" :class="{ on: m.online }">{{ m.online ? '在线' : '离线' }}</span>
             </div>
             <div
@@ -400,7 +421,7 @@ function closeModal() {
         <div v-if="store.isTeamLeader" class="invite-bar">
           <span>跨服邀请勇士：</span>
           <select v-model.number="inviteSectorId" class="legend-input input-sm">
-            <option v-for="s in 10" :key="s" :value="s">{{ s }}服</option>
+            <option v-for="s in totalServerCount" :key="s" :value="s">{{ s }}服</option>
           </select>
           <input v-model="inviteRoleId" class="legend-input input-sm" placeholder="输入目标角色ID" />
           <button class="legend-btn btn-sm" @click="submitInvite">发送邀请</button>
@@ -648,12 +669,14 @@ function closeModal() {
         <button class="legend-btn btn-sm" @click="runGm('additem 1107 1')">🗡️ 赐予屠龙宝刀</button>
         <button class="legend-btn btn-sm" @click="runGm('spawnboss')">👹 召唤本图世界Boss</button>
         <button class="legend-btn btn-sm" @click="runGm('mail')">✉️ 发送测试奖励邮件</button>
+        <button class="legend-btn btn-sm" @click="runGm('sublines')">🌐 查询分线状态</button>
+        <button class="legend-btn btn-sm" @click="runGm('line 2')">🔀 GM切至2线</button>
       </div>
       <div class="gm-input-row">
         <input
           v-model="gmInput"
           class="legend-input"
-          placeholder="输入命令，如 additem 1107 1 / addgold 5000 / spawnboss"
+          placeholder="输入命令，如 additem 1107 1 / spawnboss / sublines / line 2"
           @keyup.enter="store.requestGmCommand(gmInput)"
         />
         <button class="legend-btn" @click="store.requestGmCommand(gmInput)">执行</button>

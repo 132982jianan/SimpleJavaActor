@@ -45,6 +45,16 @@ export function errorCodeText(code: number | null | undefined): string {
       return '已经在跨服副本匹配队列中'
     case E.MapRespawnCooldown:
       return '免费回城复活倒计时尚未结束'
+    case E.MapLineNotSupported:
+      return '当前地图不支持分线切换'
+    case E.MapLineNotFound:
+      return '目标分线不存在或已关闭（或队长不在当前地图）'
+    case E.MapLineFull:
+      return '目标分线人数已爆满，请选择其他分线'
+    case E.MapLineCooldown:
+      return '切换分线冷却中，请稍后再试'
+    case E.MapLineSame:
+      return '您当前已在该分线中'
     case E.GoldNotEnough:
       return '金币不足'
     case E.BagFull:

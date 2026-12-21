@@ -38,6 +38,12 @@ import game.rpc.proto.MapCheckValidAnswer;
 import game.rpc.proto.MapCheckValidAsk;
 import game.rpc.proto.MapCreateCopyAnswer;
 import game.rpc.proto.MapCreateCopyAsk;
+import game.rpc.proto.MapQueryLinesAnswer;
+import game.rpc.proto.MapQueryLinesAsk;
+import game.rpc.proto.MapReleaseLineReserveAnswer;
+import game.rpc.proto.MapReleaseLineReserveAsk;
+import game.rpc.proto.MapRouteLineAnswer;
+import game.rpc.proto.MapRouteLineAsk;
 
 /*
  功能：跨服地图领域服务唯一入口，对外封装跨服公共图（map4）与动态跨服副本（map3）全部调度与 Actor 处理。
@@ -168,10 +174,31 @@ public final class CrossMapService implements IService {
     }
 
     /*
-     功能：Actor 邮箱内初始化跨服地图引擎。
+     功能：跨服公共大地图分线选线、动态扩线与原子预占。
      */
-    public MapActorInitAnswer handleMapInit(CrossMapActor actor, MapActorInitAsk ask) {
-        return crossMapActorManager.handleMapInit(actor, ask);
+    public MapRouteLineAnswer routeCrossLine(MapRouteLineAsk ask) {
+        return crossMapActorManager.routeCrossLine(ask);
+    }
+
+    /*
+     功能：只读查询跨服公共大地图活跃分线列表。
+     */
+    public MapQueryLinesAnswer queryCrossLines(MapQueryLinesAsk ask) {
+        return crossMapActorManager.queryCrossLines(ask);
+    }
+
+    /*
+     功能：释放跨服分线预占令牌。
+     */
+    public MapReleaseLineReserveAnswer releaseLineReservation(MapReleaseLineReserveAsk ask) {
+        return crossMapActorManager.releaseLineReservation(ask);
+    }
+
+    /*
+     功能：Actor 邮箱内幂等初始化跨服地图引擎。
+     */
+    public MapActorInitAnswer handleMapInit(CrossMapActor actor, MapActorInitAsk ask, boolean spawning) {
+        return crossMapActorManager.handleMapInit(actor, ask, spawning);
     }
 
     /*

@@ -41,6 +41,10 @@ public final class GlobalConfig extends AbstractBean {
         teamMaxMembers = _buf.get("teamMaxMembers").getAsInt();
         chatHistoryLimit = _buf.get("chatHistoryLimit").getAsInt();
         chatMaxContentLen = _buf.get("chatMaxContentLen").getAsInt();
+        switchLineCdSec = _buf.get("switchLineCdSec").getAsInt();
+        subLineProtectSec = _buf.get("subLineProtectSec").getAsInt();
+        subLineIdleRecycleSec = _buf.get("subLineIdleRecycleSec").getAsInt();
+        subLineHeavyRatio = _buf.get("subLineHeavyRatio").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -48,7 +52,7 @@ public final class GlobalConfig extends AbstractBean {
     }
 
     /**
-     * 开放区服总数（1服~10服）
+     * 开放区服总数（1服~5服）
      */
     public final int serverCount;
     /**
@@ -135,6 +139,22 @@ public final class GlobalConfig extends AbstractBean {
      * 单条聊天内容最大字符数
      */
     public final int chatMaxContentLen;
+    /**
+     * 玩家手动切线冷却秒数
+     */
+    public final int switchLineCdSec;
+    /**
+     * 动态分线创建保护秒数（保护期内不回收）
+     */
+    public final int subLineProtectSec;
+    /**
+     * 动态分线无人空闲回收秒数
+     */
+    public final int subLineIdleRecycleSec;
+    /**
+     * 分线繁忙负载百分比阈值（0~100）
+     */
+    public final int subLineHeavyRatio;
 
     public static final int __ID__ = -958250779;
     
@@ -166,6 +186,10 @@ public final class GlobalConfig extends AbstractBean {
         + "teamMaxMembers:" + teamMaxMembers + ","
         + "chatHistoryLimit:" + chatHistoryLimit + ","
         + "chatMaxContentLen:" + chatMaxContentLen + ","
+        + "switchLineCdSec:" + switchLineCdSec + ","
+        + "subLineProtectSec:" + subLineProtectSec + ","
+        + "subLineIdleRecycleSec:" + subLineIdleRecycleSec + ","
+        + "subLineHeavyRatio:" + subLineHeavyRatio + ","
         + "}";
     }
 }

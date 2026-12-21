@@ -27,6 +27,8 @@ import game.rpc.proto.CenterCancelCopyMatchAnswer;
 import game.rpc.proto.CenterCancelCopyMatchAsk;
 import game.rpc.proto.CenterMatchTickAnswer;
 import game.rpc.proto.CenterMatchTickAsk;
+import game.rpc.proto.CenterQueryCrossLinesAnswer;
+import game.rpc.proto.CenterQueryCrossLinesAsk;
 import game.rpc.proto.CenterRouteCrossMapAnswer;
 import game.rpc.proto.CenterRouteCrossMapAsk;
 import game.rpc.proto.CenterStartCopyMatchAnswer;
@@ -36,6 +38,10 @@ import game.rpc.proto.CenterTeamActionAsk;
 import game.rpc.proto.GameTeamOrMatchNotifyAsk;
 import game.rpc.proto.MapCreateCopyAnswer;
 import game.rpc.proto.MapCreateCopyAsk;
+import game.rpc.proto.MapQueryLinesAnswer;
+import game.rpc.proto.MapQueryLinesAsk;
+import game.rpc.proto.MapRouteLineAnswer;
+import game.rpc.proto.MapRouteLineAsk;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -46,7 +52,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：跨服副本匹配与跨服公共大地图路由管理器（支持 1~10 服单人/整队匹配进魔龙巢穴，满员秒开、超时 6 秒自动开房）。
+ 功能：跨服副本匹配与跨服公共大地图分线路由管理器（支持 1~5 服单人/整队匹配进魔龙巢穴，满员秒开、超时 6 秒自动开房）。
  */
 public final class CrossMatchActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(CrossMatchActorManager.class);
@@ -112,10 +118,47 @@ public final class CrossMatchActorManager implements IService {
         if (mapNode == null) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
+        MapRouteLineAnswer lineAns = Cluster.callMap(mapNode.nodeId(), stub -> stub.routeCrossLine(
+                MapRouteLineAsk.newBuilder()
+                        .setMapId(ask.getMapId())
+                        .setPreferredLineId(ask.getPreferredLineId())
+                        .setRequireExactLine(ask.getRequireExactLine())
+                        .setIgnoreLoad(ask.getIgnoreLoad())
+                        .setRoleId(ask.getRoleId())
+                        .build()
+        ));
+        if (lineAns == null) {
+            return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
+        }
         return CenterRouteCrossMapAnswer.newBuilder()
-                .setCode(ErrorCode.ErrOk)
+                .setCode(lineAns.getCode())
                 .setMapNodeId(mapNode.nodeId().id())
-                .setMapIndex(cfg.id)
+                .setMapIndex(lineAns.getMapIndex())
+                .setLineId(lineAns.getLineId())
+                .setReservationToken(lineAns.getReservationToken())
+                .build();
+    }
+
+    public CenterQueryCrossLinesAnswer queryCrossMapLines(CenterQueryCrossLinesAsk ask) {
+        MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
+        if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
+            return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.MapLineNotSupported).build();
+        }
+        NodeInfo mapNode = NacosServiceDiscovery.chooseSingle(NodeKind.map);
+        if (mapNode == null) {
+            return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
+        }
+        MapQueryLinesAnswer ans = Cluster.callMap(mapNode.nodeId(), stub -> stub.queryCrossLines(
+                MapQueryLinesAsk.newBuilder().setMapId(ask.getMapId()).build()
+        ));
+        if (ans == null) {
+            return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
+        }
+        return CenterQueryCrossLinesAnswer.newBuilder()
+                .setCode(ans.getCode())
+                .setMapId(ans.getMapId())
+                .setMaxLines(ans.getMaxLines())
+                .addAllLines(ans.getLinesList())
                 .build();
     }
 

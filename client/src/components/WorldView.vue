@@ -82,6 +82,45 @@ const respawnRemainSec = computed(() => {
   return Math.max(0, rem)
 })
 
+const supportsSubLine = computed(() => {
+  return Boolean(mapCfg.value && !mapCfg.value.isCopy && mapCfg.value.maxLines > 0 && store.lineId > 0)
+})
+
+const switchLineCdRemainSec = computed(() => {
+  if (!store.lineSwitchCdEndMillis) return 0
+  const rem = Math.ceil((store.lineSwitchCdEndMillis - (nowTick.value + store.serverTimeOffset)) / 1000)
+  return Math.max(0, rem)
+})
+
+const followableLeader = computed(() => {
+  if (!store.team || store.isTeamLeader || !supportsSubLine.value) return null
+  const leaderId = idStr(store.team.leaderRoleId)
+  const leader = (store.team.members ?? []).find((m) => idStr(m.roleId) === leaderId)
+  if (!leader || !leader.online) return null
+  if ((leader.mapId ?? 0) !== store.mapId) return null
+  if (!store.isCrossMap && (leader.sectorId ?? 0) !== store.currentSectorId) return null
+  const leaderLine = leader.lineId ?? 0
+  if (leaderLine <= 0 || leaderLine === store.lineId) return null
+  return leader
+})
+
+function lineLoadLabel(load: number | null | undefined): string {
+  if (load === proto.MapLineLoad.LineLoadFull) return '爆满'
+  if (load === proto.MapLineLoad.LineLoadHeavy) return '繁忙'
+  return '流畅'
+}
+
+function lineLoadClass(load: number | null | undefined): string {
+  if (load === proto.MapLineLoad.LineLoadFull) return 'full'
+  if (load === proto.MapLineLoad.LineLoadHeavy) return 'heavy'
+  return 'light'
+}
+
+function onSelectLine(targetLineId: number) {
+  if (targetLineId === store.lineId) return
+  store.requestSwitchLine(targetLineId, false)
+}
+
 function idStr(v: number | { toString(): string } | null | undefined): string {
   if (v === null || v === undefined) return '0'
   return typeof v === 'number' ? String(v) : v.toString()
@@ -212,6 +251,7 @@ function onKeyDown(ev: KeyboardEvent) {
     store.openModal(store.activeModal === 'team' ? null : 'team')
   } else if (ev.key === 'Escape') {
     store.activeModal = null
+    store.linePanelOpen = false
   }
 }
 
@@ -240,9 +280,95 @@ onBeforeUnmount(() => {
       <div class="top-left legend-panel">
         <span class="sector-chip">{{ store.currentSectorName }}</span>
         <strong class="map-title">{{ mapCfg?.name ?? `地图#${store.mapId}` }}</strong>
+        <button
+          v-if="supportsSubLine"
+          type="button"
+          class="line-chip-btn"
+          :class="{ active: store.linePanelOpen }"
+          title="点击查看与切换地图分线"
+          @click="store.toggleLinePanel()"
+        >
+          <span class="line-dot" />
+          {{ store.lineId }}线 ▾
+        </button>
         <span v-if="store.isCrossMap" class="cross-chip">跨服互通</span>
         <span v-else-if="store.mapId === 1" class="safe-chip">安全区</span>
         <span v-if="me" class="coord-chip">({{ Math.round(me.x) }}, {{ Math.round(me.y) }})</span>
+      </div>
+
+      <!-- 分线切换浮层面板 -->
+      <div v-if="store.linePanelOpen && supportsSubLine" class="line-popover legend-panel">
+        <div class="line-pop-head">
+          <div>
+            <strong class="gold-title">🌐 {{ mapCfg?.name }} · 地图分线</strong>
+            <div class="line-pop-sub">
+              当前 {{ store.lineId }}线 · 最多自动扩展至 {{ store.mapLineMax || mapCfg?.maxLines }} 线
+            </div>
+          </div>
+          <div class="line-pop-tools">
+            <button
+              type="button"
+              class="mini-op-btn"
+              :disabled="store.lineListLoading"
+              @click="store.requestMapLineList(0)"
+            >
+              {{ store.lineListLoading ? '刷新中' : '刷新' }}
+            </button>
+            <button type="button" class="mini-leave-btn" @click="store.linePanelOpen = false">✕</button>
+          </div>
+        </div>
+
+        <button
+          v-if="followableLeader"
+          type="button"
+          class="legend-btn btn-claim line-follow-btn"
+          :disabled="switchLineCdRemainSec > 0"
+          @click="store.requestSwitchLine(0, true)"
+        >
+          🚩 一键跟随队长【{{ followableLeader.nickname }}】前往 {{ followableLeader.lineId }}线
+        </button>
+
+        <div v-if="store.lineListLoading && store.mapLines.length === 0" class="dock-empty">
+          正在查询活跃分线...
+        </div>
+        <div v-else class="line-grid">
+          <button
+            v-for="item in store.mapLines"
+            :key="item.lineId ?? 0"
+            type="button"
+            class="line-card"
+            :class="{
+              current: item.lineId === store.lineId,
+              disabled: item.lineId === store.lineId || switchLineCdRemainSec > 0,
+            }"
+            @click="onSelectLine(item.lineId ?? 1)"
+          >
+            <div class="line-card-top">
+              <strong>{{ item.lineId }}线</strong>
+              <span v-if="item.lineId === store.lineId" class="line-current-tag">当前</span>
+              <span v-else class="line-load-pill" :class="lineLoadClass(item.load)">
+                {{ lineLoadLabel(item.load) }}
+              </span>
+            </div>
+            <div class="line-card-meta">
+              <span>在线 {{ item.playerCount ?? 0 }}/{{ item.maxPlayers ?? 50 }}</span>
+              <span
+                v-if="item.hasBoss"
+                class="line-boss-tag"
+                :class="item.bossAlive ? 'alive' : 'dead'"
+              >
+                {{ item.bossAlive ? '👹 Boss存活' : '⏳ Boss冷却' }}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        <div class="line-pop-foot">
+          <span v-if="switchLineCdRemainSec > 0" class="line-cd-tip">
+            切线冷却中：{{ switchLineCdRemainSec }}s
+          </span>
+          <span v-else>点击任意分线原地保留坐标切换 · 满载自动开新线</span>
+        </div>
       </div>
 
       <!-- 跑马灯公告 -->
@@ -327,9 +453,10 @@ onBeforeUnmount(() => {
         <template v-if="store.team">
           <div class="team-mini-name">{{ store.team.teamName }}</div>
           <div v-for="m in store.team.members ?? []" :key="idStr(m.roleId)" class="team-mini-row">
-            <span>
+            <span class="team-mini-member">
               <em v-if="idStr(m.roleId) === idStr(store.team.leaderRoleId)">👑</em>
               [{{ m.sectorId }}服] {{ m.nickname }}
+              <small v-if="(m.lineId ?? 0) > 0" class="team-line-tag">{{ m.lineId }}线</small>
             </span>
             <button
               v-if="store.isTeamLeader && idStr(m.roleId) !== idStr(player?.roleId)"
@@ -341,6 +468,13 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <div class="team-mini-ops">
+            <button
+              v-if="followableLeader"
+              class="legend-btn btn-claim"
+              @click="store.requestSwitchLine(0, true)"
+            >
+              🌐 跟队长去{{ followableLeader.lineId }}线
+            </button>
             <button
               v-if="store.isTeamLeader"
               class="legend-btn btn-claim"
@@ -655,6 +789,200 @@ onBeforeUnmount(() => {
 
 .map-title {
   color: #ffe5a3;
+}
+
+.line-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 196, 81, 0.72);
+  background: linear-gradient(180deg, rgba(124, 79, 19, 0.85), rgba(62, 38, 9, 0.92));
+  color: #ffe9ad;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.line-chip-btn:hover,
+.line-chip-btn.active {
+  border-color: #fde68a;
+  box-shadow: 0 0 10px rgba(245, 196, 81, 0.45);
+  color: #fff;
+}
+
+.line-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
+.line-popover {
+  position: fixed;
+  top: 52px;
+  left: 12px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 14px;
+  z-index: 260;
+  pointer-events: auto;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+}
+
+.line-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(200, 150, 62, 0.3);
+}
+
+.line-pop-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.line-pop-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.line-follow-btn {
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.line-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.line-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(180, 134, 58, 0.38);
+  background: rgba(24, 18, 28, 0.92);
+  color: #f3e6cc;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.line-card:hover:not(.disabled) {
+  border-color: #f5c451;
+  background: rgba(58, 40, 18, 0.82);
+}
+
+.line-card.current {
+  border-color: #f5c451;
+  background: linear-gradient(180deg, rgba(102, 68, 18, 0.55), rgba(36, 24, 12, 0.95));
+  cursor: default;
+}
+
+.line-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.line-current-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f5c451;
+  color: #1f1404;
+  font-weight: 800;
+}
+
+.line-load-pill {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.line-load-pill.light {
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(34, 197, 94, 0.65);
+  color: #86efac;
+}
+
+.line-load-pill.heavy {
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid rgba(245, 158, 11, 0.72);
+  color: #fcd34d;
+}
+
+.line-load-pill.full {
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid rgba(239, 68, 68, 0.75);
+  color: #fca5a5;
+}
+
+.line-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.line-boss-tag {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.line-boss-tag.alive {
+  color: #fbbf24;
+}
+
+.line-boss-tag.dead {
+  color: #94a3b8;
+}
+
+.line-pop-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(200, 150, 62, 0.24);
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.line-cd-tip {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.team-mini-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.team-line-tag {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(245, 196, 81, 0.18);
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  color: #fde68a;
 }
 
 .cross-chip {

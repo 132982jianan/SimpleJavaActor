@@ -16,7 +16,7 @@ import java.util.Objects;
 import org.bson.codecs.pojo.annotations.BsonId;
 
 /*
- 功能：单服传奇角色持久化文档（集合名：Role，存放在各服独立数据库 mmo_s1~mmo_s10 中），由 PlayerActor 串行维护。
+ 功能：单服传奇角色持久化文档（集合名：Role，存放在各服独立数据库 mmo_s1~mmo_s5 中），由 PlayerActor 串行维护。
  */
 public final class DbRole implements DbDocument<Long> {
     @BsonId
@@ -32,6 +32,7 @@ public final class DbRole implements DbDocument<Long> {
     private int hp = 140;
     private int mp = 60;
     private int mapId = 1;
+    private int lineId = 1;
     private int x = 1280;
     private int y = 1856;
     private List<BagItemDoc> bag = new ArrayList<>();
@@ -148,6 +149,14 @@ public final class DbRole implements DbDocument<Long> {
 
     public void setMapId(int mapId) {
         this.mapId = mapId;
+    }
+
+    public int getLineId() {
+        return lineId;
+    }
+
+    public void setLineId(int lineId) {
+        this.lineId = Math.max(0, lineId);
     }
 
     public int getX() {
@@ -347,6 +356,7 @@ public final class DbRole implements DbDocument<Long> {
         cloned.hp = hp;
         cloned.mp = mp;
         cloned.mapId = mapId;
+        cloned.lineId = lineId;
         cloned.x = x;
         cloned.y = y;
         cloned.bag = new ArrayList<>(getBag().size());
@@ -393,6 +403,7 @@ public final class DbRole implements DbDocument<Long> {
                 && hp == that.hp
                 && mp == that.mp
                 && mapId == that.mapId
+                && lineId == that.lineId
                 && x == that.x
                 && y == that.y
                 && equippedTitleId == that.equippedTitleId
@@ -419,7 +430,7 @@ public final class DbRole implements DbDocument<Long> {
     public int hashCode() {
         return Objects.hash(
                 id, accountId, sectorId, nickname, heroId, level, exp, gold, power, hp, mp,
-                mapId, x, y, getBag(), getEquip(), getLearnedSkills(), getSkillSlots(),
+                mapId, lineId, x, y, getBag(), getEquip(), getLearnedSkills(), getSkillSlots(),
                 getHpSlot(), getMpSlot(), equippedTitleId, getUnlockedTitles(), getQuests(),
                 getMails(), getSignIn(), deleted, lastModuleSyncDay, createdAt, lastLoginAt
         );

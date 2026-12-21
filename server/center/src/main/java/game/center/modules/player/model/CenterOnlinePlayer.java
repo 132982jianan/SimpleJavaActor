@@ -10,6 +10,7 @@ public record CenterOnlinePlayer(
         int heroId,
         int level,
         int power,
-        int mapId
+        int mapId,
+        int lineId
 ) {
 }

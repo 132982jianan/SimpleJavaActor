@@ -14,4 +14,16 @@ public interface IMapTransport {
     void sendCallback(int targetSectorId, GameMapCallbackAsk callback);
 
     void onCopyMapExpiredOrEmpty(long mapIndex);
+
+    default void onLineRuntimeStateChanged(
+            int mapId,
+            int lineId,
+            int onlineCount,
+            boolean hasBoss,
+            boolean bossAlive,
+            String bossName,
+            long bossRespawnAtMillis
+    ) {
+        // 默认空实现，由分线管理器覆写上报状态
+    }
 }

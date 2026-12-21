@@ -40,6 +40,12 @@ service MapRpcService {
   rpc Respawn(MapActorRespawnAsk) returns (MapActorRespawnAnswer);
   // GM 立即刷新本图 Boss
   rpc GmSpawnBoss(MapActorGmSpawnBossAsk) returns (MapActorGmSpawnBossAnswer);
+  // 跨服公共图分线路由（自动选线或指定分线，按需动态扩线并原子预占）
+  rpc RouteCrossLine(MapRouteLineAsk) returns (MapRouteLineAnswer);
+  // 查询跨服公共图全部活跃分线摘要
+  rpc QueryCrossLines(MapQueryLinesAsk) returns (MapQueryLinesAnswer);
+  // 玩家进图失败时释放分线预占计数
+  rpc ReleaseLineReservation(MapReleaseLineReserveAsk) returns (MapReleaseLineReserveAnswer);
 }
 
 // ==================== 地图通用玩家快照与内部消息（本服 LocalMapActor 与跨服 CrossMapActor 100% 复用！） ====================
@@ -89,6 +95,7 @@ message MapActorEnterAsk {
   int32 mapId = 1;          // 地图 ID
   int64 mapIndex = 2;       // 地图实例 ID
   MapPlayerInit player = 3; // 玩家初始化战斗快照
+  int64 reservationToken = 4;// 选线预占令牌（0 表示无预占）
 }
 message MapActorEnterAnswer {
   proto.MapEnterResp resp = 1; // 进入地图响应（含首帧实体与 Boss 状态）
@@ -201,4 +208,37 @@ message MapActorGmSpawnBossAsk {
 message MapActorGmSpawnBossAnswer {
   bool ok = 1;       // 是否召唤成功
   string message = 2;// 反馈信息
+}
+
+message MapRouteLineAsk {
+  int32 mapId = 1;           // 地图配置 ID
+  int32 preferredLineId = 2; // 期望分线号（0 表示自动选线）
+  bool requireExactLine = 3; // true=严格进入指定分线 false=优先期望分线失败则自动选线
+  bool ignoreLoad = 4;       // 是否忽略软人数上限（如跟随队长）
+  int64 roleId = 5;          // 玩家角色 ID
+}
+message MapRouteLineAnswer {
+  proto.ErrorCode code = 1;  // 错误码
+  int32 lineId = 2;          // 分配的分线号
+  int64 mapIndex = 3;        // 分配的静态地图实例 ID
+  int64 reservationToken = 4;// 预占令牌
+}
+
+message MapQueryLinesAsk {
+  int32 mapId = 1; // 地图配置 ID
+}
+message MapQueryLinesAnswer {
+  proto.ErrorCode code = 1;          // 错误码
+  int32 mapId = 2;                   // 地图配置 ID
+  int32 maxLines = 3;                // 最大分线数上限
+  repeated proto.MapLineInfo lines = 4;// 活跃分线列表
+}
+
+message MapReleaseLineReserveAsk {
+  int32 mapId = 1;           // 地图配置 ID
+  int32 lineId = 2;          // 分线号
+  int64 reservationToken = 3;// 预占令牌
+}
+message MapReleaseLineReserveAnswer {
+  bool ok = 1; // 是否释放成功
 }

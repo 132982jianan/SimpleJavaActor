@@ -1,10 +1,10 @@
-# SimpleJavaActor 传奇 MMORPG 10 服分布式游戏服架构与开发规范（AGENTS.md）
+# SimpleJavaActor 传奇 MMORPG 5 服分布式游戏服架构与开发规范（AGENTS.md）
 
-本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 25 虚拟线程 Actor 并发模型、协议、**10 服一服一进程热血传奇 MMORPG（含独立跨服 Map 与 Center 跨服组队/副本匹配）**业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
+本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 25 虚拟线程 Actor 并发模型、协议、**5 服一服一进程热血传奇 MMORPG（含静态地图多线分流、独立跨服 Map 与 Center 跨服组队/副本匹配）**业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
 
 > **项目定位与架构演进**：
 > - 底座范式：纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 彻底修复 `synchronized` Pinning 缺陷）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 的分布式 Actor 框架。
-> - 业务形态：**10 服一服一进程（`1服`~`10服`）暗黑鎏金传奇 MMORPG**，复用与深化经典 MMO 地图战斗引擎（A* 寻路 + 灯塔 AOI + 战法道 12 技能 + 暴击/闪避/吸血/护盾/毒雾破甲 + 世界 Boss + 屠龙宝刀死亡爆装）与商业级外围系统（跨服组队/换队长、跨服秘境与魔龙副本、任务、邮件、7 日签到、称号、三榜排行、多频道聊天与跑马灯）。
+> - 业务形态：**5 服一服一进程（`1服`~`5服`）暗黑鎏金传奇 MMORPG**，复用与深化经典 MMO 地图战斗引擎（A* 寻路 + 灯塔 AOI + 静态地图动态分线 + 战法道 12 技能 + 暴击/闪避/吸血/护盾/毒雾破甲 + 世界 Boss + 屠龙宝刀死亡爆装）与商业级外围系统（跨服组队/换队长、跨服秘境与魔龙副本、任务、邮件、7 日签到、称号、三榜排行、多频道聊天与跑马灯）。
 
 ---
 
@@ -12,8 +12,8 @@
 
 | 维度 | 选型与版本（零 Kotlin、零 Lombok、零预览特性） |
 |---|---|
-| 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + 原生 HTML5 Canvas 2D + `protobufjs`（暗黑鎏金传奇客户端，支持 1~10 服选服、创角、实时战斗、自动挂机、跨服组队与换队长） |
-| 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（分布式逻辑时间调整、全集群 16 容器状态巡检、Luban 策划表全服热重载） |
+| 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + 原生 HTML5 Canvas 2D + `protobufjs`（暗黑鎏金传奇客户端，支持 1~5 服选服、创角、地图分线切换、实时战斗、自动挂机、跨服组队与换队长） |
+| 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（分布式逻辑时间调整、全集群 11 容器状态巡检、Luban 策划表全服热重载） |
 | 服务端构建 | **Gradle `9.2.0`** + **Java `25` LTS**（纯 `java-library` 多模块聚合，腾讯云 Gradle 镜像 + Docker `eclipse-temurin:25-jdk-noble` 容器内构建与测试，**宿主机无需本地安装 JDK**） |
 | 并发模型 | **组合式虚拟线程 Actor 框架**：每个 Actor 独占 1 条 Java 25 虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；单线程串行仲裁，**严禁在业务中使用 Redis 分布式锁**（`RedisManager.tryLock` 仅限分布式逻辑时间偏移等极少数系统元数据场景） |
 | 核心库版本 | Netty `4.1.112.Final`、Protobuf `4.33.0`（plugin `0.9.5`）、`grpc-java 1.68.1`（BlockingStub + 虚拟线程服务端执行器）、MongoDB `5.5.1`（`mongodb-driver-sync` + POJO Codec）、Lettuce `6.4.0.RELEASE`（同步 `RedisCommands`）、Nacos `3.1.0`（`pure`）、Jackson `2.18.x`（YAML/JSON）、Reflections、Gson `2.11.0`（供 Luban 生成代码）、SLF4J `2.0.16` + Log4j2 `2.24.1`、JUnit 5 |
@@ -22,9 +22,9 @@
 | HTTP 服务框架 | `game.common.http` 类型化 HTTP 契约框架（底层 JDK 25 `com.sun.net.httpserver.HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson JSON），服务 `portal` 与 `insight`；支持 `@HttpEndpoint`、`@HttpPath`、`IResourceHandler`、自动 CORS / `OPTIONS`、重复路由启动校验与 `[HTTP]`/`[HTTP-ERR]` 结构化日志 |
 | 策划配置表 | `excel/` 使用 Luban 4.11.0（`.NET 8`），包含 15 张传奇配置表（`GlobalConfig`/`RankConfig`/`HeroConfig`/`HeroLvConfig`/`ItemConfig`/`MapConfig`/`MapDoorConfig`/`MonsterConfig`/`MapMonsterConfig`/`ShopConfig`/`ShopItemConfig`/`SkillConfig`/`QuestConfig`/`TitleConfig`/`SignInConfig`），通过 `excel/导出配置.bat` 导出 JSON 与前后端代码，支持全集群热重载与失败回滚 |
 | 服务发现与配置 | Nacos 3.1.0 做进程级节点注册发现（`NodeKind + NodeId`）；分层配置 `ConfigLoader`（`conf/{mongo,nacos,net,redis}.yml` 随包内置 + Nacos 配置优先 + 环境变量覆盖） |
-| 数据库与缓存 | MongoDB `5.0.14-focal`（全局账号库 `mmo_global` + 10 服物理隔离库 `mmo_s1`~`mmo_s10`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，分服隔离 ZSet 战力/等级/财富榜、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
-| 压测工具 | `server/robot/` 独立加密 WebSocket 10 服传奇 MMO 压测 CLI（拉取 `/servers` 均匀分发至 `1服`~`10服` 登录、创角、进图、移动、施法、聊天与重连，不打入生产部署包） |
-| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 在容器内挂载命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist`，按依赖顺序启停 16 容器全集群（`portal` + `game1`~`game10` + `center` + `map1` + `insight` + `nacos/redis/mongodb`），全部端口由 `deploy/.env` 集中管理 |
+| 数据库与缓存 | MongoDB `5.0.14-focal`（全局账号库 `mmo_global` + 5 服物理隔离库 `mmo_s1`~`mmo_s5`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，分服隔离 ZSet 战力/等级/财富榜、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
+| 压测工具 | `server/robot/` 独立加密 WebSocket 5 服传奇 MMO 压测 CLI（拉取 `/servers` 均匀分发至 `1服`~`5服` 登录、创角、进图、移动、施法、聊天与重连，不打入生产部署包） |
+| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 在容器内挂载命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist`，按依赖顺序启停 11 容器全集群（`portal` + `game1`~`game5` + `center` + `map1` + `insight` + `nacos/redis/mongodb`），全部端口由 `deploy/.env` 集中管理 |
 
 ---
 
@@ -129,11 +129,11 @@ SimpleJavaActor/
 
 | NodeKind | 实例数 | 对外基准端口 | RPC 基准端口 | 核心职责 | 承载 Actor |
 |---|---|---|---|---|---|
-| `portal` | 唯一（1） | HTTP `20000` | `21000` | 聚合 Nacos 返回 `1服`~`10服` 区服列表与在线/维护状态（`GET /servers`、`GET /game`、`GET /health`） | 无业务 Actor |
-| `game` | 10（`game1`~`game10`，一服一进程） | WS `20100~20109` | `21200~21209` | 账号原子占位与跨服互踢、单服最多 3 角色管理、本服常驻地图（`map1` 比奇主城安全区 / `map2` 盟重荒野与赤月恶魔）、背包/装备/技能/商店/任务/邮件/7日签到/称号/GM、5 分钟脏存盘、上海逻辑零点跨天广播、本服 Redis 三榜、跨服地图与组队代理 | `SessionActor`、`AccountActor`、`PlayerActor`、`LocalMapActor` |
-| `center` | 唯一（1） | — | `21300` | 1~10 服在线索引与跨服路由（`CenterPlayerService`）、跨服组队与换队长/队聊（`TeamActor`）、跨服魔龙副本匹配（`CrossMatchActor`） | `TeamActor`、`CrossMatchActor` |
-| `map` | N（默认 1：`map1`） | — | `21400+` | 独立跨服地图服：承载常驻跨服公共大世界 `map4`（沙巴克跨服秘境 + 暗之魔龙教主）与动态跨服副本 `map3`（魔龙巢穴），复用 `game.common.mapengine` 200ms 实时战斗引擎 | `CrossMapActor` |
-| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群 16 节点状态采集、全集群 Luban 配置表热重载 | 无业务 Actor |
+| `portal` | 唯一（1） | HTTP `20000` | `21000` | 聚合 Nacos 返回 `1服`~`5服` 区服列表与在线/维护状态（`GET /servers`、`GET /game`、`GET /health`） | 无业务 Actor |
+| `game` | 5（`game1`~`game5`，一服一进程） | WS `20100~20104` | `21200~21204` | 账号原子占位与跨服互踢、单服最多 3 角色管理、本服常驻地图多线分流（`map1` 比奇主城安全区 / `map2` 盟重荒野与赤月恶魔）、背包/装备/技能/商店/任务/邮件/7日签到/称号/GM、5 分钟脏存盘、上海逻辑零点跨天广播、本服 Redis 三榜、跨服地图与组队代理 | `SessionActor`、`AccountActor`、`PlayerActor`、`LocalMapActor` |
+| `center` | 唯一（1） | — | `21300` | 1~5 服在线索引与跨服路由（`CenterPlayerService`）、跨服组队与换队长/队聊（`TeamActor`）、跨服魔龙副本匹配（`CrossMatchActor`） | `TeamActor`、`CrossMatchActor` |
+| `map` | N（默认 1：`map1`） | — | `21400+` | 独立跨服地图服：承载常驻跨服公共大世界 `map4` 多线分流（沙巴克跨服秘境 + 暗之魔龙教主）与动态跨服副本 `map3`（魔龙巢穴），复用 `game.common.mapengine` 200ms 实时战斗引擎 | `CrossMapActor` |
+| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群 11 节点状态采集、全集群 Luban 配置表热重载 | 无业务 Actor |
 
 ### 4.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf 通信
 

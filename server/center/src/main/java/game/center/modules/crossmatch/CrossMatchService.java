@@ -8,6 +8,8 @@ import game.rpc.proto.CenterCancelCopyMatchAnswer;
 import game.rpc.proto.CenterCancelCopyMatchAsk;
 import game.rpc.proto.CenterMatchTickAnswer;
 import game.rpc.proto.CenterMatchTickAsk;
+import game.rpc.proto.CenterQueryCrossLinesAnswer;
+import game.rpc.proto.CenterQueryCrossLinesAsk;
 import game.rpc.proto.CenterRouteCrossMapAnswer;
 import game.rpc.proto.CenterRouteCrossMapAsk;
 import game.rpc.proto.CenterStartCopyMatchAnswer;
@@ -58,10 +60,17 @@ public final class CrossMatchService implements IService {
     }
 
     /*
-     功能：查询跨服公共大地图（如 map4 沙巴克跨服秘境）路由。
+     功能：查询跨服公共大地图（如 map4 沙巴克跨服秘境）分线路由。
      */
     public CenterRouteCrossMapAnswer routeCrossPublicMap(CenterRouteCrossMapAsk ask) {
         return crossMatchActorManager.routeCrossPublicMap(ask);
+    }
+
+    /*
+     功能：查询跨服公共大地图全部活跃分线摘要。
+     */
+    public CenterQueryCrossLinesAnswer queryCrossMapLines(CenterQueryCrossLinesAsk ask) {
+        return crossMatchActorManager.queryCrossMapLines(ask);
     }
 
     /*

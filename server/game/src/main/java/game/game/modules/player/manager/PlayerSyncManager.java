@@ -86,6 +86,7 @@ public final class PlayerSyncManager implements IService {
                 .setLevel(role.getLevel())
                 .setPower(role.getPower())
                 .setMapId(role.getMapId())
+                .setLineId(player.getCurrentLineId())
                 .build()));
 
         if (syncMapEntity && player.isEnteredMap()) {

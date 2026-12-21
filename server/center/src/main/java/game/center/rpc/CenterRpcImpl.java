@@ -15,6 +15,8 @@ import game.rpc.proto.CenterPlayerOnlineAnswer;
 import game.rpc.proto.CenterPlayerOnlineAsk;
 import game.rpc.proto.CenterPlayerUpdateAnswer;
 import game.rpc.proto.CenterPlayerUpdateAsk;
+import game.rpc.proto.CenterQueryCrossLinesAnswer;
+import game.rpc.proto.CenterQueryCrossLinesAsk;
 import game.rpc.proto.CenterRouteCrossMapAnswer;
 import game.rpc.proto.CenterRouteCrossMapAsk;
 import game.rpc.proto.CenterRpcServiceGrpc;
@@ -22,13 +24,15 @@ import game.rpc.proto.CenterStartCopyMatchAnswer;
 import game.rpc.proto.CenterStartCopyMatchAsk;
 import game.rpc.proto.CenterTeamActionAnswer;
 import game.rpc.proto.CenterTeamActionAsk;
+import game.rpc.proto.CenterTeamLeaderLocAnswer;
+import game.rpc.proto.CenterTeamLeaderLocAsk;
 import io.grpc.stub.StreamObserver;
 
 /*
  功能：Center 中心服 gRPC 服务端实现，零 Bean 转换直接透传 Protobuf 至在线索引、跨服组队与跨服匹配服务。
  */
 public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceImplBase implements IService {
-    // 维护 1~10 服全区服在线玩家实时索引
+    // 维护 1~5 服全区服在线玩家实时索引
     private CenterPlayerService centerPlayerService;
     // 托管跨服组队、换队长与队聊
     private TeamService teamService;
@@ -56,7 +60,8 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
                     request.getHeroId(),
                     request.getLevel(),
                     request.getPower(),
-                    request.getMapId()
+                    request.getMapId(),
+                    request.getLineId()
             ));
             long teamId = teamService.onPlayerOnline(request);
             return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(teamId).build();
@@ -83,7 +88,8 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
                     request.getRoleId(),
                     request.getLevel(),
                     request.getPower(),
-                    request.getMapId()
+                    request.getMapId(),
+                    request.getLineId()
             );
             teamService.onPlayerUpdate(request);
             return CenterPlayerUpdateAnswer.newBuilder().setOk(true).build();
@@ -108,5 +114,15 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
     @Override
     public void routeCrossPublicMap(CenterRouteCrossMapAsk request, StreamObserver<CenterRouteCrossMapAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMatchService.routeCrossPublicMap(request));
+    }
+
+    @Override
+    public void queryCrossMapLines(CenterQueryCrossLinesAsk request, StreamObserver<CenterQueryCrossLinesAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> crossMatchService.queryCrossMapLines(request));
+    }
+
+    @Override
+    public void queryTeamLeaderLocation(CenterTeamLeaderLocAsk request, StreamObserver<CenterTeamLeaderLocAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> teamService.queryTeamLeaderLocation(request));
     }
 }

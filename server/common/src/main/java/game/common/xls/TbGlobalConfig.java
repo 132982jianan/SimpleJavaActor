@@ -29,7 +29,7 @@ public final class TbGlobalConfig {
 
 
     /**
-     * 开放区服总数（1服~10服）
+     * 开放区服总数（1服~5服）
      */
      public int getServerCount() { return _data.serverCount; }
     /**
@@ -116,5 +116,21 @@ public final class TbGlobalConfig {
      * 单条聊天内容最大字符数
      */
      public int getChatMaxContentLen() { return _data.chatMaxContentLen; }
+    /**
+     * 玩家手动切线冷却秒数
+     */
+     public int getSwitchLineCdSec() { return _data.switchLineCdSec; }
+    /**
+     * 动态分线创建保护秒数（保护期内不回收）
+     */
+     public int getSubLineProtectSec() { return _data.subLineProtectSec; }
+    /**
+     * 动态分线无人空闲回收秒数
+     */
+     public int getSubLineIdleRecycleSec() { return _data.subLineIdleRecycleSec; }
+    /**
+     * 分线繁忙负载百分比阈值（0~100）
+     */
+     public int getSubLineHeavyRatio() { return _data.subLineHeavyRatio; }
 
 }

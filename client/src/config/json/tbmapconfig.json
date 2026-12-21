@@ -7,7 +7,12 @@
     "copyNum": 0,
     "gridFile": "map1.json",
     "theme": "town",
-    "desc": "玛法大陆繁华主城，中心区域为安全区禁止PK，含药铺、铁匠铺与跨服传送阵"
+    "desc": "玛法大陆繁华主城，中心区域为安全区禁止PK，含药铺、铁匠铺与跨服传送阵",
+    "initLines": 3,
+    "maxLines": 10,
+    "lineMaxPlayers": 50,
+    "autoSubline": 1,
+    "allowSwitchLine": 1
   },
   {
     "id": 2,
@@ -17,7 +22,12 @@
     "copyNum": 0,
     "gridFile": "map2.json",
     "theme": "wild",
-    "desc": "险象环生的城外荒漠，自由PK无限制，本服世界Boss赤月恶魔定时降临"
+    "desc": "险象环生的城外荒漠，自由PK无限制，本服世界Boss赤月恶魔定时降临",
+    "initLines": 3,
+    "maxLines": 10,
+    "lineMaxPlayers": 40,
+    "autoSubline": 1,
+    "allowSwitchLine": 1
   },
   {
     "id": 3,
@@ -27,7 +37,12 @@
     "copyNum": 2,
     "gridFile": "map3.json",
     "theme": "dungeon",
-    "desc": "跨服动态副本，支持1~10服玩家跨服匹配或组队共伐暗影妖魔"
+    "desc": "跨服动态副本，支持1~5服玩家跨服匹配或组队共伐暗影妖魔",
+    "initLines": 0,
+    "maxLines": 0,
+    "lineMaxPlayers": 0,
+    "autoSubline": 0,
+    "allowSwitchLine": 0
   },
   {
     "id": 4,
@@ -37,6 +52,11 @@
     "copyNum": 0,
     "gridFile": "map4.json",
     "theme": "cross",
-    "desc": "1~10服共享跨服公共战场！跨服相遇、自由组队、争抢暗之魔龙教主与屠龙宝刀"
+    "desc": "1~5服共享跨服公共战场！跨服相遇、自由组队、争抢暗之魔龙教主与屠龙宝刀",
+    "initLines": 3,
+    "maxLines": 20,
+    "lineMaxPlayers": 60,
+    "autoSubline": 1,
+    "allowSwitchLine": 1
   }
 ]

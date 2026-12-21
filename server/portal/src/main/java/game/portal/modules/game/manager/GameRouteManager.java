@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /*
- 功能：Portal 游戏区服列表、路由与集群健康状态查询管理器（支持 1服~10服 一服一进程实时状态）。
+ 功能：Portal 游戏区服列表、路由与集群健康状态查询管理器（支持 1服~5服 一服一进程实时状态）。
  */
 public final class GameRouteManager implements IService {
     /*
@@ -34,7 +34,7 @@ public final class GameRouteManager implements IService {
     }
 
     /*
-     功能：返回 1服~10服 完整服务器列表及跨服集群就绪标记。
+     功能：返回 1服~5服 完整服务器列表及跨服集群就绪标记。
      */
     public ServerListResponse listServers() {
         Map<NodeId, NodeInfo> nodeId2GameNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.game);

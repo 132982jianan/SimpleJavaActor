@@ -53,9 +53,9 @@ public final class LocalMapActorHandler extends AbsActorHandler<LocalMapActorId,
     protected void configure(ActorRegistryBuilder<LocalMapActorId, LocalMapActorState, LocalMapActor> builder) {
         /*******************非玩家请求*******************/
 
-        //功能：（GameStart）初始化本服常驻大世界地图引擎
-        builder.protoSpawn(MapActorInitAsk.class, MapActorInitAnswer.class,
-                (actor, ask) -> localMapService.handleMapInit(actor, ask));
+        //功能：（GameStart/SubLineRegistry）幂等初始化本服常驻大世界地图分线引擎
+        builder.protoRequestSpawn(MapActorInitAsk.class, MapActorInitAnswer.class,
+                (actor, ask, spawning) -> localMapService.handleMapInit(actor, ask, spawning));
         //功能：（PlayerActor）玩家进入本服大世界地图
         builder.protoRequest(MapActorEnterAsk.class, MapActorEnterAnswer.class,
                 (actor, ask) -> localMapService.handleMapEnter(actor, ask));

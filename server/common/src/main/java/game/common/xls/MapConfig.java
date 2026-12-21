@@ -27,6 +27,11 @@ public final class MapConfig extends AbstractBean {
         gridFile = _buf.get("gridFile").getAsString();
         theme = _buf.get("theme").getAsString();
         desc = _buf.get("desc").getAsString();
+        initLines = _buf.get("initLines").getAsInt();
+        maxLines = _buf.get("maxLines").getAsInt();
+        lineMaxPlayers = _buf.get("lineMaxPlayers").getAsInt();
+        autoSubline = _buf.get("autoSubline").getAsInt();
+        allowSwitchLine = _buf.get("allowSwitchLine").getAsInt();
     }
 
     public static MapConfig deserialize(JsonObject _buf) {
@@ -65,6 +70,26 @@ public final class MapConfig extends AbstractBean {
      * 描述
      */
     public final String desc;
+    /**
+     * 启动预开基础分线数(0表示不支持分线)
+     */
+    public final int initLines;
+    /**
+     * 最大分线数量上限
+     */
+    public final int maxLines;
+    /**
+     * 单条分线满载人数阈值
+     */
+    public final int lineMaxPlayers;
+    /**
+     * 满载自动动态开新线(0否1是)
+     */
+    public final int autoSubline;
+    /**
+     * 允许玩家手动切换分线(0否1是)
+     */
+    public final int allowSwitchLine;
 
     public static final int __ID__ = -1840922722;
     
@@ -82,6 +107,11 @@ public final class MapConfig extends AbstractBean {
         + "gridFile:" + gridFile + ","
         + "theme:" + theme + ","
         + "desc:" + desc + ","
+        + "initLines:" + initLines + ","
+        + "maxLines:" + maxLines + ","
+        + "lineMaxPlayers:" + lineMaxPlayers + ","
+        + "autoSubline:" + autoSubline + ","
+        + "allowSwitchLine:" + allowSwitchLine + ","
         + "}";
     }
 }

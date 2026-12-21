@@ -5,7 +5,9 @@ import game.common.db.DbRole;
 import game.common.db.model.BagItemDoc;
 import game.common.db.model.MailDoc;
 import game.common.db.model.QuestProgressDoc;
+import game.common.mapengine.MapLineIdCodec;
 import game.common.mapengine.MapWorldEngine;
+import game.common.mapengine.SubLineRouteResult;
 import game.common.modules.event.EventService;
 import game.common.modules.id.IdService;
 import game.common.modules.legend.config.LegendConfigModule;
@@ -42,6 +44,8 @@ import game.proto.QuestUpdatePush;
 import game.rpc.proto.CenterPlayerOfflineAsk;
 import game.rpc.proto.CenterPlayerOnlineAnswer;
 import game.rpc.proto.CenterPlayerOnlineAsk;
+import game.rpc.proto.CenterTeamLeaderLocAnswer;
+import game.rpc.proto.CenterTeamLeaderLocAsk;
 import game.rpc.proto.GameBroadcastAnswer;
 import game.rpc.proto.GameBroadcastAsk;
 import game.rpc.proto.GameMapCallbackAnswer;
@@ -51,6 +55,7 @@ import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.GameTeamOrMatchNotifyAnswer;
 import game.rpc.proto.GameTeamOrMatchNotifyAsk;
 import game.rpc.proto.MapActorLeaveAsk;
+import game.rpc.proto.MapReleaseLineReserveAsk;
 import game.rpc.proto.PlayerClientMsgAsk;
 import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
@@ -152,12 +157,14 @@ public final class PlayerActorManager implements IService {
         ensureAllQuestsInitialized(dbRole);
 
         // 若上次停留在动态副本或跨服图，安全回迁至比奇主城安全区
+        int savedLineId = dbRole.getLineId();
         MapConfig savedMapCfg = LegendConfigModule.getMap(dbRole.getMapId());
         if (savedMapCfg == null || savedMapCfg.isCopy == 1 || savedMapCfg.isCross == 1) {
             GlobalConfig global = LegendConfigModule.getGlobal();
             dbRole.setMapId(global.safeZoneMapId);
             dbRole.setX(global.safeZoneCenterX);
             dbRole.setY(global.safeZoneCenterY);
+            savedLineId = 0;
         }
         if (dbRole.getHp() <= 0) {
             LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(dbRole);
@@ -167,12 +174,12 @@ public final class PlayerActorManager implements IService {
         dbRole.setLastLoginAt(GameClock.now());
 
         Player player = new Player(dbRole, ask.getSessionId(), dbRole);
-        player.bindLocalMap(dbRole.getMapId(), dbRole.getX(), dbRole.getY());
         actor.setState(new PlayerActorState(player));
         playerSaveManager.scheduleProfileSave(actor);
 
         // 登记 Redis 在线与 Center 全区服索引（自动恢复队伍归属）
         playerOnlineService.setPlayerOnline(roleId, ask.getSectorId());
+        int initialOnlineLineId = Math.max(MapLineIdCodec.LINE_START, savedLineId);
         CenterPlayerOnlineAnswer centerOnline = Cluster.callCenter(stub -> stub.playerOnline(
                 CenterPlayerOnlineAsk.newBuilder()
                         .setRoleId(roleId)
@@ -182,10 +189,26 @@ public final class PlayerActorManager implements IService {
                         .setLevel(dbRole.getLevel())
                         .setPower(dbRole.getPower())
                         .setMapId(dbRole.getMapId())
+                        .setLineId(initialOnlineLineId)
                         .build()
         ));
         if (centerOnline != null && centerOnline.getTeamId() > 0) {
             player.setTeamId(centerOnline.getTeamId());
+        }
+
+        // 重登分线恢复（参考 rj redirectScene）：优先回原分线 -> 原线不可用则优先跟队长分线 -> 自动分配最小未满分线
+        SubLineRouteResult route = resolveLoginLocalLine(player, dbRole.getMapId(), savedLineId);
+        if (route != null && route.isOk()) {
+            player.bindLocalMap(
+                    dbRole.getMapId(),
+                    route.lineId(),
+                    route.mapIndex(),
+                    dbRole.getX(),
+                    dbRole.getY(),
+                    route.reservationToken()
+            );
+        } else {
+            player.bindLocalMap(dbRole.getMapId(), dbRole.getX(), dbRole.getY());
         }
 
         // 执行登录跨天同步
@@ -205,11 +228,12 @@ public final class PlayerActorManager implements IService {
                 .setMapId(dbRole.getMapId())
                 .setMapIndex(player.getCurrentMapIndex())
                 .setIsCrossMap(player.isCurrentCrossMap())
+                .setLineId(player.getCurrentLineId())
                 .build());
         playerSyncManager.syncFullPlayerState(player, false);
 
-        logger.info("传奇角色上线成功: roleId={}, nickname={}, sector={}服, mapId={}",
-                roleId, dbRole.getNickname(), ask.getSectorId(), dbRole.getMapId());
+        logger.info("传奇角色上线成功: roleId={}, nickname={}, sector={}服, mapId={}, lineId={}",
+                roleId, dbRole.getNickname(), ask.getSectorId(), dbRole.getMapId(), player.getCurrentLineId());
         return PlayerLoginAnswer.newBuilder().setOk(true).build();
     }
 
@@ -302,7 +326,8 @@ public final class PlayerActorManager implements IService {
         DbRole role = player.getDbRole();
         switch (ask.getCallbackType()) {
             case MapWorldEngine.CALLBACK_SYNC_STATE -> {
-                if (role.getMapId() == ask.getMapId()) {
+                if (role.getMapId() == ask.getMapId()
+                        && (ask.getMapIndex() <= 0L || player.getCurrentMapIndex() == ask.getMapIndex())) {
                     role.setX(ask.getX());
                     role.setY(ask.getY());
                     role.setHp(ask.getHp());
@@ -361,6 +386,7 @@ public final class PlayerActorManager implements IService {
                     .setMapId(ask.getMapId())
                     .setMapIndex(ask.getMapIndex())
                     .setIsCross(true)
+                    .setLineId(0)
                     .setReason("跨服副本匹配成功，传送进入【魔龙巢穴】！")
                     .build());
             playerSyncManager.syncFullPlayerState(player, false);
@@ -370,6 +396,24 @@ public final class PlayerActorManager implements IService {
     // ==================== 供同进程各领域 Service 复用的角色核心变更原语 ====================
 
     public void leaveCurrentMap(Player player) {
+        long pendingToken = player.consumePendingLineReservationToken();
+        if (pendingToken > 0L && player.getCurrentLineId() > 0) {
+            if (player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0) {
+                Cluster.postMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.releaseLineReservation(
+                        MapReleaseLineReserveAsk.newBuilder()
+                                .setMapId(player.getDbRole().getMapId())
+                                .setLineId(player.getCurrentLineId())
+                                .setReservationToken(pendingToken)
+                                .build()
+                ));
+            } else if (localMapService != null) {
+                localMapService.releaseLineReservation(
+                        player.getDbRole().getMapId(),
+                        player.getCurrentLineId(),
+                        pendingToken
+                );
+            }
+        }
         if (!player.isEnteredMap()) {
             return;
         }
@@ -383,6 +427,41 @@ public final class PlayerActorManager implements IService {
             localMapService.leaveMap(leaveAsk);
         }
         player.setEnteredMap(false);
+    }
+
+    private SubLineRouteResult resolveLoginLocalLine(Player player, int mapId, int savedLineId) {
+        if (localMapService == null) {
+            return null;
+        }
+        // 1. 优先恢复上次下线所在分线（若有效且未满）
+        if (savedLineId > 0) {
+            SubLineRouteResult exact = localMapService.routeLocalLine(mapId, savedLineId, true, false);
+            if (exact != null && exact.isOk()) {
+                return exact;
+            }
+        }
+        // 2. 原分线不可用/满员时，若在队伍中且队长在同一服同一张图，优先跟随队长分线（忽略软上限）
+        if (player.getTeamId() > 0L) {
+            CenterTeamLeaderLocAnswer leaderLoc = Cluster.callCenter(stub -> stub.queryTeamLeaderLocation(
+                    CenterTeamLeaderLocAsk.newBuilder()
+                            .setRoleId(player.getPlayerId())
+                            .setTeamId(player.getTeamId())
+                            .build()
+            ));
+            if (leaderLoc != null
+                    && leaderLoc.getHasLeader()
+                    && leaderLoc.getOnline()
+                    && leaderLoc.getLeaderSectorId() == player.getSectorId()
+                    && leaderLoc.getMapId() == mapId
+                    && leaderLoc.getLineId() > 0) {
+                SubLineRouteResult follow = localMapService.routeLocalLine(mapId, leaderLoc.getLineId(), false, true);
+                if (follow != null && follow.isOk()) {
+                    return follow;
+                }
+            }
+        }
+        // 3. 兜底自动选择最小编号未满分线（满载自动扩线）
+        return localMapService.routeLocalLine(mapId, 0, false, false);
     }
 
     public boolean addExp(Player player, int delta) {

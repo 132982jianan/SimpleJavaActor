@@ -49,6 +49,10 @@ enum MsgId {
   MsgMapCopyMatchCancelResp = 216;// 取消跨服副本匹配响应
   MsgMapRespawnReq = 217;         // 死亡复活请求
   MsgMapRespawnResp = 218;        // 死亡复活响应
+  MsgMapLineListReq = 219;        // 查询当前地图分线列表请求
+  MsgMapLineListResp = 220;       // 查询当前地图分线列表响应
+  MsgMapSwitchLineReq = 221;      // 切换当前地图分线请求
+  MsgMapSwitchLineResp = 222;     // 切换当前地图分线响应
 
   MsgMapEntityChangePush = 250;     // 视野内实体新增或移除推送
   MsgMapMovePush = 252;             // 实体移动路径广播推送

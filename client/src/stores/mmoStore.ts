@@ -109,7 +109,13 @@ export const useMmoStore = defineStore('mmo', {
     // Map & Combat state
     mapId: 1,
     mapIndex: '1',
+    lineId: 1,
     isCrossMap: false,
+    mapLines: [] as proto.IMapLineInfo[],
+    mapLineMax: 0,
+    linePanelOpen: false,
+    lineListLoading: false,
+    lineSwitchCdEndMillis: 0,
     meEntityId: 0,
     entities: {} as Record<number, LiveEntity>,
     selectedTargetId: 0,
@@ -273,6 +279,8 @@ export const useMmoStore = defineStore('mmo', {
       this.team = null
       this.deadInfo = null
       this.activeModal = null
+      this.linePanelOpen = false
+      this.mapLines = []
       this.loadServers()
     },
 
@@ -380,6 +388,30 @@ export const useMmoStore = defineStore('mmo', {
         proto.MsgId.MsgMapRespawnReq,
         proto.MapRespawnReq.encode(proto.MapRespawnReq.create({ inPlace })).finish(),
       )
+    },
+
+    requestMapLineList(mapId = 0) {
+      this.lineListLoading = true
+      this.sendMsg(
+        proto.MsgId.MsgMapLineListReq,
+        proto.MapLineListReq.encode(proto.MapLineListReq.create({ mapId })).finish(),
+      )
+    },
+
+    requestSwitchLine(targetLineId: number, followTeamLeader = false) {
+      this.sendMsg(
+        proto.MsgId.MsgMapSwitchLineReq,
+        proto.MapSwitchLineReq.encode(
+          proto.MapSwitchLineReq.create({ targetLineId, followTeamLeader }),
+        ).finish(),
+      )
+    },
+
+    toggleLinePanel() {
+      this.linePanelOpen = !this.linePanelOpen
+      if (this.linePanelOpen) {
+        this.requestMapLineList(0)
+      }
     },
 
     // ==================== 背包、装备、技能、商店、GM ====================
@@ -650,6 +682,7 @@ export const useMmoStore = defineStore('mmo', {
           const push = proto.PlayerLoginFinishPush.decode(body)
           this.mapId = push.mapId
           this.mapIndex = toIdStr(push.mapIndex)
+          this.lineId = push.lineId ?? 0
           this.isCrossMap = Boolean(push.isCrossMap)
           this.requestMapEnter()
           break
@@ -678,7 +711,9 @@ export const useMmoStore = defineStore('mmo', {
           }
           this.mapId = resp.mapId
           this.mapIndex = toIdStr(resp.mapIndex)
+          this.lineId = resp.lineId ?? 0
           this.isCrossMap = Boolean(resp.isCross)
+          this.linePanelOpen = false
           this.meEntityId = resp.meEntityId
           this.selectedTargetId = 0
           this.deadInfo = null
@@ -803,13 +838,39 @@ export const useMmoStore = defineStore('mmo', {
           const push = proto.MapSwitchPush.decode(body)
           this.mapId = push.mapId
           this.mapIndex = toIdStr(push.mapIndex)
+          this.lineId = push.lineId ?? 0
           this.isCrossMap = Boolean(push.isCross)
+          this.linePanelOpen = false
           this.copyMatchingDoorId = 0
           this.deadInfo = null
           if (push.reason) {
             this.pushToast(push.reason, 'gold')
           }
           this.requestMapEnter()
+          break
+        }
+        case M.MsgMapLineListResp: {
+          this.lineListLoading = false
+          const resp = proto.MapLineListResp.decode(body)
+          if (resp.code !== proto.ErrorCode.ErrOk) {
+            this.pushToast(errorCodeText(resp.code), 'warn')
+            break
+          }
+          this.mapLines = resp.lines ?? []
+          this.mapLineMax = resp.maxLines ?? 0
+          if ((resp.currentLineId ?? 0) > 0 && resp.mapId === this.mapId) {
+            this.lineId = resp.currentLineId ?? this.lineId
+          }
+          break
+        }
+        case M.MsgMapSwitchLineResp: {
+          const resp = proto.MapSwitchLineResp.decode(body)
+          if (resp.cdEndMillis) {
+            this.lineSwitchCdEndMillis = toNum(resp.cdEndMillis)
+          }
+          if (resp.code !== proto.ErrorCode.ErrOk) {
+            this.pushToast(errorCodeText(resp.code), 'warn')
+          }
           break
         }
         case M.MsgMapCopyMatchStartResp: {

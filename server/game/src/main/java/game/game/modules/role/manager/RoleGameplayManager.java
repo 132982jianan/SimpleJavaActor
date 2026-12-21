@@ -13,6 +13,7 @@ import game.common.xls.ItemConfig;
 import game.common.xls.ShopConfig;
 import game.common.xls.ShopItemConfig;
 import game.game.modules.localmap.LocalMapService;
+import game.game.modules.map.MapProxyService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.model.Player;
@@ -51,11 +52,14 @@ public final class RoleGameplayManager implements IService {
     private PlayerService playerService;
     // 本服地图丢弃道具、喝药与 GM 召唤世界 Boss 路由
     private LocalMapService localMapService;
+    // 执行 GM 分线查询与切线指令
+    private MapProxyService mapProxyService;
 
     @Override
     public void onInit() {
         playerService = PlayerService.getIns();
         localMapService = LocalMapService.getIns();
+        mapProxyService = MapProxyService.getIns();
     }
 
     public void handleBagSwapPos(PlayerActor actor, BagSwapPosReq req) {
@@ -312,7 +316,7 @@ public final class RoleGameplayManager implements IService {
     }
 
     /*
-     功能：执行调试 GM 指令（addgold / addexp / additem / spawnboss / mail）。
+     功能：执行调试 GM 指令（addgold / addexp / additem / spawnboss / mail / line / sublines）。
      */
     public void handleGmCommand(PlayerActor actor, GmCommandReq req) {
         Player player = actor.getState().getPlayer();
@@ -320,9 +324,12 @@ public final class RoleGameplayManager implements IService {
         if (raw.isEmpty()) {
             playerService.postToClient(player, GmCommandResp.newBuilder()
                     .setCode(ErrorCode.ErrInvalidParam)
-                    .setOutput("用法: addgold 500 | addexp 100 | additem 1107 1 | spawnboss | mail")
+                    .setOutput("用法: addgold 500 | addexp 100 | additem 1107 1 | spawnboss | mail | line 2 | sublines")
                     .build());
             return;
+        }
+        if (raw.startsWith("/")) {
+            raw = raw.substring(1).trim();
         }
         String[] parts = raw.split("\\s+");
         String cmd = parts[0].toLowerCase(Locale.ROOT);
@@ -363,7 +370,12 @@ public final class RoleGameplayManager implements IService {
                 playerService.deliverMail(player, "GM 传奇补给邮件", "沙巴克城主赐予测试补给包！", 300L, 1105, 1);
                 output = "已发送一封带附件的测试邮件";
             }
-            default -> output = "不支持的 GM 指令: " + cmd + "（支持 addgold / addexp / additem / spawnboss / mail）";
+            case "line" -> {
+                int targetLineId = parts.length > 1 ? (int) parseLong(parts[1], 1L) : 1;
+                output = mapProxyService.executeGmSwitchLine(actor, targetLineId);
+            }
+            case "sublines" -> output = mapProxyService.formatGmSubLineSummary(actor);
+            default -> output = "不支持的 GM 指令: " + cmd + "（支持 addgold / addexp / additem / spawnboss / mail / line / sublines）";
         }
         playerService.postToClient(player, GmCommandResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)

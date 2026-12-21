@@ -55,9 +55,9 @@ public final class CrossMapActorHandler extends AbsActorHandler<CrossMapActorId,
     protected void configure(ActorRegistryBuilder<CrossMapActorId, CrossMapActorState, CrossMapActor> builder) {
         /*******************非玩家请求*******************/
 
-        //功能：（MapStart/Center）初始化跨服公共地图或动态副本引擎
-        builder.protoSpawn(MapActorInitAsk.class, MapActorInitAnswer.class,
-                (actor, ask) -> crossMapService.handleMapInit(actor, ask));
+        //功能：（MapStart/Center/SubLineRegistry）幂等初始化跨服公共地图分线或动态副本引擎
+        builder.protoRequestSpawn(MapActorInitAsk.class, MapActorInitAnswer.class,
+                (actor, ask, spawning) -> crossMapService.handleMapInit(actor, ask, spawning));
         //功能：（Game）校验跨服地图实例与角色准入资格
         builder.protoRequest(MapCheckValidAsk.class, MapCheckValidAnswer.class,
                 (actor, ask) -> crossMapService.handleMapCheckValid(actor, ask));

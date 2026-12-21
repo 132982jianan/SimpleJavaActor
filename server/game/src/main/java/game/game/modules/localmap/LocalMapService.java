@@ -1,9 +1,11 @@
 package game.game.modules.localmap;
 
+import game.common.mapengine.SubLineRouteResult;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
 import game.game.modules.localmap.actor.LocalMapActor;
 import game.game.modules.localmap.manager.LocalMapActorManager;
+import game.proto.MapLineInfo;
 import game.rpc.proto.MapActorChatAnswer;
 import game.rpc.proto.MapActorChatAsk;
 import game.rpc.proto.MapActorDropItemAnswer;
@@ -34,6 +36,7 @@ import game.rpc.proto.MapActorUsePotionAnswer;
 import game.rpc.proto.MapActorUsePotionAsk;
 import game.rpc.proto.MapActorUseSkillAnswer;
 import game.rpc.proto.MapActorUseSkillAsk;
+import java.util.List;
 
 /*
  功能：本服常驻大世界地图领域服务唯一入口（承载 map1 比奇主城与 map2 盟重荒野）。
@@ -63,6 +66,32 @@ public final class LocalMapService implements IService {
      */
     public void shutdownAllLocalMaps(String reason) {
         localMapActorManager.shutdownAllLocalMaps(reason);
+    }
+
+    /*
+     功能：本服大世界地图分线选线、按需动态扩线与原子预占。
+     */
+    public SubLineRouteResult routeLocalLine(
+            int mapId,
+            int preferredLineId,
+            boolean requireExactLine,
+            boolean ignoreLoad
+    ) {
+        return localMapActorManager.routeLocalLine(mapId, preferredLineId, requireExactLine, ignoreLoad);
+    }
+
+    /*
+     功能：只读查询本服静态地图所有活跃分线摘要。
+     */
+    public List<MapLineInfo> queryLocalLines(int mapId) {
+        return localMapActorManager.queryLocalLines(mapId);
+    }
+
+    /*
+     功能：进图失败或中途登出时释放本服分线预占令牌。
+     */
+    public boolean releaseLineReservation(int mapId, int lineId, long reservationToken) {
+        return localMapActorManager.releaseLineReservation(mapId, lineId, reservationToken);
     }
 
     /*
@@ -150,10 +179,10 @@ public final class LocalMapService implements IService {
     }
 
     /*
-     功能：LocalMapActor 邮箱内初始化地图引擎。
+     功能：LocalMapActor 邮箱内幂等初始化地图引擎。
      */
-    public MapActorInitAnswer handleMapInit(LocalMapActor actor, MapActorInitAsk ask) {
-        return localMapActorManager.handleMapInit(actor, ask);
+    public MapActorInitAnswer handleMapInit(LocalMapActor actor, MapActorInitAsk ask, boolean spawning) {
+        return localMapActorManager.handleMapInit(actor, ask, spawning);
     }
 
     /*

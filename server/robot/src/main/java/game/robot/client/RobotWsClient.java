@@ -64,7 +64,7 @@ public final class RobotWsClient {
     }
 
     /*
-     功能：向 Portal HTTP GET /servers 拉取全部在线区服（1服~10服）的 WebSocket 接入地址列表。
+     功能：向 Portal HTTP GET /servers 拉取全部在线区服（1服~5服）的 WebSocket 接入地址列表。
      */
     public static java.util.List<PortalServerItem> fetchOnlineServers(String portalBaseUrl) throws Exception {
         String base = portalBaseUrl.trim();

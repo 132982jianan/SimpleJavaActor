@@ -65,6 +65,7 @@ public final class MapWorldEngine {
 
     private final int mapId;
     private final long mapIndex;
+    private final int lineId;
     private final boolean copyMap;
     private final boolean crossMap;
     private final Set<Long> allowedCopyRoleIdSet;
@@ -93,12 +94,33 @@ public final class MapWorldEngine {
             List<Long> allowedRoleIds,
             IMapTransport transport
     ) {
+        this(
+                mapId,
+                mapIndex,
+                copyMap ? 0 : Math.max(0, MapLineIdCodec.extractLineId(mapIndex)),
+                copyMap,
+                crossMap,
+                allowedRoleIds,
+                transport
+        );
+    }
+
+    public MapWorldEngine(
+            int mapId,
+            long mapIndex,
+            int lineId,
+            boolean copyMap,
+            boolean crossMap,
+            List<Long> allowedRoleIds,
+            IMapTransport transport
+    ) {
         MapConfig mapCfg = LegendConfigModule.getMap(mapId);
         if (mapCfg == null) {
             throw new IllegalArgumentException("未知地图配置: mapId=" + mapId);
         }
         this.mapId = mapId;
         this.mapIndex = mapIndex;
+        this.lineId = copyMap ? 0 : lineId;
         this.copyMap = copyMap;
         this.crossMap = crossMap;
         this.allowedCopyRoleIdSet = (allowedRoleIds != null && !allowedRoleIds.isEmpty())
@@ -110,6 +132,7 @@ public final class MapWorldEngine {
         long nowMillis = GameClock.nowMillis();
         this.copyEmptySinceMillis = nowMillis;
         spawnConfiguredMonsters(nowMillis);
+        reportLineRuntimeState();
     }
 
     public int getMapId() {
@@ -118,6 +141,10 @@ public final class MapWorldEngine {
 
     public long getMapIndex() {
         return mapIndex;
+    }
+
+    public int getLineId() {
+        return lineId;
     }
 
     public boolean isCopyMap() {
@@ -195,6 +222,7 @@ public final class MapWorldEngine {
                 .setMapId(mapId)
                 .setMapIndex(mapIndex)
                 .setIsCross(crossMap)
+                .setLineId(lineId)
                 .setMeEntityId(player.getEntityId())
                 .setHp(player.getHp())
                 .setHpMax(player.getHpMax())
@@ -206,6 +234,7 @@ public final class MapWorldEngine {
         if (worldBoss != null) {
             respBuilder.setBossStatus(buildBossStatusPush());
         }
+        reportLineRuntimeState();
         return respBuilder.build();
     }
 
@@ -232,6 +261,7 @@ public final class MapWorldEngine {
             copyEmptySinceMillis = nowMillis;
             transport.onCopyMapExpiredOrEmpty(mapIndex);
         }
+        reportLineRuntimeState();
         return true;
     }
 
@@ -1003,7 +1033,7 @@ public final class MapWorldEngine {
                 spawnDropItem(rule.itemId(), rule.count(), dx, dy, nowMillis);
                 if (rule.itemId() == global.dropWeaponOnDeathItemId) {
                     transport.broadcastMarquee(
-                            "天降神光！【" + monster.getName() + "】爆出了传世神兵【屠龙宝刀】！",
+                            "天降神光！" + formatLineTag() + "【" + monster.getName() + "】爆出了传世神兵【屠龙宝刀】！",
                             "drop",
                             crossMap
                     );
@@ -1038,6 +1068,7 @@ public final class MapWorldEngine {
         if (monster.isWorldBoss()) {
             settleWorldBossRewards(monster, killer);
             broadcastBossStatus();
+            reportLineRuntimeState();
         }
     }
 
@@ -1046,7 +1077,7 @@ public final class MapWorldEngine {
                 ? ("[" + AccountConfigModule.formatSectorName(p.getSectorId()) + "]" + p.getNickname())
                 : "玛法勇士";
         transport.broadcastMarquee(
-                "捷报！" + killerName + " 带领众英雄成功讨伐【" + boss.getName() + "】，伤害榜奖励已通过邮件发放！",
+                "捷报！" + killerName + " 带领众英雄成功讨伐" + formatLineTag() + "【" + boss.getName() + "】，伤害榜奖励已通过邮件发放！",
                 "boss",
                 crossMap
         );
@@ -1088,11 +1119,12 @@ public final class MapWorldEngine {
             MapConfig mapCfg = LegendConfigModule.getMap(mapId);
             String mapName = mapCfg != null ? mapCfg.name : ("地图" + mapId);
             transport.broadcastMarquee(
-                    "警告！世界 Boss【" + monster.getName() + "】已降临【" + mapName + "】，请玛法勇士速往讨伐！",
+                    "警告！世界 Boss【" + monster.getName() + "】已降临【" + mapName + "】" + formatLineTag() + "，请玛法勇士速往讨伐！",
                     "boss",
                     crossMap
             );
             broadcastBossStatus();
+            reportLineRuntimeState();
         }
     }
 
@@ -1116,7 +1148,7 @@ public final class MapWorldEngine {
                     .build());
             broadcastEntityStat(victim);
             transport.broadcastMarquee(
-                    "风云突变！【" + victim.getNickname() + "】阵亡时爆出了传世神兵【屠龙宝刀】！",
+                    "风云突变！" + formatLineTag() + "【" + victim.getNickname() + "】阵亡时爆出了传世神兵【屠龙宝刀】！",
                     "drop",
                     crossMap
             );
@@ -1359,6 +1391,29 @@ public final class MapWorldEngine {
                 transport.sendToPlayer(watcher.getRoleId(), watcher.getSectorId(), push);
             }
         }
+    }
+
+    private String formatLineTag() {
+        return lineId > 0 ? "【" + lineId + "线】" : "";
+    }
+
+    private void reportLineRuntimeState() {
+        if (copyMap || lineId <= 0) {
+            return;
+        }
+        boolean hasBoss = worldBoss != null;
+        boolean bossAlive = hasBoss && !worldBoss.isDead();
+        String bossName = hasBoss ? worldBoss.getName() : "";
+        long bossRespawnAt = (hasBoss && worldBoss.isDead()) ? worldBoss.getReviveAtMillis() : 0L;
+        transport.onLineRuntimeStateChanged(
+                mapId,
+                lineId,
+                roleId2PlayerMap.size(),
+                hasBoss,
+                bossAlive,
+                bossName,
+                bossRespawnAt
+        );
     }
 
     private static double dist(double x1, double y1, double x2, double y2) {

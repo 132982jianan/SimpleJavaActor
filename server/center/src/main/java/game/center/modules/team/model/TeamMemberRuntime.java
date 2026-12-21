@@ -13,9 +13,20 @@ public final class TeamMemberRuntime {
     private int level;
     private int power;
     private int mapId;
+    private int lineId;
     private boolean online;
 
-    public TeamMemberRuntime(long roleId, int sectorId, String nickname, int heroId, int level, int power, int mapId, boolean online) {
+    public TeamMemberRuntime(
+            long roleId,
+            int sectorId,
+            String nickname,
+            int heroId,
+            int level,
+            int power,
+            int mapId,
+            int lineId,
+            boolean online
+    ) {
         this.roleId = roleId;
         this.sectorId = sectorId;
         this.nickname = nickname;
@@ -23,6 +34,7 @@ public final class TeamMemberRuntime {
         this.level = level;
         this.power = power;
         this.mapId = mapId;
+        this.lineId = lineId;
         this.online = online;
     }
 
@@ -66,6 +78,14 @@ public final class TeamMemberRuntime {
         this.mapId = mapId;
     }
 
+    public int getLineId() {
+        return lineId;
+    }
+
+    public void setLineId(int lineId) {
+        this.lineId = lineId;
+    }
+
     public boolean isOnline() {
         return online;
     }
@@ -84,6 +104,7 @@ public final class TeamMemberRuntime {
                 .setPower(power)
                 .setMapId(mapId)
                 .setOnline(online)
+                .setLineId(lineId)
                 .build();
     }
 }

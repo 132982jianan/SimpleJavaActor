@@ -63,10 +63,18 @@ export class GlobalConfig {
         this.chatHistoryLimit = _json_.chatHistoryLimit
         if (_json_.chatMaxContentLen === undefined) { throw new Error() }
         this.chatMaxContentLen = _json_.chatMaxContentLen
+        if (_json_.switchLineCdSec === undefined) { throw new Error() }
+        this.switchLineCdSec = _json_.switchLineCdSec
+        if (_json_.subLineProtectSec === undefined) { throw new Error() }
+        this.subLineProtectSec = _json_.subLineProtectSec
+        if (_json_.subLineIdleRecycleSec === undefined) { throw new Error() }
+        this.subLineIdleRecycleSec = _json_.subLineIdleRecycleSec
+        if (_json_.subLineHeavyRatio === undefined) { throw new Error() }
+        this.subLineHeavyRatio = _json_.subLineHeavyRatio
     }
 
     /**
-     * 开放区服总数（1服~10服）
+     * 开放区服总数（1服~5服）
      */
     readonly serverCount: number
     /**
@@ -153,8 +161,28 @@ export class GlobalConfig {
      * 单条聊天内容最大字符数
      */
     readonly chatMaxContentLen: number
+    /**
+     * 玩家手动切线冷却秒数
+     */
+    readonly switchLineCdSec: number
+    /**
+     * 动态分线创建保护秒数（保护期内不回收）
+     */
+    readonly subLineProtectSec: number
+    /**
+     * 动态分线无人空闲回收秒数
+     */
+    readonly subLineIdleRecycleSec: number
+    /**
+     * 分线繁忙负载百分比阈值（0~100）
+     */
+    readonly subLineHeavyRatio: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
         
         
         
@@ -425,6 +453,16 @@ export class MapConfig {
         this.theme = _json_.theme
         if (_json_.desc === undefined) { throw new Error() }
         this.desc = _json_.desc
+        if (_json_.initLines === undefined) { throw new Error() }
+        this.initLines = _json_.initLines
+        if (_json_.maxLines === undefined) { throw new Error() }
+        this.maxLines = _json_.maxLines
+        if (_json_.lineMaxPlayers === undefined) { throw new Error() }
+        this.lineMaxPlayers = _json_.lineMaxPlayers
+        if (_json_.autoSubline === undefined) { throw new Error() }
+        this.autoSubline = _json_.autoSubline
+        if (_json_.allowSwitchLine === undefined) { throw new Error() }
+        this.allowSwitchLine = _json_.allowSwitchLine
     }
 
     /**
@@ -459,8 +497,33 @@ export class MapConfig {
      * 描述
      */
     readonly desc: string
+    /**
+     * 启动预开基础分线数(0表示不支持分线)
+     */
+    readonly initLines: number
+    /**
+     * 最大分线数量上限
+     */
+    readonly maxLines: number
+    /**
+     * 单条分线满载人数阈值
+     */
+    readonly lineMaxPlayers: number
+    /**
+     * 满载自动动态开新线(0否1是)
+     */
+    readonly autoSubline: number
+    /**
+     * 允许玩家手动切换分线(0否1是)
+     */
+    readonly allowSwitchLine: number
 
     resolve(tables:Tables) {
+        
+        
+        
+        
+        
         
         
         
@@ -1172,7 +1235,7 @@ export class TbGlobalConfig {
     getData(): GlobalConfig { return this._data; }
 
     /**
-     * 开放区服总数（1服~10服）
+     * 开放区服总数（1服~5服）
      */
     get  serverCount(): number { return this._data.serverCount; }
     /**
@@ -1259,6 +1322,22 @@ export class TbGlobalConfig {
      * 单条聊天内容最大字符数
      */
     get  chatMaxContentLen(): number { return this._data.chatMaxContentLen; }
+    /**
+     * 玩家手动切线冷却秒数
+     */
+    get  switchLineCdSec(): number { return this._data.switchLineCdSec; }
+    /**
+     * 动态分线创建保护秒数（保护期内不回收）
+     */
+    get  subLineProtectSec(): number { return this._data.subLineProtectSec; }
+    /**
+     * 动态分线无人空闲回收秒数
+     */
+    get  subLineIdleRecycleSec(): number { return this._data.subLineIdleRecycleSec; }
+    /**
+     * 分线繁忙负载百分比阈值（0~100）
+     */
+    get  subLineHeavyRatio(): number { return this._data.subLineHeavyRatio; }
 
     resolve(tables:Tables)
     {

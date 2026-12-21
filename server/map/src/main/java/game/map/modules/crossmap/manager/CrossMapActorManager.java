@@ -4,7 +4,11 @@ import com.google.protobuf.Message;
 import game.common.actor.ActorManagerService;
 import game.common.concurrent.VirtualExecutors;
 import game.common.mapengine.IMapTransport;
+import game.common.mapengine.ISubLineLifecycleCallback;
+import game.common.mapengine.MapLineIdCodec;
 import game.common.mapengine.MapWorldEngine;
+import game.common.mapengine.SubLineRegistry;
+import game.common.mapengine.SubLineRouteResult;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.nacos.NodeId;
 import game.common.proto.ClientMsgProtocol;
@@ -18,6 +22,7 @@ import game.map.modules.crossmap.actor.CrossMapActorState;
 import game.proto.ErrorCode;
 import game.proto.MapEnterResp;
 import game.proto.MapInspectPlayerResp;
+import game.proto.MapLineInfo;
 import game.proto.MsgId;
 import game.proto.SystemMarqueePush;
 import game.rpc.proto.GameBroadcastAsk;
@@ -57,6 +62,13 @@ import game.rpc.proto.MapCheckValidAnswer;
 import game.rpc.proto.MapCheckValidAsk;
 import game.rpc.proto.MapCreateCopyAnswer;
 import game.rpc.proto.MapCreateCopyAsk;
+import game.rpc.proto.MapQueryLinesAnswer;
+import game.rpc.proto.MapQueryLinesAsk;
+import game.rpc.proto.MapReleaseLineReserveAnswer;
+import game.rpc.proto.MapReleaseLineReserveAsk;
+import game.rpc.proto.MapRouteLineAnswer;
+import game.rpc.proto.MapRouteLineAsk;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -68,11 +80,37 @@ import org.slf4j.LoggerFactory;
 public final class CrossMapActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(CrossMapActorManager.class);
     private static final int TICK_INTERVAL_MILLIS = 200;
+    private static final long SUBLINE_COLLECT_INTERVAL_SECONDS = 10L;
 
     // 投递与广播跨服地图 Actor 协议消息
     private ActorManagerService actorManagerService;
 
     private volatile ScheduledFuture<?> tickTask;
+    private volatile ScheduledFuture<?> subLineCollectTask;
+    private final SubLineRegistry subLineRegistry = new SubLineRegistry(new ISubLineLifecycleCallback() {
+        @Override
+        public boolean ensureMapActorStarted(int mapId, int lineId, long mapIndex) {
+            MapActorInitAnswer ans = actorManagerService.callProto(
+                    new CrossMapActorId(mapIndex),
+                    MapActorInitAsk.newBuilder()
+                            .setMapId(mapId)
+                            .setMapIndex(mapIndex)
+                            .setLineId(lineId)
+                            .setIsCopy(false)
+                            .setIsCross(true)
+                            .build()
+            );
+            return ans != null && ans.getOk();
+        }
+
+        @Override
+        public void shutdownMapActor(int mapId, int lineId, long mapIndex, String reason) {
+            actorManagerService.postProto(
+                    new CrossMapActorId(mapIndex),
+                    MapActorShutdownAsk.newBuilder().setReason(reason).build()
+            );
+        }
+    });
     private final IMapTransport crossTransport = new IMapTransport() {
         @Override
         public void sendToPlayer(long roleId, int sectorId, Message clientPush) {
@@ -110,6 +148,19 @@ public final class CrossMapActorManager implements IService {
                     MapActorShutdownAsk.newBuilder().setReason("跨服副本无人自动销毁").build()
             );
         }
+
+        @Override
+        public void onLineRuntimeStateChanged(
+                int mapId,
+                int lineId,
+                int onlineCount,
+                boolean hasBoss,
+                boolean bossAlive,
+                String bossName,
+                long bossRespawnAtMillis
+        ) {
+            subLineRegistry.updateRuntimeState(mapId, lineId, onlineCount, hasBoss, bossAlive, bossName, bossRespawnAtMillis);
+        }
     };
 
     @Override
@@ -124,25 +175,22 @@ public final class CrossMapActorManager implements IService {
         if (current != null) {
             current.cancel(false);
         }
+        ScheduledFuture<?> collect = subLineCollectTask;
+        subLineCollectTask = null;
+        if (collect != null) {
+            collect.cancel(false);
+        }
     }
 
     /*
-     功能：启动本节点配置的跨服公共大地图（map4 沙巴克跨服秘境）并开启 200ms 场景 Tick 广播。
+     功能：启动本节点配置的跨服公共大地图基础分线（map4 沙巴克跨服秘境）并开启 200ms 场景 Tick 与动态分线回收定时任务。
      */
     public void startPublicCrossMapsAndTicker() {
         for (MapConfig cfg : LegendConfigModule.getAllMaps().values()) {
             if (cfg.isCross == 1 && cfg.isCopy == 0) {
-                MapActorInitAnswer ans = actorManagerService.callProto(
-                        new CrossMapActorId(cfg.id),
-                        MapActorInitAsk.newBuilder()
-                                .setMapId(cfg.id)
-                                .setMapIndex(cfg.id)
-                                .setIsCopy(false)
-                                .setIsCross(true)
-                                .build()
-                );
-                logger.info("跨服公共大地图初始化完成: mapId={}, name={}, ok={}",
-                        cfg.id, cfg.name, ans != null && ans.getOk());
+                subLineRegistry.initBaseLines(cfg);
+                logger.info("跨服公共大地图基础分线初始化完成: mapId={}, name={}, initLines={}, maxLines={}",
+                        cfg.id, cfg.name, MapLineIdCodec.resolveInitLines(cfg), MapLineIdCodec.resolveMaxLines(cfg));
             }
         }
         tickTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
@@ -157,6 +205,55 @@ public final class CrossMapActorManager implements IService {
                 TICK_INTERVAL_MILLIS,
                 TimeUnit.MILLISECONDS
         );
+        subLineCollectTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
+                () -> subLineRegistry.collectIdleDynamicLines(GameClock.nowMillis()),
+                SUBLINE_COLLECT_INTERVAL_SECONDS,
+                SUBLINE_COLLECT_INTERVAL_SECONDS,
+                TimeUnit.SECONDS
+        );
+    }
+
+    /*
+     功能：跨服公共大地图分线路由、动态扩线与原子预占。
+     */
+    public MapRouteLineAnswer routeCrossLine(MapRouteLineAsk ask) {
+        SubLineRouteResult result = subLineRegistry.routeAndReserve(
+                ask.getMapId(),
+                ask.getPreferredLineId(),
+                ask.getRequireExactLine(),
+                ask.getIgnoreLoad()
+        );
+        return MapRouteLineAnswer.newBuilder()
+                .setCode(result.code())
+                .setLineId(result.lineId())
+                .setMapIndex(result.mapIndex())
+                .setReservationToken(result.reservationToken())
+                .build();
+    }
+
+    /*
+     功能：只读查询跨服公共大地图全部活跃分线摘要。
+     */
+    public MapQueryLinesAnswer queryCrossLines(MapQueryLinesAsk ask) {
+        MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
+        if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
+            return MapQueryLinesAnswer.newBuilder().setCode(ErrorCode.MapLineNotSupported).build();
+        }
+        List<MapLineInfo> lines = subLineRegistry.queryActiveLines(ask.getMapId());
+        return MapQueryLinesAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setMapId(ask.getMapId())
+                .setMaxLines(MapLineIdCodec.resolveMaxLines(cfg))
+                .addAllLines(lines)
+                .build();
+    }
+
+    /*
+     功能：玩家进图失败时释放跨服分线预占令牌。
+     */
+    public MapReleaseLineReserveAnswer releaseLineReservation(MapReleaseLineReserveAsk ask) {
+        boolean ok = subLineRegistry.releaseReservation(ask.getMapId(), ask.getLineId(), ask.getReservationToken());
+        return MapReleaseLineReserveAnswer.newBuilder().setOk(ok).build();
     }
 
     /*
@@ -263,16 +360,25 @@ public final class CrossMapActorManager implements IService {
 
     // ==================== Actor 邮箱内串行处理方法 ====================
 
-    public MapActorInitAnswer handleMapInit(CrossMapActor actor, MapActorInitAsk ask) {
+    public MapActorInitAnswer handleMapInit(CrossMapActor actor, MapActorInitAsk ask, boolean spawning) {
+        if (!spawning && actor.hasState()) {
+            return MapActorInitAnswer.newBuilder().setOk(true).build();
+        }
         MapWorldEngine engine = new MapWorldEngine(
                 ask.getMapId(),
                 ask.getMapIndex(),
+                ask.getLineId(),
                 ask.getIsCopy(),
                 ask.getIsCross(),
                 ask.getAllowedRoleIdsList(),
                 crossTransport
         );
         actor.setState(new CrossMapActorState(engine));
+        if (!ask.getIsCopy() && ask.getLineId() > 0) {
+            int mapId = ask.getMapId();
+            int lineId = ask.getLineId();
+            actor.onClose(() -> subLineRegistry.onMapActorClosed(mapId, lineId));
+        }
         return MapActorInitAnswer.newBuilder().setOk(true).build();
     }
 
@@ -283,8 +389,13 @@ public final class CrossMapActorManager implements IService {
     }
 
     public MapActorEnterAnswer handleMapEnter(CrossMapActor actor, MapActorEnterAsk ask) {
+        MapWorldEngine engine = actor.getState().getEngine();
+        MapEnterResp resp = engine.enterPlayer(ask.getPlayer());
+        if (ask.getReservationToken() > 0L && !engine.isCopyMap() && engine.getLineId() > 0) {
+            subLineRegistry.releaseReservation(engine.getMapId(), engine.getLineId(), ask.getReservationToken());
+        }
         return MapActorEnterAnswer.newBuilder()
-                .setResp(actor.getState().getEngine().enterPlayer(ask.getPlayer()))
+                .setResp(resp)
                 .build();
     }
 

@@ -799,6 +799,11 @@ export namespace proto {
         MapRoleStunned = 207,
         MapCopyAlreadyMatch = 208,
         MapRespawnCooldown = 209,
+        MapLineNotSupported = 210,
+        MapLineNotFound = 211,
+        MapLineFull = 212,
+        MapLineCooldown = 213,
+        MapLineSame = 214,
         GoldNotEnough = 300,
         BagFull = 301,
         ItemNotFound = 302,
@@ -2190,6 +2195,10 @@ export namespace proto {
         MsgMapCopyMatchCancelResp = 216,
         MsgMapRespawnReq = 217,
         MsgMapRespawnResp = 218,
+        MsgMapLineListReq = 219,
+        MsgMapLineListResp = 220,
+        MsgMapSwitchLineReq = 221,
+        MsgMapSwitchLineResp = 222,
         MsgMapEntityChangePush = 250,
         MsgMapMovePush = 252,
         MsgMapSkillCastPush = 254,
@@ -3814,6 +3823,9 @@ export namespace proto {
 
         /** PlayerLoginFinishPush isCrossMap */
         isCrossMap?: (boolean|null);
+
+        /** PlayerLoginFinishPush lineId */
+        lineId?: (number|null);
     }
 
     /** Represents a PlayerLoginFinishPush. */
@@ -3836,6 +3848,9 @@ export namespace proto {
 
         /** PlayerLoginFinishPush isCrossMap. */
         public isCrossMap: boolean;
+
+        /** PlayerLoginFinishPush lineId. */
+        public lineId: number;
 
         /**
          * Creates a new PlayerLoginFinishPush instance using the specified properties.
@@ -4249,6 +4264,9 @@ export namespace proto {
 
         /** MapEnterResp bossStatus */
         bossStatus?: (proto.IMapBossStatusPush|null);
+
+        /** MapEnterResp lineId */
+        lineId?: (number|null);
     }
 
     /** Represents a MapEnterResp. */
@@ -4292,6 +4310,9 @@ export namespace proto {
 
         /** MapEnterResp bossStatus. */
         public bossStatus?: (proto.IMapBossStatusPush|null);
+
+        /** MapEnterResp lineId. */
+        public lineId: number;
 
         /**
          * Creates a new MapEnterResp instance using the specified properties.
@@ -4903,6 +4924,9 @@ export namespace proto {
 
         /** MapChangeMapResp isCross */
         isCross?: (boolean|null);
+
+        /** MapChangeMapResp lineId */
+        lineId?: (number|null);
     }
 
     /** Represents a MapChangeMapResp. */
@@ -4922,6 +4946,9 @@ export namespace proto {
 
         /** MapChangeMapResp isCross. */
         public isCross: boolean;
+
+        /** MapChangeMapResp lineId. */
+        public lineId: number;
 
         /**
          * Creates a new MapChangeMapResp instance using the specified properties.
@@ -6067,6 +6094,448 @@ export namespace proto {
         public static getTypeUrl(typeUrlPrefix?: string): string;
     }
 
+    /** Properties of a MapLineListReq. */
+    interface IMapLineListReq {
+
+        /** MapLineListReq mapId */
+        mapId?: (number|null);
+    }
+
+    /** Represents a MapLineListReq. */
+    class MapLineListReq implements IMapLineListReq {
+
+        /**
+         * Constructs a new MapLineListReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMapLineListReq);
+
+        /** MapLineListReq mapId. */
+        public mapId: number;
+
+        /**
+         * Creates a new MapLineListReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MapLineListReq instance
+         */
+        public static create(properties?: proto.IMapLineListReq): proto.MapLineListReq;
+
+        /**
+         * Encodes the specified MapLineListReq message. Does not implicitly {@link proto.MapLineListReq.verify|verify} messages.
+         * @param message MapLineListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMapLineListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MapLineListReq message, length delimited. Does not implicitly {@link proto.MapLineListReq.verify|verify} messages.
+         * @param message MapLineListReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMapLineListReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MapLineListReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MapLineListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MapLineListReq;
+
+        /**
+         * Decodes a MapLineListReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MapLineListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MapLineListReq;
+
+        /**
+         * Verifies a MapLineListReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MapLineListReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MapLineListReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MapLineListReq;
+
+        /**
+         * Creates a plain object from a MapLineListReq message. Also converts values to other types if specified.
+         * @param message MapLineListReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MapLineListReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MapLineListReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MapLineListReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MapLineListResp. */
+    interface IMapLineListResp {
+
+        /** MapLineListResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MapLineListResp mapId */
+        mapId?: (number|null);
+
+        /** MapLineListResp currentLineId */
+        currentLineId?: (number|null);
+
+        /** MapLineListResp maxLines */
+        maxLines?: (number|null);
+
+        /** MapLineListResp lines */
+        lines?: (proto.IMapLineInfo[]|null);
+    }
+
+    /** Represents a MapLineListResp. */
+    class MapLineListResp implements IMapLineListResp {
+
+        /**
+         * Constructs a new MapLineListResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMapLineListResp);
+
+        /** MapLineListResp code. */
+        public code: proto.ErrorCode;
+
+        /** MapLineListResp mapId. */
+        public mapId: number;
+
+        /** MapLineListResp currentLineId. */
+        public currentLineId: number;
+
+        /** MapLineListResp maxLines. */
+        public maxLines: number;
+
+        /** MapLineListResp lines. */
+        public lines: proto.IMapLineInfo[];
+
+        /**
+         * Creates a new MapLineListResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MapLineListResp instance
+         */
+        public static create(properties?: proto.IMapLineListResp): proto.MapLineListResp;
+
+        /**
+         * Encodes the specified MapLineListResp message. Does not implicitly {@link proto.MapLineListResp.verify|verify} messages.
+         * @param message MapLineListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMapLineListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MapLineListResp message, length delimited. Does not implicitly {@link proto.MapLineListResp.verify|verify} messages.
+         * @param message MapLineListResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMapLineListResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MapLineListResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MapLineListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MapLineListResp;
+
+        /**
+         * Decodes a MapLineListResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MapLineListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MapLineListResp;
+
+        /**
+         * Verifies a MapLineListResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MapLineListResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MapLineListResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MapLineListResp;
+
+        /**
+         * Creates a plain object from a MapLineListResp message. Also converts values to other types if specified.
+         * @param message MapLineListResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MapLineListResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MapLineListResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MapLineListResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MapSwitchLineReq. */
+    interface IMapSwitchLineReq {
+
+        /** MapSwitchLineReq targetLineId */
+        targetLineId?: (number|null);
+
+        /** MapSwitchLineReq followTeamLeader */
+        followTeamLeader?: (boolean|null);
+    }
+
+    /** Represents a MapSwitchLineReq. */
+    class MapSwitchLineReq implements IMapSwitchLineReq {
+
+        /**
+         * Constructs a new MapSwitchLineReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMapSwitchLineReq);
+
+        /** MapSwitchLineReq targetLineId. */
+        public targetLineId: number;
+
+        /** MapSwitchLineReq followTeamLeader. */
+        public followTeamLeader: boolean;
+
+        /**
+         * Creates a new MapSwitchLineReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MapSwitchLineReq instance
+         */
+        public static create(properties?: proto.IMapSwitchLineReq): proto.MapSwitchLineReq;
+
+        /**
+         * Encodes the specified MapSwitchLineReq message. Does not implicitly {@link proto.MapSwitchLineReq.verify|verify} messages.
+         * @param message MapSwitchLineReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMapSwitchLineReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MapSwitchLineReq message, length delimited. Does not implicitly {@link proto.MapSwitchLineReq.verify|verify} messages.
+         * @param message MapSwitchLineReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMapSwitchLineReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MapSwitchLineReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MapSwitchLineReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MapSwitchLineReq;
+
+        /**
+         * Decodes a MapSwitchLineReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MapSwitchLineReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MapSwitchLineReq;
+
+        /**
+         * Verifies a MapSwitchLineReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MapSwitchLineReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MapSwitchLineReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MapSwitchLineReq;
+
+        /**
+         * Creates a plain object from a MapSwitchLineReq message. Also converts values to other types if specified.
+         * @param message MapSwitchLineReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MapSwitchLineReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MapSwitchLineReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MapSwitchLineReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a MapSwitchLineResp. */
+    interface IMapSwitchLineResp {
+
+        /** MapSwitchLineResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** MapSwitchLineResp mapId */
+        mapId?: (number|null);
+
+        /** MapSwitchLineResp lineId */
+        lineId?: (number|null);
+
+        /** MapSwitchLineResp mapIndex */
+        mapIndex?: (number|Long|null);
+
+        /** MapSwitchLineResp cdEndMillis */
+        cdEndMillis?: (number|Long|null);
+    }
+
+    /** Represents a MapSwitchLineResp. */
+    class MapSwitchLineResp implements IMapSwitchLineResp {
+
+        /**
+         * Constructs a new MapSwitchLineResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMapSwitchLineResp);
+
+        /** MapSwitchLineResp code. */
+        public code: proto.ErrorCode;
+
+        /** MapSwitchLineResp mapId. */
+        public mapId: number;
+
+        /** MapSwitchLineResp lineId. */
+        public lineId: number;
+
+        /** MapSwitchLineResp mapIndex. */
+        public mapIndex: (number|Long);
+
+        /** MapSwitchLineResp cdEndMillis. */
+        public cdEndMillis: (number|Long);
+
+        /**
+         * Creates a new MapSwitchLineResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MapSwitchLineResp instance
+         */
+        public static create(properties?: proto.IMapSwitchLineResp): proto.MapSwitchLineResp;
+
+        /**
+         * Encodes the specified MapSwitchLineResp message. Does not implicitly {@link proto.MapSwitchLineResp.verify|verify} messages.
+         * @param message MapSwitchLineResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMapSwitchLineResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MapSwitchLineResp message, length delimited. Does not implicitly {@link proto.MapSwitchLineResp.verify|verify} messages.
+         * @param message MapSwitchLineResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMapSwitchLineResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MapSwitchLineResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MapSwitchLineResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MapSwitchLineResp;
+
+        /**
+         * Decodes a MapSwitchLineResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MapSwitchLineResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MapSwitchLineResp;
+
+        /**
+         * Verifies a MapSwitchLineResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MapSwitchLineResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MapSwitchLineResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MapSwitchLineResp;
+
+        /**
+         * Creates a plain object from a MapSwitchLineResp message. Also converts values to other types if specified.
+         * @param message MapSwitchLineResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MapSwitchLineResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MapSwitchLineResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MapSwitchLineResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
     /** Properties of a MapEntityChangePush. */
     interface IMapEntityChangePush {
 
@@ -6898,6 +7367,9 @@ export namespace proto {
 
         /** MapSwitchPush reason */
         reason?: (string|null);
+
+        /** MapSwitchPush lineId */
+        lineId?: (number|null);
     }
 
     /** Represents a MapSwitchPush. */
@@ -6920,6 +7392,9 @@ export namespace proto {
 
         /** MapSwitchPush reason. */
         public reason: string;
+
+        /** MapSwitchPush lineId. */
+        public lineId: number;
 
         /**
          * Creates a new MapSwitchPush instance using the specified properties.
@@ -7920,6 +8395,152 @@ export namespace proto {
 
         /**
          * Gets the default type url for BossDamageEntry
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** MapLineLoad enum. */
+    enum MapLineLoad {
+        LineLoadLight = 0,
+        LineLoadHeavy = 1,
+        LineLoadFull = 2
+    }
+
+    /** Properties of a MapLineInfo. */
+    interface IMapLineInfo {
+
+        /** MapLineInfo lineId */
+        lineId?: (number|null);
+
+        /** MapLineInfo playerCount */
+        playerCount?: (number|null);
+
+        /** MapLineInfo maxPlayers */
+        maxPlayers?: (number|null);
+
+        /** MapLineInfo load */
+        load?: (proto.MapLineLoad|null);
+
+        /** MapLineInfo hasBoss */
+        hasBoss?: (boolean|null);
+
+        /** MapLineInfo bossAlive */
+        bossAlive?: (boolean|null);
+
+        /** MapLineInfo bossName */
+        bossName?: (string|null);
+
+        /** MapLineInfo bossRespawnAtMillis */
+        bossRespawnAtMillis?: (number|Long|null);
+    }
+
+    /** Represents a MapLineInfo. */
+    class MapLineInfo implements IMapLineInfo {
+
+        /**
+         * Constructs a new MapLineInfo.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.IMapLineInfo);
+
+        /** MapLineInfo lineId. */
+        public lineId: number;
+
+        /** MapLineInfo playerCount. */
+        public playerCount: number;
+
+        /** MapLineInfo maxPlayers. */
+        public maxPlayers: number;
+
+        /** MapLineInfo load. */
+        public load: proto.MapLineLoad;
+
+        /** MapLineInfo hasBoss. */
+        public hasBoss: boolean;
+
+        /** MapLineInfo bossAlive. */
+        public bossAlive: boolean;
+
+        /** MapLineInfo bossName. */
+        public bossName: string;
+
+        /** MapLineInfo bossRespawnAtMillis. */
+        public bossRespawnAtMillis: (number|Long);
+
+        /**
+         * Creates a new MapLineInfo instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns MapLineInfo instance
+         */
+        public static create(properties?: proto.IMapLineInfo): proto.MapLineInfo;
+
+        /**
+         * Encodes the specified MapLineInfo message. Does not implicitly {@link proto.MapLineInfo.verify|verify} messages.
+         * @param message MapLineInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.IMapLineInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified MapLineInfo message, length delimited. Does not implicitly {@link proto.MapLineInfo.verify|verify} messages.
+         * @param message MapLineInfo message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.IMapLineInfo, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a MapLineInfo message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns MapLineInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.MapLineInfo;
+
+        /**
+         * Decodes a MapLineInfo message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns MapLineInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.MapLineInfo;
+
+        /**
+         * Verifies a MapLineInfo message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a MapLineInfo message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns MapLineInfo
+         */
+        public static fromObject(object: { [k: string]: any }): proto.MapLineInfo;
+
+        /**
+         * Creates a plain object from a MapLineInfo message. Also converts values to other types if specified.
+         * @param message MapLineInfo
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.MapLineInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this MapLineInfo to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for MapLineInfo
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */
@@ -13333,6 +13954,9 @@ export namespace proto {
 
         /** TeamMemberInfo online */
         online?: (boolean|null);
+
+        /** TeamMemberInfo lineId */
+        lineId?: (number|null);
     }
 
     /** Represents a TeamMemberInfo. */
@@ -13367,6 +13991,9 @@ export namespace proto {
 
         /** TeamMemberInfo online. */
         public online: boolean;
+
+        /** TeamMemberInfo lineId. */
+        public lineId: number;
 
         /**
          * Creates a new TeamMemberInfo instance using the specified properties.

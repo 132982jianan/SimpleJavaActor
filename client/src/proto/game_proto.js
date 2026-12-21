@@ -517,6 +517,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -659,6 +664,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -1326,6 +1351,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -1483,6 +1513,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -2738,6 +2788,11 @@ export const proto = $root.proto = (() => {
      * @property {number} MapRoleStunned=207 MapRoleStunned value
      * @property {number} MapCopyAlreadyMatch=208 MapCopyAlreadyMatch value
      * @property {number} MapRespawnCooldown=209 MapRespawnCooldown value
+     * @property {number} MapLineNotSupported=210 MapLineNotSupported value
+     * @property {number} MapLineNotFound=211 MapLineNotFound value
+     * @property {number} MapLineFull=212 MapLineFull value
+     * @property {number} MapLineCooldown=213 MapLineCooldown value
+     * @property {number} MapLineSame=214 MapLineSame value
      * @property {number} GoldNotEnough=300 GoldNotEnough value
      * @property {number} BagFull=301 BagFull value
      * @property {number} ItemNotFound=302 ItemNotFound value
@@ -2783,6 +2838,11 @@ export const proto = $root.proto = (() => {
         values[valuesById[207] = "MapRoleStunned"] = 207;
         values[valuesById[208] = "MapCopyAlreadyMatch"] = 208;
         values[valuesById[209] = "MapRespawnCooldown"] = 209;
+        values[valuesById[210] = "MapLineNotSupported"] = 210;
+        values[valuesById[211] = "MapLineNotFound"] = 211;
+        values[valuesById[212] = "MapLineFull"] = 212;
+        values[valuesById[213] = "MapLineCooldown"] = 213;
+        values[valuesById[214] = "MapLineSame"] = 214;
         values[valuesById[300] = "GoldNotEnough"] = 300;
         values[valuesById[301] = "BagFull"] = 301;
         values[valuesById[302] = "ItemNotFound"] = 302;
@@ -3022,6 +3082,10 @@ export const proto = $root.proto = (() => {
                 case 216:
                 case 217:
                 case 218:
+                case 219:
+                case 220:
+                case 221:
+                case 222:
                 case 250:
                 case 252:
                 case 254:
@@ -3271,6 +3335,22 @@ export const proto = $root.proto = (() => {
             case "MsgMapRespawnResp":
             case 218:
                 message.msgId = 218;
+                break;
+            case "MsgMapLineListReq":
+            case 219:
+                message.msgId = 219;
+                break;
+            case "MsgMapLineListResp":
+            case 220:
+                message.msgId = 220;
+                break;
+            case "MsgMapSwitchLineReq":
+            case 221:
+                message.msgId = 221;
+                break;
+            case "MsgMapSwitchLineResp":
+            case 222:
+                message.msgId = 222;
                 break;
             case "MsgMapEntityChangePush":
             case 250:
@@ -7478,6 +7558,10 @@ export const proto = $root.proto = (() => {
      * @property {number} MsgMapCopyMatchCancelResp=216 MsgMapCopyMatchCancelResp value
      * @property {number} MsgMapRespawnReq=217 MsgMapRespawnReq value
      * @property {number} MsgMapRespawnResp=218 MsgMapRespawnResp value
+     * @property {number} MsgMapLineListReq=219 MsgMapLineListReq value
+     * @property {number} MsgMapLineListResp=220 MsgMapLineListResp value
+     * @property {number} MsgMapSwitchLineReq=221 MsgMapSwitchLineReq value
+     * @property {number} MsgMapSwitchLineResp=222 MsgMapSwitchLineResp value
      * @property {number} MsgMapEntityChangePush=250 MsgMapEntityChangePush value
      * @property {number} MsgMapMovePush=252 MsgMapMovePush value
      * @property {number} MsgMapSkillCastPush=254 MsgMapSkillCastPush value
@@ -7587,6 +7671,10 @@ export const proto = $root.proto = (() => {
         values[valuesById[216] = "MsgMapCopyMatchCancelResp"] = 216;
         values[valuesById[217] = "MsgMapRespawnReq"] = 217;
         values[valuesById[218] = "MsgMapRespawnResp"] = 218;
+        values[valuesById[219] = "MsgMapLineListReq"] = 219;
+        values[valuesById[220] = "MsgMapLineListResp"] = 220;
+        values[valuesById[221] = "MsgMapSwitchLineReq"] = 221;
+        values[valuesById[222] = "MsgMapSwitchLineResp"] = 222;
         values[valuesById[250] = "MsgMapEntityChangePush"] = 250;
         values[valuesById[252] = "MsgMapMovePush"] = 252;
         values[valuesById[254] = "MsgMapSkillCastPush"] = 254;
@@ -9323,6 +9411,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -9465,6 +9558,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -10071,6 +10184,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -10211,6 +10329,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -11344,6 +11482,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -11492,6 +11635,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -12124,6 +12287,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -12264,6 +12432,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -12713,6 +12901,7 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [mapId] PlayerLoginFinishPush mapId
          * @property {number|Long|null} [mapIndex] PlayerLoginFinishPush mapIndex
          * @property {boolean|null} [isCrossMap] PlayerLoginFinishPush isCrossMap
+         * @property {number|null} [lineId] PlayerLoginFinishPush lineId
          */
 
         /**
@@ -12763,6 +12952,14 @@ export const proto = $root.proto = (() => {
         PlayerLoginFinishPush.prototype.isCrossMap = false;
 
         /**
+         * PlayerLoginFinishPush lineId.
+         * @member {number} lineId
+         * @memberof proto.PlayerLoginFinishPush
+         * @instance
+         */
+        PlayerLoginFinishPush.prototype.lineId = 0;
+
+        /**
          * Creates a new PlayerLoginFinishPush instance using the specified properties.
          * @function create
          * @memberof proto.PlayerLoginFinishPush
@@ -12798,6 +12995,8 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 3, wireType 0 =*/24).int64(message.mapIndex);
             if (message.isCrossMap != null && Object.hasOwnProperty.call(message, "isCrossMap"))
                 writer.uint32(/* id 4, wireType 0 =*/32).bool(message.isCrossMap);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.lineId);
             return writer;
         };
 
@@ -12864,6 +13063,10 @@ export const proto = $root.proto = (() => {
                         message.isCrossMap = reader.bool();
                         break;
                     }
+                case 5: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -12920,6 +13123,9 @@ export const proto = $root.proto = (() => {
             if (message.isCrossMap != null && Object.hasOwnProperty.call(message, "isCrossMap"))
                 if (typeof message.isCrossMap !== "boolean")
                     return "isCrossMap: boolean expected";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
             return null;
         };
 
@@ -12963,6 +13169,8 @@ export const proto = $root.proto = (() => {
                     message.mapIndex = new $util.LongBits(object.mapIndex.low >>> 0, object.mapIndex.high >>> 0).toNumber();
             if (object.isCrossMap != null)
                 message.isCrossMap = Boolean(object.isCrossMap);
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
             return message;
         };
 
@@ -12996,6 +13204,7 @@ export const proto = $root.proto = (() => {
                 } else
                     object.mapIndex = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.isCrossMap = false;
+                object.lineId = 0;
             }
             if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
                 if (typeof BigInt !== "undefined" && options.longs === BigInt)
@@ -13015,6 +13224,8 @@ export const proto = $root.proto = (() => {
                     object.mapIndex = options.longs === String ? $util.Long.prototype.toString.call(message.mapIndex) : options.longs === Number ? new $util.LongBits(message.mapIndex.low >>> 0, message.mapIndex.high >>> 0).toNumber() : message.mapIndex;
             if (message.isCrossMap != null && Object.hasOwnProperty.call(message, "isCrossMap"))
                 object.isCrossMap = message.isCrossMap;
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
             return object;
         };
 
@@ -13820,6 +14031,7 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [mpMax] MapEnterResp mpMax
          * @property {Array.<proto.IMapEntity>|null} [entities] MapEnterResp entities
          * @property {proto.IMapBossStatusPush|null} [bossStatus] MapEnterResp bossStatus
+         * @property {number|null} [lineId] MapEnterResp lineId
          */
 
         /**
@@ -13927,6 +14139,14 @@ export const proto = $root.proto = (() => {
         MapEnterResp.prototype.bossStatus = null;
 
         /**
+         * MapEnterResp lineId.
+         * @member {number} lineId
+         * @memberof proto.MapEnterResp
+         * @instance
+         */
+        MapEnterResp.prototype.lineId = 0;
+
+        /**
          * Creates a new MapEnterResp instance using the specified properties.
          * @function create
          * @memberof proto.MapEnterResp
@@ -13977,6 +14197,8 @@ export const proto = $root.proto = (() => {
                     $root.proto.MapEntity.encode(message.entities[i], writer.uint32(/* id 10, wireType 2 =*/82).fork(), q + 1).ldelim();
             if (message.bossStatus != null && Object.hasOwnProperty.call(message, "bossStatus"))
                 $root.proto.MapBossStatusPush.encode(message.bossStatus, writer.uint32(/* id 11, wireType 2 =*/90).fork(), q + 1).ldelim();
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 12, wireType 0 =*/96).int32(message.lineId);
             return writer;
         };
 
@@ -14073,6 +14295,10 @@ export const proto = $root.proto = (() => {
                         message.bossStatus = $root.proto.MapBossStatusPush.decode(reader, reader.uint32(), undefined, long + 1);
                         break;
                     }
+                case 12: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -14143,6 +14369,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -14203,6 +14434,9 @@ export const proto = $root.proto = (() => {
                 if (error)
                     return "bossStatus." + error;
             }
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
             return null;
         };
 
@@ -14318,6 +14552,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -14438,6 +14692,8 @@ export const proto = $root.proto = (() => {
                     throw TypeError(".proto.MapEnterResp.bossStatus: object expected");
                 message.bossStatus = $root.proto.MapBossStatusPush.fromObject(object.bossStatus, long + 1);
             }
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
             return message;
         };
 
@@ -14475,6 +14731,7 @@ export const proto = $root.proto = (() => {
                 object.mp = 0;
                 object.mpMax = 0;
                 object.bossStatus = null;
+                object.lineId = 0;
             }
             if (message.code != null && Object.hasOwnProperty.call(message, "code"))
                 object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
@@ -14506,6 +14763,8 @@ export const proto = $root.proto = (() => {
             }
             if (message.bossStatus != null && Object.hasOwnProperty.call(message, "bossStatus"))
                 object.bossStatus = $root.proto.MapBossStatusPush.toObject(message.bossStatus, options, q + 1);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
             return object;
         };
 
@@ -15035,6 +15294,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -15172,6 +15436,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -15823,6 +16107,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -15963,6 +16252,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -16374,6 +16683,7 @@ export const proto = $root.proto = (() => {
          * @property {proto.ErrorCode|null} [code] MapChangeMapResp code
          * @property {number|null} [mapId] MapChangeMapResp mapId
          * @property {boolean|null} [isCross] MapChangeMapResp isCross
+         * @property {number|null} [lineId] MapChangeMapResp lineId
          */
 
         /**
@@ -16416,6 +16726,14 @@ export const proto = $root.proto = (() => {
         MapChangeMapResp.prototype.isCross = false;
 
         /**
+         * MapChangeMapResp lineId.
+         * @member {number} lineId
+         * @memberof proto.MapChangeMapResp
+         * @instance
+         */
+        MapChangeMapResp.prototype.lineId = 0;
+
+        /**
          * Creates a new MapChangeMapResp instance using the specified properties.
          * @function create
          * @memberof proto.MapChangeMapResp
@@ -16449,6 +16767,8 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 2, wireType 0 =*/16).int32(message.mapId);
             if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
                 writer.uint32(/* id 3, wireType 0 =*/24).bool(message.isCross);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.lineId);
             return writer;
         };
 
@@ -16509,6 +16829,10 @@ export const proto = $root.proto = (() => {
                     }
                 case 3: {
                         message.isCross = reader.bool();
+                        break;
+                    }
+                case 4: {
+                        message.lineId = reader.int32();
                         break;
                     }
                 default:
@@ -16581,6 +16905,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -16609,6 +16938,9 @@ export const proto = $root.proto = (() => {
             if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
                 if (typeof message.isCross !== "boolean")
                     return "isCross: boolean expected";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
             return null;
         };
 
@@ -16725,6 +17057,26 @@ export const proto = $root.proto = (() => {
             case 209:
                 message.code = 209;
                 break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -16810,6 +17162,8 @@ export const proto = $root.proto = (() => {
                 message.mapId = object.mapId | 0;
             if (object.isCross != null)
                 message.isCross = Boolean(object.isCross);
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
             return message;
         };
 
@@ -16834,6 +17188,7 @@ export const proto = $root.proto = (() => {
                 object.code = options.enums === String ? "ErrOk" : 0;
                 object.mapId = 0;
                 object.isCross = false;
+                object.lineId = 0;
             }
             if (message.code != null && Object.hasOwnProperty.call(message, "code"))
                 object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
@@ -16841,6 +17196,8 @@ export const proto = $root.proto = (() => {
                 object.mapId = message.mapId;
             if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
                 object.isCross = message.isCross;
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
             return object;
         };
 
@@ -17331,6 +17688,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -17474,6 +17836,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -18186,6 +18568,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -18352,6 +18739,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -18998,6 +19405,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -19138,6 +19550,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -19672,6 +20104,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -19809,6 +20246,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -20450,6 +20907,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -20602,6 +21064,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -20764,6 +21246,1726 @@ export const proto = $root.proto = (() => {
         };
 
         return MapRespawnResp;
+    })();
+
+    proto.MapLineListReq = (function() {
+
+        /**
+         * Properties of a MapLineListReq.
+         * @memberof proto
+         * @interface IMapLineListReq
+         * @property {number|null} [mapId] MapLineListReq mapId
+         */
+
+        /**
+         * Constructs a new MapLineListReq.
+         * @memberof proto
+         * @classdesc Represents a MapLineListReq.
+         * @implements IMapLineListReq
+         * @constructor
+         * @param {proto.IMapLineListReq=} [properties] Properties to set
+         */
+        function MapLineListReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapLineListReq mapId.
+         * @member {number} mapId
+         * @memberof proto.MapLineListReq
+         * @instance
+         */
+        MapLineListReq.prototype.mapId = 0;
+
+        /**
+         * Creates a new MapLineListReq instance using the specified properties.
+         * @function create
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {proto.IMapLineListReq=} [properties] Properties to set
+         * @returns {proto.MapLineListReq} MapLineListReq instance
+         */
+        MapLineListReq.create = function create(properties) {
+            return new MapLineListReq(properties);
+        };
+
+        /**
+         * Encodes the specified MapLineListReq message. Does not implicitly {@link proto.MapLineListReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {proto.IMapLineListReq} message MapLineListReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineListReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.mapId);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapLineListReq message, length delimited. Does not implicitly {@link proto.MapLineListReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {proto.IMapLineListReq} message MapLineListReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineListReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapLineListReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapLineListReq} MapLineListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineListReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapLineListReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.mapId = reader.int32();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapLineListReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapLineListReq} MapLineListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineListReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapLineListReq message.
+         * @function verify
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapLineListReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                if (!$util.isInteger(message.mapId))
+                    return "mapId: integer expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapLineListReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapLineListReq} MapLineListReq
+         */
+        MapLineListReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapLineListReq)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapLineListReq: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapLineListReq();
+            if (object.mapId != null)
+                message.mapId = object.mapId | 0;
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapLineListReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {proto.MapLineListReq} message MapLineListReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapLineListReq.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults)
+                object.mapId = 0;
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                object.mapId = message.mapId;
+            return object;
+        };
+
+        /**
+         * Converts this MapLineListReq to JSON.
+         * @function toJSON
+         * @memberof proto.MapLineListReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapLineListReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapLineListReq
+         * @function getTypeUrl
+         * @memberof proto.MapLineListReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapLineListReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapLineListReq";
+        };
+
+        return MapLineListReq;
+    })();
+
+    proto.MapLineListResp = (function() {
+
+        /**
+         * Properties of a MapLineListResp.
+         * @memberof proto
+         * @interface IMapLineListResp
+         * @property {proto.ErrorCode|null} [code] MapLineListResp code
+         * @property {number|null} [mapId] MapLineListResp mapId
+         * @property {number|null} [currentLineId] MapLineListResp currentLineId
+         * @property {number|null} [maxLines] MapLineListResp maxLines
+         * @property {Array.<proto.IMapLineInfo>|null} [lines] MapLineListResp lines
+         */
+
+        /**
+         * Constructs a new MapLineListResp.
+         * @memberof proto
+         * @classdesc Represents a MapLineListResp.
+         * @implements IMapLineListResp
+         * @constructor
+         * @param {proto.IMapLineListResp=} [properties] Properties to set
+         */
+        function MapLineListResp(properties) {
+            this.lines = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapLineListResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.MapLineListResp
+         * @instance
+         */
+        MapLineListResp.prototype.code = 0;
+
+        /**
+         * MapLineListResp mapId.
+         * @member {number} mapId
+         * @memberof proto.MapLineListResp
+         * @instance
+         */
+        MapLineListResp.prototype.mapId = 0;
+
+        /**
+         * MapLineListResp currentLineId.
+         * @member {number} currentLineId
+         * @memberof proto.MapLineListResp
+         * @instance
+         */
+        MapLineListResp.prototype.currentLineId = 0;
+
+        /**
+         * MapLineListResp maxLines.
+         * @member {number} maxLines
+         * @memberof proto.MapLineListResp
+         * @instance
+         */
+        MapLineListResp.prototype.maxLines = 0;
+
+        /**
+         * MapLineListResp lines.
+         * @member {Array.<proto.IMapLineInfo>} lines
+         * @memberof proto.MapLineListResp
+         * @instance
+         */
+        MapLineListResp.prototype.lines = $util.emptyArray;
+
+        /**
+         * Creates a new MapLineListResp instance using the specified properties.
+         * @function create
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {proto.IMapLineListResp=} [properties] Properties to set
+         * @returns {proto.MapLineListResp} MapLineListResp instance
+         */
+        MapLineListResp.create = function create(properties) {
+            return new MapLineListResp(properties);
+        };
+
+        /**
+         * Encodes the specified MapLineListResp message. Does not implicitly {@link proto.MapLineListResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {proto.IMapLineListResp} message MapLineListResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineListResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.mapId);
+            if (message.currentLineId != null && Object.hasOwnProperty.call(message, "currentLineId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.currentLineId);
+            if (message.maxLines != null && Object.hasOwnProperty.call(message, "maxLines"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.maxLines);
+            if (message.lines != null && message.lines.length)
+                for (let i = 0; i < message.lines.length; ++i)
+                    $root.proto.MapLineInfo.encode(message.lines[i], writer.uint32(/* id 5, wireType 2 =*/42).fork(), q + 1).ldelim();
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapLineListResp message, length delimited. Does not implicitly {@link proto.MapLineListResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {proto.IMapLineListResp} message MapLineListResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineListResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapLineListResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapLineListResp} MapLineListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineListResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapLineListResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.mapId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.currentLineId = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.maxLines = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        if (!(message.lines && message.lines.length))
+                            message.lines = [];
+                        message.lines.push($root.proto.MapLineInfo.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapLineListResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapLineListResp} MapLineListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineListResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapLineListResp message.
+         * @function verify
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapLineListResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                if (!$util.isInteger(message.mapId))
+                    return "mapId: integer expected";
+            if (message.currentLineId != null && Object.hasOwnProperty.call(message, "currentLineId"))
+                if (!$util.isInteger(message.currentLineId))
+                    return "currentLineId: integer expected";
+            if (message.maxLines != null && Object.hasOwnProperty.call(message, "maxLines"))
+                if (!$util.isInteger(message.maxLines))
+                    return "maxLines: integer expected";
+            if (message.lines != null && Object.hasOwnProperty.call(message, "lines")) {
+                if (!Array.isArray(message.lines))
+                    return "lines: array expected";
+                for (let i = 0; i < message.lines.length; ++i) {
+                    let error = $root.proto.MapLineInfo.verify(message.lines[i], long + 1);
+                    if (error)
+                        return "lines." + error;
+                }
+            }
+            return null;
+        };
+
+        /**
+         * Creates a MapLineListResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapLineListResp} MapLineListResp
+         */
+        MapLineListResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapLineListResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapLineListResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapLineListResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.mapId != null)
+                message.mapId = object.mapId | 0;
+            if (object.currentLineId != null)
+                message.currentLineId = object.currentLineId | 0;
+            if (object.maxLines != null)
+                message.maxLines = object.maxLines | 0;
+            if (object.lines) {
+                if (!Array.isArray(object.lines))
+                    throw TypeError(".proto.MapLineListResp.lines: array expected");
+                message.lines = [];
+                for (let i = 0; i < object.lines.length; ++i) {
+                    if (!$util.isObject(object.lines[i]))
+                        throw TypeError(".proto.MapLineListResp.lines: object expected");
+                    message.lines[i] = $root.proto.MapLineInfo.fromObject(object.lines[i], long + 1);
+                }
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapLineListResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {proto.MapLineListResp} message MapLineListResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapLineListResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults)
+                object.lines = [];
+            if (options.defaults) {
+                object.code = options.enums === String ? "ErrOk" : 0;
+                object.mapId = 0;
+                object.currentLineId = 0;
+                object.maxLines = 0;
+            }
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                object.mapId = message.mapId;
+            if (message.currentLineId != null && Object.hasOwnProperty.call(message, "currentLineId"))
+                object.currentLineId = message.currentLineId;
+            if (message.maxLines != null && Object.hasOwnProperty.call(message, "maxLines"))
+                object.maxLines = message.maxLines;
+            if (message.lines && message.lines.length) {
+                object.lines = [];
+                for (let j = 0; j < message.lines.length; ++j)
+                    object.lines[j] = $root.proto.MapLineInfo.toObject(message.lines[j], options, q + 1);
+            }
+            return object;
+        };
+
+        /**
+         * Converts this MapLineListResp to JSON.
+         * @function toJSON
+         * @memberof proto.MapLineListResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapLineListResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapLineListResp
+         * @function getTypeUrl
+         * @memberof proto.MapLineListResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapLineListResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapLineListResp";
+        };
+
+        return MapLineListResp;
+    })();
+
+    proto.MapSwitchLineReq = (function() {
+
+        /**
+         * Properties of a MapSwitchLineReq.
+         * @memberof proto
+         * @interface IMapSwitchLineReq
+         * @property {number|null} [targetLineId] MapSwitchLineReq targetLineId
+         * @property {boolean|null} [followTeamLeader] MapSwitchLineReq followTeamLeader
+         */
+
+        /**
+         * Constructs a new MapSwitchLineReq.
+         * @memberof proto
+         * @classdesc Represents a MapSwitchLineReq.
+         * @implements IMapSwitchLineReq
+         * @constructor
+         * @param {proto.IMapSwitchLineReq=} [properties] Properties to set
+         */
+        function MapSwitchLineReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapSwitchLineReq targetLineId.
+         * @member {number} targetLineId
+         * @memberof proto.MapSwitchLineReq
+         * @instance
+         */
+        MapSwitchLineReq.prototype.targetLineId = 0;
+
+        /**
+         * MapSwitchLineReq followTeamLeader.
+         * @member {boolean} followTeamLeader
+         * @memberof proto.MapSwitchLineReq
+         * @instance
+         */
+        MapSwitchLineReq.prototype.followTeamLeader = false;
+
+        /**
+         * Creates a new MapSwitchLineReq instance using the specified properties.
+         * @function create
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {proto.IMapSwitchLineReq=} [properties] Properties to set
+         * @returns {proto.MapSwitchLineReq} MapSwitchLineReq instance
+         */
+        MapSwitchLineReq.create = function create(properties) {
+            return new MapSwitchLineReq(properties);
+        };
+
+        /**
+         * Encodes the specified MapSwitchLineReq message. Does not implicitly {@link proto.MapSwitchLineReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {proto.IMapSwitchLineReq} message MapSwitchLineReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSwitchLineReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.targetLineId);
+            if (message.followTeamLeader != null && Object.hasOwnProperty.call(message, "followTeamLeader"))
+                writer.uint32(/* id 2, wireType 0 =*/16).bool(message.followTeamLeader);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapSwitchLineReq message, length delimited. Does not implicitly {@link proto.MapSwitchLineReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {proto.IMapSwitchLineReq} message MapSwitchLineReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSwitchLineReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapSwitchLineReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapSwitchLineReq} MapSwitchLineReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSwitchLineReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapSwitchLineReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.targetLineId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.followTeamLeader = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapSwitchLineReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapSwitchLineReq} MapSwitchLineReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSwitchLineReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapSwitchLineReq message.
+         * @function verify
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapSwitchLineReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                if (!$util.isInteger(message.targetLineId))
+                    return "targetLineId: integer expected";
+            if (message.followTeamLeader != null && Object.hasOwnProperty.call(message, "followTeamLeader"))
+                if (typeof message.followTeamLeader !== "boolean")
+                    return "followTeamLeader: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapSwitchLineReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapSwitchLineReq} MapSwitchLineReq
+         */
+        MapSwitchLineReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapSwitchLineReq)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapSwitchLineReq: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapSwitchLineReq();
+            if (object.targetLineId != null)
+                message.targetLineId = object.targetLineId | 0;
+            if (object.followTeamLeader != null)
+                message.followTeamLeader = Boolean(object.followTeamLeader);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapSwitchLineReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {proto.MapSwitchLineReq} message MapSwitchLineReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapSwitchLineReq.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.targetLineId = 0;
+                object.followTeamLeader = false;
+            }
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                object.targetLineId = message.targetLineId;
+            if (message.followTeamLeader != null && Object.hasOwnProperty.call(message, "followTeamLeader"))
+                object.followTeamLeader = message.followTeamLeader;
+            return object;
+        };
+
+        /**
+         * Converts this MapSwitchLineReq to JSON.
+         * @function toJSON
+         * @memberof proto.MapSwitchLineReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapSwitchLineReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapSwitchLineReq
+         * @function getTypeUrl
+         * @memberof proto.MapSwitchLineReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapSwitchLineReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapSwitchLineReq";
+        };
+
+        return MapSwitchLineReq;
+    })();
+
+    proto.MapSwitchLineResp = (function() {
+
+        /**
+         * Properties of a MapSwitchLineResp.
+         * @memberof proto
+         * @interface IMapSwitchLineResp
+         * @property {proto.ErrorCode|null} [code] MapSwitchLineResp code
+         * @property {number|null} [mapId] MapSwitchLineResp mapId
+         * @property {number|null} [lineId] MapSwitchLineResp lineId
+         * @property {number|Long|null} [mapIndex] MapSwitchLineResp mapIndex
+         * @property {number|Long|null} [cdEndMillis] MapSwitchLineResp cdEndMillis
+         */
+
+        /**
+         * Constructs a new MapSwitchLineResp.
+         * @memberof proto
+         * @classdesc Represents a MapSwitchLineResp.
+         * @implements IMapSwitchLineResp
+         * @constructor
+         * @param {proto.IMapSwitchLineResp=} [properties] Properties to set
+         */
+        function MapSwitchLineResp(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapSwitchLineResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         */
+        MapSwitchLineResp.prototype.code = 0;
+
+        /**
+         * MapSwitchLineResp mapId.
+         * @member {number} mapId
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         */
+        MapSwitchLineResp.prototype.mapId = 0;
+
+        /**
+         * MapSwitchLineResp lineId.
+         * @member {number} lineId
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         */
+        MapSwitchLineResp.prototype.lineId = 0;
+
+        /**
+         * MapSwitchLineResp mapIndex.
+         * @member {number|Long} mapIndex
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         */
+        MapSwitchLineResp.prototype.mapIndex = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * MapSwitchLineResp cdEndMillis.
+         * @member {number|Long} cdEndMillis
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         */
+        MapSwitchLineResp.prototype.cdEndMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * Creates a new MapSwitchLineResp instance using the specified properties.
+         * @function create
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {proto.IMapSwitchLineResp=} [properties] Properties to set
+         * @returns {proto.MapSwitchLineResp} MapSwitchLineResp instance
+         */
+        MapSwitchLineResp.create = function create(properties) {
+            return new MapSwitchLineResp(properties);
+        };
+
+        /**
+         * Encodes the specified MapSwitchLineResp message. Does not implicitly {@link proto.MapSwitchLineResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {proto.IMapSwitchLineResp} message MapSwitchLineResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSwitchLineResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.mapId);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.lineId);
+            if (message.mapIndex != null && Object.hasOwnProperty.call(message, "mapIndex"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int64(message.mapIndex);
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int64(message.cdEndMillis);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapSwitchLineResp message, length delimited. Does not implicitly {@link proto.MapSwitchLineResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {proto.IMapSwitchLineResp} message MapSwitchLineResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSwitchLineResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapSwitchLineResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapSwitchLineResp} MapSwitchLineResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSwitchLineResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapSwitchLineResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.mapId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.mapIndex = reader.int64();
+                        break;
+                    }
+                case 5: {
+                        message.cdEndMillis = reader.int64();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapSwitchLineResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapSwitchLineResp} MapSwitchLineResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSwitchLineResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapSwitchLineResp message.
+         * @function verify
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapSwitchLineResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                if (!$util.isInteger(message.mapId))
+                    return "mapId: integer expected";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
+            if (message.mapIndex != null && Object.hasOwnProperty.call(message, "mapIndex"))
+                if (!$util.isInteger(message.mapIndex) && !(message.mapIndex && $util.isInteger(message.mapIndex.low) && $util.isInteger(message.mapIndex.high)))
+                    return "mapIndex: integer|Long expected";
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                if (!$util.isInteger(message.cdEndMillis) && !(message.cdEndMillis && $util.isInteger(message.cdEndMillis.low) && $util.isInteger(message.cdEndMillis.high)))
+                    return "cdEndMillis: integer|Long expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapSwitchLineResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapSwitchLineResp} MapSwitchLineResp
+         */
+        MapSwitchLineResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapSwitchLineResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapSwitchLineResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapSwitchLineResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.mapId != null)
+                message.mapId = object.mapId | 0;
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
+            if (object.mapIndex != null)
+                if ($util.Long)
+                    message.mapIndex = $util.Long.fromValue(object.mapIndex, false);
+                else if (typeof object.mapIndex === "string")
+                    message.mapIndex = parseInt(object.mapIndex, 10);
+                else if (typeof object.mapIndex === "number")
+                    message.mapIndex = object.mapIndex;
+                else if (typeof object.mapIndex === "object")
+                    message.mapIndex = new $util.LongBits(object.mapIndex.low >>> 0, object.mapIndex.high >>> 0).toNumber();
+            if (object.cdEndMillis != null)
+                if ($util.Long)
+                    message.cdEndMillis = $util.Long.fromValue(object.cdEndMillis, false);
+                else if (typeof object.cdEndMillis === "string")
+                    message.cdEndMillis = parseInt(object.cdEndMillis, 10);
+                else if (typeof object.cdEndMillis === "number")
+                    message.cdEndMillis = object.cdEndMillis;
+                else if (typeof object.cdEndMillis === "object")
+                    message.cdEndMillis = new $util.LongBits(object.cdEndMillis.low >>> 0, object.cdEndMillis.high >>> 0).toNumber();
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapSwitchLineResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {proto.MapSwitchLineResp} message MapSwitchLineResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapSwitchLineResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.code = options.enums === String ? "ErrOk" : 0;
+                object.mapId = 0;
+                object.lineId = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.mapIndex = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.mapIndex = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.cdEndMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.cdEndMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+            }
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
+                object.mapId = message.mapId;
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
+            if (message.mapIndex != null && Object.hasOwnProperty.call(message, "mapIndex"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.mapIndex = typeof message.mapIndex === "number" ? BigInt(message.mapIndex) : $util.Long.fromBits(message.mapIndex.low >>> 0, message.mapIndex.high >>> 0, false).toBigInt();
+                else if (typeof message.mapIndex === "number")
+                    object.mapIndex = options.longs === String ? String(message.mapIndex) : message.mapIndex;
+                else
+                    object.mapIndex = options.longs === String ? $util.Long.prototype.toString.call(message.mapIndex) : options.longs === Number ? new $util.LongBits(message.mapIndex.low >>> 0, message.mapIndex.high >>> 0).toNumber() : message.mapIndex;
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.cdEndMillis = typeof message.cdEndMillis === "number" ? BigInt(message.cdEndMillis) : $util.Long.fromBits(message.cdEndMillis.low >>> 0, message.cdEndMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.cdEndMillis === "number")
+                    object.cdEndMillis = options.longs === String ? String(message.cdEndMillis) : message.cdEndMillis;
+                else
+                    object.cdEndMillis = options.longs === String ? $util.Long.prototype.toString.call(message.cdEndMillis) : options.longs === Number ? new $util.LongBits(message.cdEndMillis.low >>> 0, message.cdEndMillis.high >>> 0).toNumber() : message.cdEndMillis;
+            return object;
+        };
+
+        /**
+         * Converts this MapSwitchLineResp to JSON.
+         * @function toJSON
+         * @memberof proto.MapSwitchLineResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapSwitchLineResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapSwitchLineResp
+         * @function getTypeUrl
+         * @memberof proto.MapSwitchLineResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapSwitchLineResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapSwitchLineResp";
+        };
+
+        return MapSwitchLineResp;
     })();
 
     proto.MapEntityChangePush = (function() {
@@ -23123,6 +25325,7 @@ export const proto = $root.proto = (() => {
          * @property {number|Long|null} [mapIndex] MapSwitchPush mapIndex
          * @property {boolean|null} [isCross] MapSwitchPush isCross
          * @property {string|null} [reason] MapSwitchPush reason
+         * @property {number|null} [lineId] MapSwitchPush lineId
          */
 
         /**
@@ -23173,6 +25376,14 @@ export const proto = $root.proto = (() => {
         MapSwitchPush.prototype.reason = "";
 
         /**
+         * MapSwitchPush lineId.
+         * @member {number} lineId
+         * @memberof proto.MapSwitchPush
+         * @instance
+         */
+        MapSwitchPush.prototype.lineId = 0;
+
+        /**
          * Creates a new MapSwitchPush instance using the specified properties.
          * @function create
          * @memberof proto.MapSwitchPush
@@ -23208,6 +25419,8 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 3, wireType 0 =*/24).bool(message.isCross);
             if (message.reason != null && Object.hasOwnProperty.call(message, "reason"))
                 writer.uint32(/* id 4, wireType 2 =*/34).string(message.reason);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.lineId);
             return writer;
         };
 
@@ -23274,6 +25487,10 @@ export const proto = $root.proto = (() => {
                         message.reason = reader.string();
                         break;
                     }
+                case 5: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -23330,6 +25547,9 @@ export const proto = $root.proto = (() => {
             if (message.reason != null && Object.hasOwnProperty.call(message, "reason"))
                 if (!$util.isString(message.reason))
                     return "reason: string expected";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
             return null;
         };
 
@@ -23366,6 +25586,8 @@ export const proto = $root.proto = (() => {
                 message.isCross = Boolean(object.isCross);
             if (object.reason != null)
                 message.reason = String(object.reason);
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
             return message;
         };
 
@@ -23395,6 +25617,7 @@ export const proto = $root.proto = (() => {
                     object.mapIndex = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.isCross = false;
                 object.reason = "";
+                object.lineId = 0;
             }
             if (message.mapId != null && Object.hasOwnProperty.call(message, "mapId"))
                 object.mapId = message.mapId;
@@ -23409,6 +25632,8 @@ export const proto = $root.proto = (() => {
                 object.isCross = message.isCross;
             if (message.reason != null && Object.hasOwnProperty.call(message, "reason"))
                 object.reason = message.reason;
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
             return object;
         };
 
@@ -26281,6 +28506,466 @@ export const proto = $root.proto = (() => {
         return BossDamageEntry;
     })();
 
+    /**
+     * MapLineLoad enum.
+     * @name proto.MapLineLoad
+     * @enum {number}
+     * @property {number} LineLoadLight=0 LineLoadLight value
+     * @property {number} LineLoadHeavy=1 LineLoadHeavy value
+     * @property {number} LineLoadFull=2 LineLoadFull value
+     */
+    proto.MapLineLoad = (function() {
+        const valuesById = {}, values = Object.create(valuesById);
+        values[valuesById[0] = "LineLoadLight"] = 0;
+        values[valuesById[1] = "LineLoadHeavy"] = 1;
+        values[valuesById[2] = "LineLoadFull"] = 2;
+        return values;
+    })();
+
+    proto.MapLineInfo = (function() {
+
+        /**
+         * Properties of a MapLineInfo.
+         * @memberof proto
+         * @interface IMapLineInfo
+         * @property {number|null} [lineId] MapLineInfo lineId
+         * @property {number|null} [playerCount] MapLineInfo playerCount
+         * @property {number|null} [maxPlayers] MapLineInfo maxPlayers
+         * @property {proto.MapLineLoad|null} [load] MapLineInfo load
+         * @property {boolean|null} [hasBoss] MapLineInfo hasBoss
+         * @property {boolean|null} [bossAlive] MapLineInfo bossAlive
+         * @property {string|null} [bossName] MapLineInfo bossName
+         * @property {number|Long|null} [bossRespawnAtMillis] MapLineInfo bossRespawnAtMillis
+         */
+
+        /**
+         * Constructs a new MapLineInfo.
+         * @memberof proto
+         * @classdesc Represents a MapLineInfo.
+         * @implements IMapLineInfo
+         * @constructor
+         * @param {proto.IMapLineInfo=} [properties] Properties to set
+         */
+        function MapLineInfo(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapLineInfo lineId.
+         * @member {number} lineId
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.lineId = 0;
+
+        /**
+         * MapLineInfo playerCount.
+         * @member {number} playerCount
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.playerCount = 0;
+
+        /**
+         * MapLineInfo maxPlayers.
+         * @member {number} maxPlayers
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.maxPlayers = 0;
+
+        /**
+         * MapLineInfo load.
+         * @member {proto.MapLineLoad} load
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.load = 0;
+
+        /**
+         * MapLineInfo hasBoss.
+         * @member {boolean} hasBoss
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.hasBoss = false;
+
+        /**
+         * MapLineInfo bossAlive.
+         * @member {boolean} bossAlive
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.bossAlive = false;
+
+        /**
+         * MapLineInfo bossName.
+         * @member {string} bossName
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.bossName = "";
+
+        /**
+         * MapLineInfo bossRespawnAtMillis.
+         * @member {number|Long} bossRespawnAtMillis
+         * @memberof proto.MapLineInfo
+         * @instance
+         */
+        MapLineInfo.prototype.bossRespawnAtMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * Creates a new MapLineInfo instance using the specified properties.
+         * @function create
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {proto.IMapLineInfo=} [properties] Properties to set
+         * @returns {proto.MapLineInfo} MapLineInfo instance
+         */
+        MapLineInfo.create = function create(properties) {
+            return new MapLineInfo(properties);
+        };
+
+        /**
+         * Encodes the specified MapLineInfo message. Does not implicitly {@link proto.MapLineInfo.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {proto.IMapLineInfo} message MapLineInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineInfo.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.lineId);
+            if (message.playerCount != null && Object.hasOwnProperty.call(message, "playerCount"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.playerCount);
+            if (message.maxPlayers != null && Object.hasOwnProperty.call(message, "maxPlayers"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.maxPlayers);
+            if (message.load != null && Object.hasOwnProperty.call(message, "load"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.load);
+            if (message.hasBoss != null && Object.hasOwnProperty.call(message, "hasBoss"))
+                writer.uint32(/* id 5, wireType 0 =*/40).bool(message.hasBoss);
+            if (message.bossAlive != null && Object.hasOwnProperty.call(message, "bossAlive"))
+                writer.uint32(/* id 6, wireType 0 =*/48).bool(message.bossAlive);
+            if (message.bossName != null && Object.hasOwnProperty.call(message, "bossName"))
+                writer.uint32(/* id 7, wireType 2 =*/58).string(message.bossName);
+            if (message.bossRespawnAtMillis != null && Object.hasOwnProperty.call(message, "bossRespawnAtMillis"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int64(message.bossRespawnAtMillis);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapLineInfo message, length delimited. Does not implicitly {@link proto.MapLineInfo.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {proto.IMapLineInfo} message MapLineInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapLineInfo.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapLineInfo message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapLineInfo} MapLineInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineInfo.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapLineInfo();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.playerCount = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.maxPlayers = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.load = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        message.hasBoss = reader.bool();
+                        break;
+                    }
+                case 6: {
+                        message.bossAlive = reader.bool();
+                        break;
+                    }
+                case 7: {
+                        message.bossName = reader.string();
+                        break;
+                    }
+                case 8: {
+                        message.bossRespawnAtMillis = reader.int64();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapLineInfo message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapLineInfo} MapLineInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapLineInfo.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapLineInfo message.
+         * @function verify
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapLineInfo.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
+            if (message.playerCount != null && Object.hasOwnProperty.call(message, "playerCount"))
+                if (!$util.isInteger(message.playerCount))
+                    return "playerCount: integer expected";
+            if (message.maxPlayers != null && Object.hasOwnProperty.call(message, "maxPlayers"))
+                if (!$util.isInteger(message.maxPlayers))
+                    return "maxPlayers: integer expected";
+            if (message.load != null && Object.hasOwnProperty.call(message, "load"))
+                switch (message.load) {
+                default:
+                    return "load: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                    break;
+                }
+            if (message.hasBoss != null && Object.hasOwnProperty.call(message, "hasBoss"))
+                if (typeof message.hasBoss !== "boolean")
+                    return "hasBoss: boolean expected";
+            if (message.bossAlive != null && Object.hasOwnProperty.call(message, "bossAlive"))
+                if (typeof message.bossAlive !== "boolean")
+                    return "bossAlive: boolean expected";
+            if (message.bossName != null && Object.hasOwnProperty.call(message, "bossName"))
+                if (!$util.isString(message.bossName))
+                    return "bossName: string expected";
+            if (message.bossRespawnAtMillis != null && Object.hasOwnProperty.call(message, "bossRespawnAtMillis"))
+                if (!$util.isInteger(message.bossRespawnAtMillis) && !(message.bossRespawnAtMillis && $util.isInteger(message.bossRespawnAtMillis.low) && $util.isInteger(message.bossRespawnAtMillis.high)))
+                    return "bossRespawnAtMillis: integer|Long expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapLineInfo message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapLineInfo} MapLineInfo
+         */
+        MapLineInfo.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapLineInfo)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapLineInfo: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapLineInfo();
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
+            if (object.playerCount != null)
+                message.playerCount = object.playerCount | 0;
+            if (object.maxPlayers != null)
+                message.maxPlayers = object.maxPlayers | 0;
+            switch (object.load) {
+            default:
+                if (typeof object.load === "number") {
+                    message.load = object.load;
+                    break;
+                }
+                break;
+            case "LineLoadLight":
+            case 0:
+                message.load = 0;
+                break;
+            case "LineLoadHeavy":
+            case 1:
+                message.load = 1;
+                break;
+            case "LineLoadFull":
+            case 2:
+                message.load = 2;
+                break;
+            }
+            if (object.hasBoss != null)
+                message.hasBoss = Boolean(object.hasBoss);
+            if (object.bossAlive != null)
+                message.bossAlive = Boolean(object.bossAlive);
+            if (object.bossName != null)
+                message.bossName = String(object.bossName);
+            if (object.bossRespawnAtMillis != null)
+                if ($util.Long)
+                    message.bossRespawnAtMillis = $util.Long.fromValue(object.bossRespawnAtMillis, false);
+                else if (typeof object.bossRespawnAtMillis === "string")
+                    message.bossRespawnAtMillis = parseInt(object.bossRespawnAtMillis, 10);
+                else if (typeof object.bossRespawnAtMillis === "number")
+                    message.bossRespawnAtMillis = object.bossRespawnAtMillis;
+                else if (typeof object.bossRespawnAtMillis === "object")
+                    message.bossRespawnAtMillis = new $util.LongBits(object.bossRespawnAtMillis.low >>> 0, object.bossRespawnAtMillis.high >>> 0).toNumber();
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapLineInfo message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {proto.MapLineInfo} message MapLineInfo
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapLineInfo.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.lineId = 0;
+                object.playerCount = 0;
+                object.maxPlayers = 0;
+                object.load = options.enums === String ? "LineLoadLight" : 0;
+                object.hasBoss = false;
+                object.bossAlive = false;
+                object.bossName = "";
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.bossRespawnAtMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.bossRespawnAtMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+            }
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
+            if (message.playerCount != null && Object.hasOwnProperty.call(message, "playerCount"))
+                object.playerCount = message.playerCount;
+            if (message.maxPlayers != null && Object.hasOwnProperty.call(message, "maxPlayers"))
+                object.maxPlayers = message.maxPlayers;
+            if (message.load != null && Object.hasOwnProperty.call(message, "load"))
+                object.load = options.enums === String ? $root.proto.MapLineLoad[message.load] === undefined ? message.load : $root.proto.MapLineLoad[message.load] : message.load;
+            if (message.hasBoss != null && Object.hasOwnProperty.call(message, "hasBoss"))
+                object.hasBoss = message.hasBoss;
+            if (message.bossAlive != null && Object.hasOwnProperty.call(message, "bossAlive"))
+                object.bossAlive = message.bossAlive;
+            if (message.bossName != null && Object.hasOwnProperty.call(message, "bossName"))
+                object.bossName = message.bossName;
+            if (message.bossRespawnAtMillis != null && Object.hasOwnProperty.call(message, "bossRespawnAtMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.bossRespawnAtMillis = typeof message.bossRespawnAtMillis === "number" ? BigInt(message.bossRespawnAtMillis) : $util.Long.fromBits(message.bossRespawnAtMillis.low >>> 0, message.bossRespawnAtMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.bossRespawnAtMillis === "number")
+                    object.bossRespawnAtMillis = options.longs === String ? String(message.bossRespawnAtMillis) : message.bossRespawnAtMillis;
+                else
+                    object.bossRespawnAtMillis = options.longs === String ? $util.Long.prototype.toString.call(message.bossRespawnAtMillis) : options.longs === Number ? new $util.LongBits(message.bossRespawnAtMillis.low >>> 0, message.bossRespawnAtMillis.high >>> 0).toNumber() : message.bossRespawnAtMillis;
+            return object;
+        };
+
+        /**
+         * Converts this MapLineInfo to JSON.
+         * @function toJSON
+         * @memberof proto.MapLineInfo
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapLineInfo.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapLineInfo
+         * @function getTypeUrl
+         * @memberof proto.MapLineInfo
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapLineInfo.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapLineInfo";
+        };
+
+        return MapLineInfo;
+    })();
+
     proto.RankListReq = (function() {
 
         /**
@@ -26827,6 +29512,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -26990,6 +29680,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -28078,6 +30788,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -28215,6 +30930,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -28805,6 +31540,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -28942,6 +31682,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -29508,6 +32268,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -29645,6 +32410,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -30211,6 +32996,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -30348,6 +33138,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -30929,6 +33739,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -31069,6 +33884,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -31656,6 +34491,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -31796,6 +34636,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -32392,6 +35252,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -32529,6 +35394,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -33134,6 +36019,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -33274,6 +36164,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -33877,6 +36787,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -34017,6 +36932,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -34604,6 +37539,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -34744,6 +37684,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -35297,6 +38257,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -35443,6 +38408,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -36099,6 +39084,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -36243,6 +39233,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -36866,6 +39876,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -37006,6 +40021,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -37586,6 +40621,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -37731,6 +40771,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -38326,6 +41386,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -38466,6 +41531,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -39567,6 +42652,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -39713,6 +42803,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -40335,6 +43445,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -40477,6 +43592,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -41083,6 +44218,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -41225,6 +44365,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -41762,6 +44922,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -41899,6 +45064,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -42481,6 +45666,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -42618,6 +45808,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -43200,6 +46410,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -43337,6 +46552,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -43943,6 +47178,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -44080,6 +47320,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -44701,6 +47961,11 @@ export const proto = $root.proto = (() => {
                 case 207:
                 case 208:
                 case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
                 case 300:
                 case 301:
                 case 302:
@@ -44843,6 +48108,26 @@ export const proto = $root.proto = (() => {
             case "MapRespawnCooldown":
             case 209:
                 message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
                 break;
             case "GoldNotEnough":
             case 300:
@@ -45665,6 +48950,7 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [power] TeamMemberInfo power
          * @property {number|null} [mapId] TeamMemberInfo mapId
          * @property {boolean|null} [online] TeamMemberInfo online
+         * @property {number|null} [lineId] TeamMemberInfo lineId
          */
 
         /**
@@ -45747,6 +49033,14 @@ export const proto = $root.proto = (() => {
         TeamMemberInfo.prototype.online = false;
 
         /**
+         * TeamMemberInfo lineId.
+         * @member {number} lineId
+         * @memberof proto.TeamMemberInfo
+         * @instance
+         */
+        TeamMemberInfo.prototype.lineId = 0;
+
+        /**
          * Creates a new TeamMemberInfo instance using the specified properties.
          * @function create
          * @memberof proto.TeamMemberInfo
@@ -45790,6 +49084,8 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 7, wireType 0 =*/56).int32(message.mapId);
             if (message.online != null && Object.hasOwnProperty.call(message, "online"))
                 writer.uint32(/* id 8, wireType 0 =*/64).bool(message.online);
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.lineId);
             return writer;
         };
 
@@ -45872,6 +49168,10 @@ export const proto = $root.proto = (() => {
                         message.online = reader.bool();
                         break;
                     }
+                case 9: {
+                        message.lineId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -45940,6 +49240,9 @@ export const proto = $root.proto = (() => {
             if (message.online != null && Object.hasOwnProperty.call(message, "online"))
                 if (typeof message.online !== "boolean")
                     return "online: boolean expected";
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                if (!$util.isInteger(message.lineId))
+                    return "lineId: integer expected";
             return null;
         };
 
@@ -45984,6 +49287,8 @@ export const proto = $root.proto = (() => {
                 message.mapId = object.mapId | 0;
             if (object.online != null)
                 message.online = Boolean(object.online);
+            if (object.lineId != null)
+                message.lineId = object.lineId | 0;
             return message;
         };
 
@@ -46017,6 +49322,7 @@ export const proto = $root.proto = (() => {
                 object.power = 0;
                 object.mapId = 0;
                 object.online = false;
+                object.lineId = 0;
             }
             if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
                 if (typeof BigInt !== "undefined" && options.longs === BigInt)
@@ -46039,6 +49345,8 @@ export const proto = $root.proto = (() => {
                 object.mapId = message.mapId;
             if (message.online != null && Object.hasOwnProperty.call(message, "online"))
                 object.online = message.online;
+            if (message.lineId != null && Object.hasOwnProperty.call(message, "lineId"))
+                object.lineId = message.lineId;
             return object;
         };
 

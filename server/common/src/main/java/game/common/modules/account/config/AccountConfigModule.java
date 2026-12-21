@@ -6,10 +6,10 @@ import game.common.xls.Tables;
 import game.proto.SectorInfo;
 
 /*
- 功能：账号与 1~10 服区服配置模块。
+ 功能：账号与 1~5 服区服配置模块。
  */
 public final class AccountConfigModule implements IConfigModule {
-    private static volatile int serverCount = 10;
+    private static volatile int serverCount = 5;
     private static volatile int maxRolesPerAccount = 3;
     private static volatile SectorInfo defaultSector = SectorInfo.newBuilder()
             .setSectorId(1)

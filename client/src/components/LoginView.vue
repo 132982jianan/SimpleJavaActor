@@ -39,7 +39,7 @@ onMounted(() => {
         <div class="hero-copy">
           <h1 class="gold-title main-title">沙城霸业 · 传奇 Actor</h1>
           <p class="sub-title">
-            Java 25 虚拟线程 Actor · 10服一服一进程 · 跨服组队与沙巴克秘境
+            Java 25 虚拟线程 Actor · 5服一服一进程 · 地图分线 · 跨服组队与沙巴克秘境
           </p>
         </div>
       </header>
@@ -48,18 +48,18 @@ onMounted(() => {
       <section class="legend-panel login-card">
         <div class="card-header">
           <div class="header-left">
-            <span class="section-label">选择玛法区服（1服 ~ 10服）</span>
+            <span class="section-label">选择玛法区服（1服 ~ 5服）</span>
             <span class="cluster-pill" :class="{ ok: store.crossReady }">
               {{ store.crossReady ? '跨服中心与秘境：已就绪' : '跨服中心：待启动' }}
             </span>
-            <span class="cluster-pill">在线区服：{{ onlineCount }} / {{ store.servers.length || 10 }}</span>
+            <span class="cluster-pill">在线区服：{{ onlineCount }} / {{ store.servers.length || 5 }}</span>
           </div>
           <button class="legend-btn legend-btn-ghost refresh-btn" :disabled="refreshing" @click="refreshList">
             {{ refreshing ? '刷新中...' : '刷新区服' }}
           </button>
         </div>
 
-        <!-- 10服 2x5 经典传奇区服列表 -->
+        <!-- 5服 1x5 经典传奇区服列表 -->
         <div class="server-grid">
           <button
             v-for="srv in store.servers"
@@ -84,7 +84,7 @@ onMounted(() => {
         </div>
 
         <div v-if="store.servers.length === 0" class="empty-hint">
-          未检测到 Portal 区服列表，请确认 Portal 与 Game1~Game10 容器已启动后点击「刷新区服」。
+          未检测到 Portal 区服列表，请确认 Portal 与 Game1~Game5 容器已启动后点击「刷新区服」。
         </div>
 
         <!-- 账号输入与进入游戏 -->

@@ -146,6 +146,7 @@ public final class TeamProxyManager implements IService {
                 .setPower(role.getPower())
                 .setMapId(role.getMapId())
                 .setTeamId(player.getTeamId())
-                .setSenderTitleId(role.getEquippedTitleId());
+                .setSenderTitleId(role.getEquippedTitleId())
+                .setLineId(player.getCurrentLineId());
     }
 }

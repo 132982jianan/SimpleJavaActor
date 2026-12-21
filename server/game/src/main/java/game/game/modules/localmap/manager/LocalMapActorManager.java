@@ -4,7 +4,11 @@ import com.google.protobuf.Message;
 import game.common.actor.ActorManagerService;
 import game.common.concurrent.VirtualExecutors;
 import game.common.mapengine.IMapTransport;
+import game.common.mapengine.ISubLineLifecycleCallback;
+import game.common.mapengine.MapLineIdCodec;
 import game.common.mapengine.MapWorldEngine;
+import game.common.mapengine.SubLineRegistry;
+import game.common.mapengine.SubLineRouteResult;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.proto.ClientMsgProtocol;
 import game.common.service.IService;
@@ -17,6 +21,7 @@ import game.game.modules.player.PlayerService;
 import game.proto.ErrorCode;
 import game.proto.MapEnterResp;
 import game.proto.MapInspectPlayerResp;
+import game.proto.MapLineInfo;
 import game.proto.MsgId;
 import game.proto.SystemMarqueePush;
 import game.rpc.proto.GameBroadcastAsk;
@@ -52,6 +57,7 @@ import game.rpc.proto.MapActorUsePotionAnswer;
 import game.rpc.proto.MapActorUsePotionAsk;
 import game.rpc.proto.MapActorUseSkillAnswer;
 import game.rpc.proto.MapActorUseSkillAsk;
+import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -63,6 +69,7 @@ import org.slf4j.LoggerFactory;
 public final class LocalMapActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(LocalMapActorManager.class);
     private static final int TICK_INTERVAL_MILLIS = 200;
+    private static final long SUBLINE_COLLECT_INTERVAL_SECONDS = 10L;
 
     // 投递与广播本服 LocalMapActor 协议消息
     private ActorManagerService actorManagerService;
@@ -70,6 +77,31 @@ public final class LocalMapActorManager implements IService {
     private PlayerService playerService;
 
     private volatile ScheduledFuture<?> tickTask;
+    private volatile ScheduledFuture<?> subLineCollectTask;
+    private final SubLineRegistry subLineRegistry = new SubLineRegistry(new ISubLineLifecycleCallback() {
+        @Override
+        public boolean ensureMapActorStarted(int mapId, int lineId, long mapIndex) {
+            MapActorInitAnswer ans = actorManagerService.callProto(
+                    new LocalMapActorId(mapIndex),
+                    MapActorInitAsk.newBuilder()
+                            .setMapId(mapId)
+                            .setMapIndex(mapIndex)
+                            .setLineId(lineId)
+                            .setIsCopy(false)
+                            .setIsCross(false)
+                            .build()
+            );
+            return ans != null && ans.getOk();
+        }
+
+        @Override
+        public void shutdownMapActor(int mapId, int lineId, long mapIndex, String reason) {
+            actorManagerService.postProto(
+                    new LocalMapActorId(mapIndex),
+                    MapActorShutdownAsk.newBuilder().setReason(reason).build()
+            );
+        }
+    });
     private final IMapTransport localTransport = new IMapTransport() {
         @Override
         public void sendToPlayer(long roleId, int sectorId, Message clientPush) {
@@ -100,7 +132,20 @@ public final class LocalMapActorManager implements IService {
 
         @Override
         public void onCopyMapExpiredOrEmpty(long mapIndex) {
-            // 本服常驻大地图不会自动销毁
+            // 本服常驻大地图由 SubLineRegistry 统一管理动态分线回收
+        }
+
+        @Override
+        public void onLineRuntimeStateChanged(
+                int mapId,
+                int lineId,
+                int onlineCount,
+                boolean hasBoss,
+                boolean bossAlive,
+                String bossName,
+                long bossRespawnAtMillis
+        ) {
+            subLineRegistry.updateRuntimeState(mapId, lineId, onlineCount, hasBoss, bossAlive, bossName, bossRespawnAtMillis);
         }
     };
 
@@ -117,22 +162,19 @@ public final class LocalMapActorManager implements IService {
         if (current != null) {
             current.cancel(false);
         }
+        ScheduledFuture<?> collect = subLineCollectTask;
+        subLineCollectTask = null;
+        if (collect != null) {
+            collect.cancel(false);
+        }
     }
 
     public void startLocalMapsAndTicker() {
         for (MapConfig cfg : LegendConfigModule.getAllMaps().values()) {
             if (cfg.isCross == 0 && cfg.isCopy == 0) {
-                MapActorInitAnswer ans = actorManagerService.callProto(
-                        new LocalMapActorId(cfg.id),
-                        MapActorInitAsk.newBuilder()
-                                .setMapId(cfg.id)
-                                .setMapIndex(cfg.id)
-                                .setIsCopy(false)
-                                .setIsCross(false)
-                                .build()
-                );
-                logger.info("本服大世界地图启动完成: mapId={}, name={}, ok={}",
-                        cfg.id, cfg.name, ans != null && ans.getOk());
+                subLineRegistry.initBaseLines(cfg);
+                logger.info("本服大世界地图基础分线启动完成: mapId={}, name={}, initLines={}, maxLines={}",
+                        cfg.id, cfg.name, MapLineIdCodec.resolveInitLines(cfg), MapLineIdCodec.resolveMaxLines(cfg));
             }
         }
         tickTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
@@ -147,6 +189,29 @@ public final class LocalMapActorManager implements IService {
                 TICK_INTERVAL_MILLIS,
                 TimeUnit.MILLISECONDS
         );
+        subLineCollectTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
+                () -> subLineRegistry.collectIdleDynamicLines(GameClock.nowMillis()),
+                SUBLINE_COLLECT_INTERVAL_SECONDS,
+                SUBLINE_COLLECT_INTERVAL_SECONDS,
+                TimeUnit.SECONDS
+        );
+    }
+
+    public SubLineRouteResult routeLocalLine(
+            int mapId,
+            int preferredLineId,
+            boolean requireExactLine,
+            boolean ignoreLoad
+    ) {
+        return subLineRegistry.routeAndReserve(mapId, preferredLineId, requireExactLine, ignoreLoad);
+    }
+
+    public List<MapLineInfo> queryLocalLines(int mapId) {
+        return subLineRegistry.queryActiveLines(mapId);
+    }
+
+    public boolean releaseLineReservation(int mapId, int lineId, long reservationToken) {
+        return subLineRegistry.releaseReservation(mapId, lineId, reservationToken);
     }
 
     public void shutdownAllLocalMaps(String reason) {
@@ -227,21 +292,35 @@ public final class LocalMapActorManager implements IService {
 
     // ==================== Actor 邮箱内处理 ====================
 
-    public MapActorInitAnswer handleMapInit(LocalMapActor actor, MapActorInitAsk ask) {
+    public MapActorInitAnswer handleMapInit(LocalMapActor actor, MapActorInitAsk ask, boolean spawning) {
+        if (!spawning && actor.hasState()) {
+            return MapActorInitAnswer.newBuilder().setOk(true).build();
+        }
         MapWorldEngine engine = new MapWorldEngine(
                 ask.getMapId(),
                 ask.getMapIndex(),
+                ask.getLineId(),
                 false,
                 false,
                 ask.getAllowedRoleIdsList(),
                 localTransport
         );
         actor.setState(new LocalMapActorState(engine));
+        if (ask.getLineId() > 0) {
+            int mapId = ask.getMapId();
+            int lineId = ask.getLineId();
+            actor.onClose(() -> subLineRegistry.onMapActorClosed(mapId, lineId));
+        }
         return MapActorInitAnswer.newBuilder().setOk(true).build();
     }
 
     public MapActorEnterAnswer handleMapEnter(LocalMapActor actor, MapActorEnterAsk ask) {
-        return MapActorEnterAnswer.newBuilder().setResp(actor.getState().getEngine().enterPlayer(ask.getPlayer())).build();
+        MapWorldEngine engine = actor.getState().getEngine();
+        MapEnterResp resp = engine.enterPlayer(ask.getPlayer());
+        if (ask.getReservationToken() > 0L && engine.getLineId() > 0) {
+            subLineRegistry.releaseReservation(engine.getMapId(), engine.getLineId(), ask.getReservationToken());
+        }
+        return MapActorEnterAnswer.newBuilder().setResp(resp).build();
     }
 
     public MapActorLeaveAnswer handleMapLeave(LocalMapActor actor, MapActorLeaveAsk ask) {

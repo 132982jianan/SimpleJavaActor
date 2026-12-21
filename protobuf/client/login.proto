@@ -24,8 +24,8 @@ message AccountLoginReq {
 }
 message AccountLoginResp {
   string accountId = 1;           // 服务端生成的账号唯一 ID
-  int32 sectorId = 2;             // 当前连接区服 ID（1~10）
-  string sectorName = 3;          // 当前连接区服名称（1服~10服）
+  int32 sectorId = 2;             // 当前连接区服 ID（1~5）
+  string sectorName = 3;          // 当前连接区服名称（1服~5服）
   repeated RoleSummary roles = 4; // 本服已创建角色列表（最多 3 个）
   int64 lastRoleId = 5;           // 上次登录的角色 ID（无则为 0）
 }
@@ -91,6 +91,7 @@ message PlayerLoginFinishPush {
   int32 mapId = 2;      // 即将进入的地图 ID
   int64 mapIndex = 3;   // 即将进入的地图实例 ID
   bool isCrossMap = 4;  // 是否处于跨服地图
+  int32 lineId = 5;     // 即将进入的地图分线号（副本为 0）
 }
 
 // 在线玩家业务日期变化（含 GM 调时跨日）

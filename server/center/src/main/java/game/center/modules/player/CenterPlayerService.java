@@ -9,7 +9,7 @@ import game.common.service.SingletonFactory;
  功能：Center 全区服在线玩家索引领域服务唯一入口。
  */
 public final class CenterPlayerService implements IService {
-    // 维护 1~10 服在线玩家实时快照（供跨服组队邀请与跨服匹配查询）
+    // 维护 1~5 服在线玩家实时快照（供跨服组队邀请与跨服匹配查询）
     private CenterPlayerManager centerPlayerManager;
 
     public static CenterPlayerService getIns() {
@@ -36,10 +36,10 @@ public final class CenterPlayerService implements IService {
     }
 
     /*
-     功能：更新在线玩家等级/战力/所在地图。
+     功能：更新在线玩家等级/战力/所在地图与分线。
      */
-    public void onPlayerUpdate(long roleId, int level, int power, int mapId) {
-        centerPlayerManager.updateStats(roleId, level, power, mapId);
+    public void onPlayerUpdate(long roleId, int level, int power, int mapId, int lineId) {
+        centerPlayerManager.updateStats(roleId, level, power, mapId, lineId);
     }
 
     /*

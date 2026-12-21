@@ -23,6 +23,7 @@ message MapEnterResp {
   int32 mpMax = 9;                    // 最大蓝量
   repeated MapEntity entities = 10;   // 初始 AOI 视野内全部实体
   MapBossStatusPush bossStatus = 11;  // 本图世界/跨服 Boss 状态（无 Boss 则 monsterId=0）
+  int32 lineId = 12;                  // 当前所在分线号（副本为 0）
 }
 
 // 地图寻路移动请求
@@ -55,6 +56,7 @@ message MapChangeMapResp {
   ErrorCode code = 1; // 错误码
   int32 mapId = 2;    // 目标地图 ID
   bool isCross = 3;   // 目标地图是否跨服
+  int32 lineId = 4;   // 目标地图分线号（副本为 0）
 }
 
 // 拾取地面掉落物品
@@ -111,6 +113,31 @@ message MapRespawnResp {
   int32 y = 4;        // 复活后坐标 Y
   int32 hp = 5;       // 复活后血量
   int32 mp = 6;       // 复活后蓝量
+}
+
+// 查询当前地图或指定静态地图的分线列表
+message MapLineListReq {
+  int32 mapId = 1; // 目标地图 ID（0 表示查询当前所在地图）
+}
+message MapLineListResp {
+  ErrorCode code = 1;          // 错误码
+  int32 mapId = 2;             // 地图 ID
+  int32 currentLineId = 3;     // 玩家当前所在分线号（不在该图或副本为 0）
+  int32 maxLines = 4;          // 配置最大分线数上限
+  repeated MapLineInfo lines = 5;// 当前所有活跃分线摘要列表
+}
+
+// 切换当前地图分线（原地保留坐标切线或一键跟随队长分线）
+message MapSwitchLineReq {
+  int32 targetLineId = 1;    // 目标分线号（followTeamLeader=true 时可填 0）
+  bool followTeamLeader = 2; // 是否一键跟随队长所在分线（允许忽略软上限）
+}
+message MapSwitchLineResp {
+  ErrorCode code = 1;    // 错误码
+  int32 mapId = 2;       // 所在地图 ID
+  int32 lineId = 3;      // 切换后的目标分线号
+  int64 mapIndex = 4;    // 切换后的地图实例 ID
+  int64 cdEndMillis = 5; // 切线冷却结束逻辑时间戳（毫秒）
 }
 
 // 视野内实体增删同步推送
@@ -177,6 +204,7 @@ message MapSwitchPush {
   int64 mapIndex = 2;  // 新地图实例 ID
   bool isCross = 3;    // 是否跨服地图
   string reason = 4;   // 切图原因提示
+  int32 lineId = 5;    // 新地图分线号（副本为 0）
 }
 
 // 跨服副本匹配成功推送
@@ -262,4 +290,23 @@ message BossDamageEntry {
   int32 sectorId = 2;  // 所属区服 ID
   string nickname = 3; // 角色昵称
   int64 damage = 4;    // 累计伤害值
+}
+
+// 分线负载分级
+enum MapLineLoad {
+  LineLoadLight = 0; // 流畅
+  LineLoadHeavy = 1; // 繁忙
+  LineLoadFull = 2;  // 爆满
+}
+
+// 单条分线实时摘要信息
+message MapLineInfo {
+  int32 lineId = 1;             // 分线号（从 1 开始）
+  int32 playerCount = 2;        // 当前在线玩家人数（含预占）
+  int32 maxPlayers = 3;         // 单线满载人数阈值
+  MapLineLoad load = 4;         // 负载状态（流畅/繁忙/爆满）
+  bool hasBoss = 5;             // 本图是否配置世界/跨服 Boss
+  bool bossAlive = 6;           // 本分线 Boss 当前是否存活
+  string bossName = 7;          // Boss 名称
+  int64 bossRespawnAtMillis = 8;// Boss 复活逻辑时间戳（存活时为 0）
 }

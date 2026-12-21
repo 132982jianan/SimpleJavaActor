@@ -1,6 +1,6 @@
 [
   {
-    "serverCount": 10,
+    "serverCount": 5,
     "defaultSectorId": 1,
     "defaultSectorName": "1服",
     "maxRolesPerAccount": 3,
@@ -21,6 +21,10 @@
     "crossBossMonsterId": 5,
     "teamMaxMembers": 4,
     "chatHistoryLimit": 50,
-    "chatMaxContentLen": 200
+    "chatMaxContentLen": 200,
+    "switchLineCdSec": 3,
+    "subLineProtectSec": 30,
+    "subLineIdleRecycleSec": 60,
+    "subLineHeavyRatio": 60
   }
 ]

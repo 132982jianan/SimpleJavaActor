@@ -14,6 +14,8 @@ import game.rpc.proto.CenterPlayerUpdateAnswer;
 import game.rpc.proto.CenterPlayerUpdateAsk;
 import game.rpc.proto.CenterTeamActionAnswer;
 import game.rpc.proto.CenterTeamActionAsk;
+import game.rpc.proto.CenterTeamLeaderLocAnswer;
+import game.rpc.proto.CenterTeamLeaderLocAsk;
 
 /*
  功能：Center 跨服组队 TeamActor 消息注册处理器。
@@ -52,11 +54,18 @@ public final class TeamActorHandler extends AbsActorHandler<TeamActorId, TeamAct
                 (actor, ask, spawning) -> teamService.handlePlayerOffline(actor, ask, spawning)
         );
 
-        //功能：（Game）同步队员等级/战力/地图变动
+        //功能：（Game）同步队员等级/战力/地图与分线变动
         builder.protoRequestSpawn(
                 CenterPlayerUpdateAsk.class,
                 CenterPlayerUpdateAnswer.class,
                 (actor, ask, spawning) -> teamService.handlePlayerUpdate(actor, ask, spawning)
+        );
+
+        //功能：（Game）查询玩家所在队伍的队长实时地图与分线位置
+        builder.protoRequestSpawn(
+                CenterTeamLeaderLocAsk.class,
+                CenterTeamLeaderLocAnswer.class,
+                (actor, ask, spawning) -> teamService.handleQueryTeamLeaderLocation(actor, ask, spawning)
         );
     }
 }

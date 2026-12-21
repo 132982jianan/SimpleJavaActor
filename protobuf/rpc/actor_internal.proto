@@ -127,6 +127,7 @@ message MapActorInitAsk {
   bool isCopy = 3;                // 是否为动态副本
   bool isCross = 4;               // 是否为跨服地图
   repeated int64 allowedRoleIds = 5;// 副本允许进入的角色 ID（非副本为空）
+  int32 lineId = 6;               // 静态地图分线号（动态副本为 0）
 }
 message MapActorInitAnswer {
   bool ok = 1; // 是否初始化成功

@@ -28,12 +28,14 @@ import game.rpc.proto.CenterPlayerOnlineAsk;
 import game.rpc.proto.CenterPlayerUpdateAsk;
 import game.rpc.proto.CenterTeamActionAnswer;
 import game.rpc.proto.CenterTeamActionAsk;
+import game.rpc.proto.CenterTeamLeaderLocAnswer;
+import game.rpc.proto.CenterTeamLeaderLocAsk;
 import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.GameTeamOrMatchNotifyAsk;
 import java.util.Map;
 
 /*
- 功能：跨服组队 Actor 业务管理器（完整支持跨 1~10 服建队、加入、退队、踢人、换队长、跨服邀请与跨服队聊）。
+ 功能：跨服组队 Actor 业务管理器（完整支持跨 1~5 服建队、加入、退队、踢人、换队长、跨服邀请、队长分线查询与跨服队聊）。
  */
 public final class TeamActorManager implements IService {
     public static final int ACTION_LIST = 1;
@@ -79,6 +81,11 @@ public final class TeamActorManager implements IService {
         actorManagerService.postProto(TeamActorId.INSTANCE, ask);
     }
 
+    public CenterTeamLeaderLocAnswer queryTeamLeaderLocation(CenterTeamLeaderLocAsk ask) {
+        CenterTeamLeaderLocAnswer ans = actorManagerService.callProto(TeamActorId.INSTANCE, ask);
+        return ans != null ? ans : CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
+    }
+
     // ==================== TeamActor 邮箱内串行处理 ====================
 
     public CenterTeamActionAnswer handleTeamAction(TeamActor actor, CenterTeamActionAsk ask, boolean spawning) {
@@ -117,6 +124,7 @@ public final class TeamActorManager implements IService {
             member.setLevel(ask.getLevel());
             member.setPower(ask.getPower());
             member.setMapId(ask.getMapId());
+            member.setLineId(ask.getLineId());
             broadcastTeamUpdate(team, member.getNickname() + " 重新上线了");
         }
         return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(teamId).build();
@@ -169,11 +177,41 @@ public final class TeamActorManager implements IService {
                     member.setLevel(ask.getLevel());
                     member.setPower(ask.getPower());
                     member.setMapId(ask.getMapId());
+                    member.setLineId(ask.getLineId());
                     broadcastTeamUpdate(team, "");
                 }
             }
         }
         return game.rpc.proto.CenterPlayerUpdateAnswer.newBuilder().setOk(true).build();
+    }
+
+    public CenterTeamLeaderLocAnswer handleQueryTeamLeaderLocation(
+            TeamActor actor,
+            CenterTeamLeaderLocAsk ask,
+            boolean spawning
+    ) {
+        ensureState(actor, spawning);
+        TeamActorState state = actor.getState();
+        Long teamId = ask.getTeamId() > 0L ? ask.getTeamId() : state.getRoleId2TeamIdMap().get(ask.getRoleId());
+        if (teamId == null || teamId <= 0L) {
+            return CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
+        }
+        TeamRuntime team = state.getTeamId2TeamMap().get(teamId);
+        if (team == null) {
+            return CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
+        }
+        TeamMemberRuntime leader = team.findMember(team.getLeaderRoleId());
+        if (leader == null || leader.getRoleId() == ask.getRoleId()) {
+            return CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
+        }
+        return CenterTeamLeaderLocAnswer.newBuilder()
+                .setHasLeader(true)
+                .setLeaderRoleId(leader.getRoleId())
+                .setLeaderSectorId(leader.getSectorId())
+                .setMapId(leader.getMapId())
+                .setLineId(leader.getLineId())
+                .setOnline(leader.isOnline())
+                .build();
     }
 
     private CenterTeamActionAnswer handleList(TeamActorState state, CenterTeamActionAsk ask) {
@@ -220,6 +258,7 @@ public final class TeamActorManager implements IService {
                 ask.getLevel(),
                 ask.getPower(),
                 ask.getMapId(),
+                ask.getLineId(),
                 true
         ));
         state.getTeamId2TeamMap().put(teamId, team);
@@ -249,6 +288,7 @@ public final class TeamActorManager implements IService {
                 ask.getLevel(),
                 ask.getPower(),
                 ask.getMapId(),
+                ask.getLineId(),
                 true
         ));
         state.getRoleId2TeamIdMap().put(ask.getRoleId(), team.getTeamId());

@@ -32,6 +32,12 @@ import game.rpc.proto.MapCheckValidAnswer;
 import game.rpc.proto.MapCheckValidAsk;
 import game.rpc.proto.MapCreateCopyAnswer;
 import game.rpc.proto.MapCreateCopyAsk;
+import game.rpc.proto.MapQueryLinesAnswer;
+import game.rpc.proto.MapQueryLinesAsk;
+import game.rpc.proto.MapReleaseLineReserveAnswer;
+import game.rpc.proto.MapReleaseLineReserveAsk;
+import game.rpc.proto.MapRouteLineAnswer;
+import game.rpc.proto.MapRouteLineAsk;
 import game.rpc.proto.MapRpcServiceGrpc;
 import io.grpc.stub.StreamObserver;
 
@@ -119,5 +125,23 @@ public final class MapRpcImpl extends MapRpcServiceGrpc.MapRpcServiceImplBase im
     @Override
     public void gmSpawnBoss(MapActorGmSpawnBossAsk request, StreamObserver<MapActorGmSpawnBossAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMapService.gmSpawnBoss(request));
+    }
+
+    @Override
+    public void routeCrossLine(MapRouteLineAsk request, StreamObserver<MapRouteLineAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> crossMapService.routeCrossLine(request));
+    }
+
+    @Override
+    public void queryCrossLines(MapQueryLinesAsk request, StreamObserver<MapQueryLinesAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> crossMapService.queryCrossLines(request));
+    }
+
+    @Override
+    public void releaseLineReservation(
+            MapReleaseLineReserveAsk request,
+            StreamObserver<MapReleaseLineReserveAnswer> responseObserver
+    ) {
+        RpcUnary.reply(responseObserver, () -> crossMapService.releaseLineReservation(request));
     }
 }

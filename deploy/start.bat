@@ -33,7 +33,7 @@ if not exist "%ENV_FILE%" (
     goto :failed
 )
 
-set "REQUIRED_ENV_VARS=NACOS_IMAGE MONGODB_IMAGE REDIS_IMAGE JAVA_BUILDER_IMAGE GAME_SERVER_IMAGE CONTAINER_TIMEZONE MONGODB_CONTAINER_USER RPC_CONFIG_PUBLIC_IP RPC_CONFIG_PORT_OFFSET HOST_PORT_NACOS HOST_PORT_NACOS_HTTP HOST_PORT_NACOS_GRPC HOST_PORT_REDIS HOST_PORT_MONGODB HOST_PORT_PORTAL HOST_PORT_PORTAL_RPC HOST_PORT_INSIGHT HOST_PORT_INSIGHT_RPC HOST_PORT_CENTER_RPC HOST_PORT_MAP1_RPC HOST_PORT_GAME1 HOST_PORT_GAME1_RPC HOST_PORT_GAME2 HOST_PORT_GAME2_RPC HOST_PORT_GAME3 HOST_PORT_GAME3_RPC HOST_PORT_GAME4 HOST_PORT_GAME4_RPC HOST_PORT_GAME5 HOST_PORT_GAME5_RPC HOST_PORT_GAME6 HOST_PORT_GAME6_RPC HOST_PORT_GAME7 HOST_PORT_GAME7_RPC HOST_PORT_GAME8 HOST_PORT_GAME8_RPC HOST_PORT_GAME9 HOST_PORT_GAME9_RPC HOST_PORT_GAME10 HOST_PORT_GAME10_RPC"
+set "REQUIRED_ENV_VARS=NACOS_IMAGE MONGODB_IMAGE REDIS_IMAGE JAVA_BUILDER_IMAGE GAME_SERVER_IMAGE CONTAINER_TIMEZONE MONGODB_CONTAINER_USER RPC_CONFIG_PUBLIC_IP RPC_CONFIG_PORT_OFFSET HOST_PORT_NACOS HOST_PORT_NACOS_HTTP HOST_PORT_NACOS_GRPC HOST_PORT_REDIS HOST_PORT_MONGODB HOST_PORT_PORTAL HOST_PORT_PORTAL_RPC HOST_PORT_INSIGHT HOST_PORT_INSIGHT_RPC HOST_PORT_CENTER_RPC HOST_PORT_MAP1_RPC HOST_PORT_GAME1 HOST_PORT_GAME1_RPC HOST_PORT_GAME2 HOST_PORT_GAME2_RPC HOST_PORT_GAME3 HOST_PORT_GAME3_RPC HOST_PORT_GAME4 HOST_PORT_GAME4_RPC HOST_PORT_GAME5 HOST_PORT_GAME5_RPC"
 for %%K in (%REQUIRED_ENV_VARS%) do set "%%K="
 
 for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%ENV_FILE%") do (
@@ -64,8 +64,8 @@ if errorlevel 1 (
 )
 
 echo ============================================================
-echo   SimpleJavaActor 传奇 MMO 10 服集群构建与有序起服
-echo   起服顺序: infra -^> center -^> map1/game1~game10 -^> portal/insight
+echo   SimpleJavaActor 传奇 MMO 5 服集群构建与有序起服
+echo   起服顺序: infra -^> center -^> map1/game1~game5 -^> portal/insight
 echo ============================================================
 echo.
 
@@ -113,7 +113,7 @@ if "%SKIP_BUILD%"=="1" (
     )
 )
 
-echo [4/4] 正在按服务依赖分层启动 Docker Compose 全集群（16 容器）...
+echo [4/4] 正在按服务依赖分层启动 Docker Compose 全集群（11 容器）...
 pushd "%DEPLOY_DIR%"
 
 echo   -^> [Stage 1/4] 启动基础设施（mongodb / redis / nacos）...
@@ -148,16 +148,16 @@ if errorlevel 1 (
     goto :failed
 )
 
-echo   -^> [Stage 3/4] 启动跨服地图服与 10 个传奇区服（map1 / game1~game10）...
-docker compose up -d --force-recreate --no-deps map1 game1 game2 game3 game4 game5 game6 game7 game8 game9 game10
+echo   -^> [Stage 3/4] 启动跨服地图服与 5 个传奇区服（map1 / game1~game5）...
+docker compose up -d --force-recreate --no-deps map1 game1 game2 game3 game4 game5
 if errorlevel 1 (
     echo [ERROR] 业务服启动失败
     popd
     goto :failed
 )
 
-echo      等待 map1 与 game1~game10 监听端口就绪...
-call :wait_tcp_ports "map1:%HOST_PORT_MAP1_RPC%,game1:%HOST_PORT_GAME1%,game2:%HOST_PORT_GAME2%,game3:%HOST_PORT_GAME3%,game4:%HOST_PORT_GAME4%,game5:%HOST_PORT_GAME5%,game6:%HOST_PORT_GAME6%,game7:%HOST_PORT_GAME7%,game8:%HOST_PORT_GAME8%,game9:%HOST_PORT_GAME9%,game10:%HOST_PORT_GAME10%" 120
+echo      等待 map1 与 game1~game5 监听端口就绪...
+call :wait_tcp_ports "map1:%HOST_PORT_MAP1_RPC%,game1:%HOST_PORT_GAME1%,game2:%HOST_PORT_GAME2%,game3:%HOST_PORT_GAME3%,game4:%HOST_PORT_GAME4%,game5:%HOST_PORT_GAME5%" 120
 if errorlevel 1 (
     echo [ERROR] 部分业务服未在超时时间内就绪
     popd
@@ -172,7 +172,7 @@ if errorlevel 1 (
     goto :failed
 )
 
-echo      等待 portal 发现全部业务节点（center=1 / map=1 / game=10）且 insight 就绪...
+echo      等待 portal 发现全部业务节点（center=1 / map=1 / game=5）且 insight 就绪...
 call :wait_portal_and_insight 120
 if errorlevel 1 (
     echo [ERROR] portal 或 insight 未在超时时间内完成全集群就绪校验
@@ -183,7 +183,7 @@ if errorlevel 1 (
 popd
 
 echo.
-echo [SUCCESS] 传奇 MMO 10 服全集群已按依赖顺序启动并校验就绪！
+echo [SUCCESS] 传奇 MMO 5 服全集群已按依赖顺序启动并校验就绪！
 echo   Servers : http://127.0.0.1:%HOST_PORT_PORTAL%/servers
 echo   Health  : http://127.0.0.1:%HOST_PORT_PORTAL%/health
 echo   Insight : http://127.0.0.1:%HOST_PORT_INSIGHT%/api/game-time
@@ -255,9 +255,9 @@ powershell -NoProfile -Command ^
     "  if (-not $portalOk) {" ^
     "    try {" ^
     "      $h = Invoke-RestMethod -Uri 'http://127.0.0.1:%HOST_PORT_PORTAL%/health' -TimeoutSec 2;" ^
-    "      $summary = 'center=' + $h.centerCount + '/1 map=' + $h.mapCount + '/1 game=' + $h.gameCount + '/10';" ^
+    "      $summary = 'center=' + $h.centerCount + '/1 map=' + $h.mapCount + '/1 game=' + $h.gameCount + '/5';" ^
     "      if ($summary -ne $lastSummary) { Write-Host ('      [WAIT] portal 集群发现进度: ' + $summary); $lastSummary = $summary; }" ^
-    "      if ($h.centerCount -ge 1 -and $h.mapCount -ge 1 -and $h.gameCount -ge 10) { $portalOk = $true; Write-Host '      [OK] portal 已就绪且 1服~10服 + center + map1 全部注册在线'; }" ^
+    "      if ($h.centerCount -ge 1 -and $h.mapCount -ge 1 -and $h.gameCount -ge 5) { $portalOk = $true; Write-Host '      [OK] portal 已就绪且 1服~5服 + center + map1 全部注册在线'; }" ^
     "    } catch {}" ^
     "  }" ^
     "  if ($insightOk -and $portalOk) { exit 0 }" ^

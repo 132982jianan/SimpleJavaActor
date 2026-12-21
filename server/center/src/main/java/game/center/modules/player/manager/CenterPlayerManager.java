@@ -18,9 +18,9 @@ public final class CenterPlayerManager implements IService {
         roleId2OnlinePlayerMap.remove(roleId);
     }
 
-    public void updateStats(long roleId, int level, int power, int mapId) {
+    public void updateStats(long roleId, int level, int power, int mapId, int lineId) {
         roleId2OnlinePlayerMap.computeIfPresent(roleId, (ignored, old) ->
-                new CenterOnlinePlayer(old.roleId(), old.sectorId(), old.nickname(), old.heroId(), level, power, mapId));
+                new CenterOnlinePlayer(old.roleId(), old.sectorId(), old.nickname(), old.heroId(), level, power, mapId, lineId));
     }
 
     public CenterOnlinePlayer getOnline(long roleId) {
