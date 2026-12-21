@@ -1,6 +1,6 @@
-# SimpleJavaActor
+# SimpleJavaActor · 沙城霸业（10 服分布式传奇 MMORPG）
 
-> 基于纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 消除 `synchronized` Pinning）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 构建的分布式 Actor 五子棋游戏服务端与完整配套生态。
+> 基于纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 消除 `synchronized` Pinning）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 构建的 **10 服一服一进程分布式热血传奇 MMORPG 服务端与 Vue 3 Canvas 2D 客户端**。
 
 [![Java](https://img.shields.io/badge/Java-25%20LTS-orange.svg)](https://openjdk.org/projects/jdk/25/)
 [![Gradle](https://img.shields.io/badge/Gradle-9.2.0-02303A.svg)](https://gradle.org/)
@@ -8,82 +8,62 @@
 [![gRPC](https://img.shields.io/badge/gRPC--Java-1.68.1-244c5a.svg)](https://grpc.io/)
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883.svg)](https://vuejs.org/)
 
-`SimpleJavaActor` 旨在以零 Kotlin、零 Lombok、零预览特性的纯 Java 25 同步编程模型，1:1 对标 `SimpleKtActor`（Kotlin 协程 + `Channel` 分布式 Actor 框架）的五子棋业务与全部基础设施，直观呈现 **Java 25 虚拟线程** 在高并发有状态游戏服中的工程实践。
-
 ---
 
-## 游戏效果预览
-
-| 登录入口（RSA/AES 加密 WebSocket） | 游戏大厅（匹配 · 积分/豆子双榜 · 72h 回放） |
-| :---: | :---: |
-| ![登录界面](./docs/images/01-login.jpg) | ![大厅界面](./docs/images/02-lobby.jpg) |
-| **15×15 经典五子棋对局（含房内实时聊天）** | **五子连珠终局结算（豆子/积分/战绩实时同步）** |
-| ![五子棋对局界面](./docs/images/03-gomoku-room.jpg) | ![终局结算弹窗](./docs/images/04-settlement.jpg) |
-
-### Docker 分布式全集群运行状态（10 容器：Nacos / MongoDB / Redis / Portal / Game×2 / Center / Room×2 / Insight）
-
-![Docker 全集群运行截图](./docs/images/05-docker-cluster.jpg)
-
----
-
-## 系统架构总览
+## 系统架构总览（5 类节点 · 10 服一服一进程 · 独立跨服 Map）
 
 ```text
-                ┌─────────────────────────┐
-                │   Vue 3 五子棋客户端      │
-                └─────┬─────────────┬─────┘
-        HTTP /game    │             │  WSS /ws (RSA+AES + Protobuf)
-                      ▼             ▼
-               ┌────────────┐  ┌──────────────────────────────┐
-               │   Portal   │  │     Game (多实例: game1/2)     │
-               │ HTTP:20000 │  │ Session / Account / Player   │
-               └────────────┘  └──────────┬───────────┬───────┘
-                                          │ gRPC      │ gRPC
-                                          ▼           ▼
-                             ┌──────────────────┐ ┌────────────────────────┐
-                             │  Center (单实例)  │ │   Room (多实例: room1/2) │
-                             │ Match / RoomMgr  │ │    GomokuRoomActor     │
-                             └──────────────────┘ └────────────────────────┘
-                                          ▲
-               ┌────────────────┐  gRPC   │ DaemonRpcService (全集群广播)
-               │ Insight + Web  ├─────────┴──► 逻辑时钟 / 节点巡检 / Luban 热重载
-               │  HTTP:20900    │
-               └────────────────┘
-                  底层依赖：Nacos 3.1.0 · MongoDB 5.0 · Redis 7.0
+                    ┌────────────────────────────────────────┐
+                    │   Vue 3 + Canvas 2D 暗黑鎏金传奇客户端  │
+                    └──────┬──────────────────────────┬──────┘
+         HTTP GET /servers │                          │ WS /ws (RSA+AES + Protobuf)
+                           ▼                          ▼
+                    ┌─────────────┐   ┌──────────────────────────────────────┐
+                    │   Portal    │   │  Game ×10（一服一进程：1服 ~ 10服）    │
+                    │ HTTP: 20000 │   │  WS: 20100~20109 | RPC: 21200~21209  │
+                    └─────────────┘   │  Session / Account / Player Actor    │
+                                      │  LocalMapActor (map1比奇 / map2盟重)  │
+                                      │  独立库: MongoDB mmo_s1 ~ mmo_s10    │
+                                      └──────────┬───────────────┬───────────┘
+                                                 │ gRPC          │ gRPC
+                                                 ▼               ▼
+                           ┌──────────────────────────┐  ┌──────────────────────────────┐
+                           │     Center (单实例)       │  │      Map (独立跨服地图服)     │
+                           │     RPC: 21300           │  │      RPC: 21400+             │
+                           │  TeamActor (跨服组队/换队长)│  │  CrossMapActor:              │
+                           │  CrossMatchActor (跨服副本)│  │   - map4 沙巴克跨服秘境(常驻) │
+                           │  CenterPlayerService      │  │   - map3 魔龙巢穴(动态副本)   │
+                           └──────────────────────────┘  └──────────────────────────────┘
+                                                 ▲
+                    ┌────────────────┐  gRPC     │ DaemonRpcService (全集群广播)
+                    │ Insight + Web  ├───────────┴──► 分布式逻辑时钟 / 16容器状态巡检 / Luban热重载
+                    │  HTTP: 20900   │
+                    └────────────────┘
+                       底层依赖：Nacos 3.1.0 · MongoDB 5.0 (mmo_global + mmo_s1~s10) · Redis 7.0
 ```
 
 ---
 
-## 核心特性与技术栈
+## 核心玩法与工程特性
 
-- **零 Kotlin、零 Lombok、零预览特性**：纯 Java 25 LTS + Gradle 9.2.0 多模块聚合构建，Docker 容器内编译与运行（宿主机无需安装 JDK）。
-- **全虚拟线程 Actor 模型**：每个 Actor 独占 1 条虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；调度器与后台异步执行器同样全部基于虚拟线程（`VirtualExecutors`）；阻塞路径严禁 `synchronized`，默认开启 `-Djdk.tracePinnedThreads=short` 零载体钉住验证。
-- **强类型 Handler 与零样板同步 RPC**：
-  - Actor 三件套（`XxxActor` / `XxxActorId` / `XxxActorState`）+ `AbsActorHandler<ActorId, ActorState, XxxActor>`；
-  - 客户端上行协议一对一强类型类处理器 `MsgXxxHandler extends AbsPlayerRequestHandler<Owner, Request>`（固定 2 参数 `(owner, request)`，`SingletonFactory` 自动依赖注入）；
-  - gRPC 服务端通过 `RpcUnary.reply` 在虚拟线程中同步求值回包，消除 `StreamObserver` 样板。
-- **完整五子棋分布式集群（5 类节点）**：
-  - `portal`：HTTP 入口轮询选服与集群健康检查（`GET /game`、`GET /health`）
-  - `game`（多实例）：Netty RSA/AES 加密 WebSocket、`Session`/`Account`/`Player` 三层 Actor、跨服互踢、5 分钟脏存盘、上海零点跨天调度、Redis 积分榜/豆子榜、五子棋代理与 72 小时回放查询
-  - `center`（单实例）：五子棋 FIFO 匹配队列（`GomokuMatchActor`）、纯内存房间路由（`GomokuRoomMgrActor`）、在线索引与过期棋谱定时清理
-  - `room`（多实例）：纯内存 15×15 无禁手五子棋对局（`GomokuRoomActor`）、落子/认输/求和/房间聊天、断线不判负与跨服重连恢复、终局棋谱归档与结算回调
-  - `insight` + `server/insight_web`：分布式逻辑时间调整、全集群节点健康巡检、Luban 策划表全服热重载
-- **配套客户端与压测工具**：
-  - `client/`：Vue 3 + Vite + TypeScript + Pinia 五子棋客户端（静态导出 Protobuf + RSA/AES 加密 WebSocket + 棋盘对弈 + 房内聊天 + 双榜单 + 72 小时回放播放器）
-  - `server/robot/`：独立加密 WebSocket 虚拟线程五子棋压测机器人 CLI
-
----
-
-## Java 25 虚拟线程 vs Kotlin 协程 + Channel 对比
-
-| 能力维度 | `SimpleKtActor`（Kotlin 协程） | `SimpleJavaActor`（Java 25 虚拟线程） |
-|---|---|---|
-| Actor 串行载体 | `Dispatcher.Actor.limitedParallelism(1)` 单并发协程 | 独占虚拟线程 `Thread.ofVirtual().name("actor-" + id)` |
-| 邮箱队列 | `kotlinx.coroutines.channels.Channel` | `BlockingQueue`（无界 `LinkedBlockingQueue` / 有界 `ArrayBlockingQueue`） |
-| 同步等待回包 | `CompletableDeferred` + `suspend fun callAwait()` | `CompletableFuture` + 阻塞 `callAwait()`（自动 unmount 载体线程，无函数染色） |
-| 远程 RPC / DB / Redis | `grpc-kotlin` / `mongodb-kotlin-coroutine` / Lettuce Coroutines | `grpc-java` BlockingStub / `mongodb-driver-sync` / Lettuce 同步 `RedisCommands` |
-| 上下文追踪 | `CallOriginContext`（`ThreadContextElement` 跨挂起恢复切换） | 普通 `ThreadLocal<CallOriginSnapshot>`（每 Actor 独占虚拟线程天然绑定） |
-| 定时器与后台任务 | `CoroutineScope(Dispatcher.Scheduler)` | `VirtualExecutors`（虚拟线程任务执行器 + 虚拟线程单调度器） |
+- **10 服一服一进程 + 物理数据隔离**：
+  - `Portal` 通过 `GET /servers` 聚合 Nacos 在线状态返回 **`1服` ~ `10服`** 列表与状态（流畅/维护）；
+  - 每服独立进程（`game1`~`game10`）、独立 MongoDB 逻辑库（`mmo_s1`~`mmo_s10`）、按区服隔离的 Redis 排行榜（`战力榜` / `等级榜` / `财富榜`），每账号在每个区服支持最多 **3 个角色**；
+  - 全局账号库 `mmo_global` 保留跨服原子占位与 gRPC 顶号互踢机制。
+- **独立跨服 Map + Center 跨服社交与匹配**：
+  - 本服大世界（`map1` 比奇主城安全区、`map2` 盟重荒野）由各 `Game` 内的 `LocalMapActor` 承载；
+  - 跨服公共地图（`map4` 沙巴克跨服秘境，1~10 服玩家同屏相遇、PK、抢世界 Boss `暗之魔龙教主`）与跨服动态副本（`map3` 魔龙巢穴）由独立 `Map` 节点 `CrossMapActor` 承载；
+  - `Center` 提供 `TeamActor`（支持 1~10 服跨服建队、入队、退队、踢人、**转让队长/离线顺延**、跨服邀请、跨服队聊）与 `CrossMatchActor`（单人或整队跨服副本匹配，满 2 人秒开、超时 6 秒自动发车）。
+- **深度热血传奇战斗引擎（`game.common.mapengine`）**：
+  - `LocalMapActor` 与 `CrossMapActor` 100% 复用同一套 A* 寻路 + 灯塔 AOI + 200ms 实时战斗心跳引擎；
+  - **战法道三职业 × 4 技能（12 个特色技能）**：战士（烈火剑法、野蛮冲撞眩晕、金钟护盾、烈火旋风吸血）、法师（火球术、冰咆哮、闪电术、火墙术持续灼烧）、道士（灵魂火符、治愈术、困魔咒、群体施毒术破甲）；
+  - **深化战斗公式**：8% 闪避、18% 暴击（装备传世神兵 `屠龙宝刀` 额外 +18% 暴击，1.75x 伤害）、战士技能 10% 吸血、护盾 30% 减伤、毒雾 +20% 易伤、±10% 伤害浮动；
+  - **经典传奇规则**：比奇安全区禁 PVP、野外/跨服自由 PK、穿戴 `屠龙宝刀` 阵亡必爆落地面并全服跑马灯、双复活（5 秒安全区免费复活 / 50 金币原地满血复活）、世界 Boss 伤害榜 Top10 自动邮件发奖。
+- **完整商业 MMO 外围系统**：
+  - 16 格背包与 5 槽装备、NPC 商店、8 条事件驱动主线/日常任务、邮件箱与附件一键领取、7 日签到（受 `Insight` 分布式逻辑时钟驱动跨天刷新）、5 档传世称号（头顶炫彩展示 + 属性加成）、世界/地图/跨服队伍三频道聊天与全服跑马灯、随机传奇昵称与敏感词过滤、GM 调试台。
+- **暗黑鎏金传奇 Vue 3 + Canvas 2D 客户端（`client/`）**：
+  - 原生 HTML5 Canvas 2D 实时渲染：地形网格、安全区光环、传送门旋涡、A* 路径移动插值、角色/怪物血条与称号、暴击/闪避/吸血飘字、火墙/毒雾/旋风/雷电技能特效、高品质装备掉落光柱；
+  - 经典传奇底部红蓝双球 HUD、`1~4` 技能快捷键、`Q/W` 快捷喝药、一键自动挂机、跨服组队与换队长面板。
 
 ---
 
@@ -91,69 +71,53 @@
 
 ### 1. 环境准备
 
-- **Docker Desktop**（宿主机**无需下载安装 JDK 25**，编译、测试与 10 容器集群运行均在 `eclipse-temurin:25-jdk-noble` 容器内完成）
-- **Node.js 20+**（运行前端客户端与运维台）
-- **.NET 8 Runtime**（仅在修改 `excel/Excels/*.xlsx` 重新导出 Luban 配置时需要）
+- **Docker Desktop**（宿主机无需安装 JDK 25，编译、单测、打包与 16 容器全集群运行均在 `eclipse-temurin:25-jdk-noble` 容器内完成）
+- **Node.js 20+**（运行 `client/` 传奇前端与 `server/insight_web/` 运维台）
+- **.NET 8 Runtime**（仅在修改 `excel/Excels/*.xlsx` 后重新运行 `excel\导出配置.bat` 时需要）
 
-### 2. 一键启动全集群（Docker Compose）
-
-首次启动前复制环境变量配置（或直接使用默认 `deploy/.env`）：
+### 2. 一键启动 10 服全集群（16 个 Docker 容器）
 
 ```powershell
 copy deploy\.env.example deploy\.env
 deploy\start.bat
 ```
 
-脚本将自动在 **JDK 25 Docker 容器内**（持久化复用命名卷 `simplejavaactor-gradle-cache`）执行单元测试与 `:server:installDist` 打包，再按依赖顺序启动全集群：
-`mongodb / redis / nacos -> center -> room1-2 / game1-2 -> portal / insight`
+启动顺序：`mongodb / redis / nacos -> center -> map1 + game1~game10 -> portal / insight`（单 Game 节点 `-Xms64m -Xmx256m`，轻量省内存）。
+常用参数：`deploy\start.bat --skip-test`、`deploy\start.bat --skip-build`；逆序优雅停服：`deploy\stop.bat`。
 
-常用参数：`deploy\start.bat --skip-test`（跳过单测快速打包起服）、`deploy\start.bat --skip-build`（直接用已有产物起服）。
-
-按依赖逆序优雅停服（仅发 `SIGTERM` 等待玩家主档落库后退出）：
-
-```bat
-deploy\stop.bat
-```
-
-默认服务地址（均由 `deploy/.env` 集中管理）：
-- Portal 选服与健康检查：`http://127.0.0.1:20000/game` / `http://127.0.0.1:20000/health`
+服务地址（均由 `deploy/.env` 统一管理）：
+- Portal 1服~10服区服列表：`http://127.0.0.1:20000/servers`
+- Portal 集群健康检查：`http://127.0.0.1:20000/health`
 - Insight 运维接口：`http://127.0.0.1:20900/api/game-time`
 - Nacos 控制台：`http://127.0.0.1:38080`
 
-### 3. 启动五子棋客户端与运维前端
+### 3. 启动传奇前端与运维台
 
 ```powershell
-# 启动五子棋玩家客户端（http://127.0.0.1:5180）
+# 传奇游戏客户端（默认 http://127.0.0.1:5173）
 cd client
 npm install
 npm run dev
 
-# 启动 Insight 运维控制台（http://127.0.0.1:5174）
+# 运维控制台（默认 http://127.0.0.1:5174）
 cd server\insight_web
 npm install
 npm run dev
 ```
 
-打开两个浏览器页签分别以不同昵称（如 `alice1` / `alice2`）登录即可体验跨 `game1`/`game2` 匹配、实时落子、房间聊天、断线重连、排行榜与 72 小时棋谱回放。
-
-### 4. 运行测试与压测机器人
+### 4. 运行虚拟线程多服压测机器人
 
 ```powershell
-# 在 JDK 25 容器内运行全模块 JUnit 5 测试（本地无需安装 JDK）
-docker run --rm -e GRADLE_USER_HOME=/gradle-cache -v "${PWD}:/workspace" -v "simplejavaactor-gradle-cache:/gradle-cache" -w /workspace/server swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/eclipse-temurin:25-jdk-noble sh -c "sh ./gradlew --no-daemon test"
-
-# 运行虚拟线程加密 WebSocket 五子棋压测机器人
-.\gradlew.bat :robot:run --args="--portal=http://127.0.0.1:20000 --robots=40 --duration=30 --ramp-up=2 --reconnect"
+docker run --rm --network host `
+  -v "${PWD}:/workspace" -v simplejavaactor-gradle-cache:/gradle-cache `
+  -e GRADLE_USER_HOME=/gradle-cache -w /workspace/server `
+  swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/eclipse-temurin:25-jdk-noble `
+  ./gradlew --no-daemon :robot:run --args="--portal=http://127.0.0.1:20000 --robots=30 --duration=30"
 ```
-
-### 5. 导出策划配置表与客户端协议
-
-- 修改 `excel/Excels/*.xlsx` 后运行：`excel\导出配置.bat`
-- 修改 `protobuf/client/*.proto` 后运行：`protobuf\导出协议.bat`
 
 ---
 
-## 项目目录与文档
+## 文档导航
 
-- 架构与开发规范：[AGENTS.md](./AGENTS.md)
-- 服务端框架专题指南（01~08 篇）：[server/doc/README.md](./server/doc/README.md)
+- 架构与编码总规范：[AGENTS.md](./AGENTS.md)
+- 服务端框架深度指南：[server/doc/README.md](./server/doc/README.md)

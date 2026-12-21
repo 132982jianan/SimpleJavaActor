@@ -1,19 +1,32 @@
-interface IGameAddressResponse {
-  ip?: string
-  port?: number
+export interface IServerItem {
+  sectorId: number
+  sectorName: string
+  status: number
+  online: boolean
+  ip: string
+  port: number
 }
 
-export async function fetchGameWsUrl(portalBaseUrl = ''): Promise<string> {
+export interface IServerListResponse {
+  servers: IServerItem[]
+  crossReady: boolean
+}
+
+export async function fetchServerList(portalBaseUrl = ''): Promise<IServerListResponse> {
   const base = portalBaseUrl.trim().replace(/\/+$/, '')
-  const url = base ? `${base}/game` : '/game'
+  const url = base ? `${base}/servers` : '/servers'
   const response = await fetch(url, { method: 'GET' })
   if (!response.ok) {
-    throw new Error(`请求 Portal 失败: HTTP ${response.status}`)
+    throw new Error(`请求 Portal 区服列表失败: HTTP ${response.status}`)
   }
-  const { ip, port } = (await response.json()) as IGameAddressResponse
-  if (!ip || !port) {
-    throw new Error('集群尚未就绪（Portal 未返回可用 Game 节点，请确认 game/center/room 均已启动）')
+  const data = (await response.json()) as IServerListResponse
+  return {
+    servers: Array.isArray(data.servers) ? data.servers : [],
+    crossReady: Boolean(data.crossReady),
   }
-  const host = ip.includes(':') && !ip.startsWith('[') ? `[${ip}]` : ip
-  return `ws://${host}:${port}/ws`
+}
+
+export function buildServerWsUrl(server: IServerItem): string {
+  const host = server.ip.includes(':') && !server.ip.startsWith('[') ? `[${server.ip}]` : server.ip
+  return `ws://${host}:${server.port}/ws`
 }

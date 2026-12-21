@@ -1,8 +1,7 @@
 package game.game.modules.player;
 
 import game.common.actor.ActorManagerService;
-import game.common.db.DbPlayer;
-import game.common.db.model.GomokuPlayerStats;
+import game.common.db.DbRole;
 import game.common.modules.event.EventService;
 import game.common.modules.event.manager.EventManager;
 import game.common.service.SingletonFactory;
@@ -41,10 +40,14 @@ class PlayerDailyResetTest {
         GameClock.gmUpdateServerTimeOffset(0L, true);
         calls.clear();
         Instant now = Instant.ofEpochMilli(0L);
-        player = new Player(
-                new DbPlayer(1L, "account", 1, "tester", 1000, 1000L, new GomokuPlayerStats(), 1, 1, null, now, now),
-                1L
-        );
+        DbRole role = new DbRole();
+        role.setId(1L);
+        role.setAccountId("account");
+        role.setSectorId(1);
+        role.setNickname("沙城战神");
+        role.setCreatedAt(now);
+        role.setLastLoginAt(now);
+        player = new Player(role, 1L);
         eventService = new EventService();
         eventManager = new EventManager();
         dailyResetManager = new PlayerDailyResetManager();
@@ -85,7 +88,7 @@ class PlayerDailyResetTest {
             throw new IllegalStateException("module unavailable");
         });
         assertThrows(IllegalStateException.class, () -> dailyResetManager.synchronize(player, true));
-        assertNull(player.getDbPlayer().getLastModuleSyncDay());
+        assertNull(player.getDbRole().getLastModuleSyncDay());
         calls.clear();
         dailyResetManager.synchronize(player, false);
         assertEquals(List.of("init:true", "sync:false", "after"), calls);

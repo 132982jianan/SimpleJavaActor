@@ -18,25 +18,22 @@
 对应的消息注册类位于 `modules/actorHandler/XxxActorHandler.java`，继承 `AbsActorHandler<XxxActorId, XxxActorState, XxxActor>`，从类签名一眼看清所操作的 Actor 类型：
 
 ```java
-public final class GomokuRoomActorHandler
-        extends AbsActorHandler<GomokuRoomActorId, GomokuRoomActorState, GomokuRoomActor> {
-    // 处理五子棋房间建房、落子等全部邮箱业务逻辑
-    private GomokuRoomService gomokuRoomService;
+public final class CrossMapActorHandler
+        extends AbsActorHandler<CrossMapActorId, CrossMapActorState, CrossMapActor> {
+    // 委托 CrossMapService 执行跨服地图引擎初始化与实时战斗消息处理
+    private CrossMapService crossMapService;
 
     @Override
     public void onInit() {
-        gomokuRoomService = GomokuRoomService.getIns();
+        crossMapService = CrossMapService.getIns();
     }
 
     @Override
-    protected void configure(ActorRegistryBuilder<GomokuRoomActorId, GomokuRoomActorState, GomokuRoomActor> builder) {
-        builder.protoSpawn(GomokuRoomCreateAsk.class, GomokuRoomCreateAnswer.class,
-                (actor, ask) -> gomokuRoomService.handleGomokuRoomCreate(actor, ask));
-        builder.protoRequest(GomokuRoomMoveAsk.class, GomokuRoomMoveAnswer.class,
-                (actor, ask) -> {
-                    GomokuMoveResp resp = gomokuRoomService.handleGomokuMove(actor, ask.getPlayerId(), ask.getRequest());
-                    return GomokuRoomMoveAnswer.newBuilder().setResponse(resp).build();
-                });
+    protected void configure(ActorRegistryBuilder<CrossMapActorId, CrossMapActorState, CrossMapActor> builder) {
+        builder.protoSpawn(MapActorInitAsk.class, MapActorInitAnswer.class,
+                (actor, ask) -> crossMapService.handleMapInit(actor, ask));
+        builder.protoRequest(MapActorUseSkillAsk.class, MapActorUseSkillAnswer.class,
+                (actor, ask) -> crossMapService.handleMapUseSkill(actor, ask));
     }
 }
 ```
@@ -46,4 +43,4 @@ public final class GomokuRoomActorHandler
 1. **优先使用 `java.util.concurrent` 原语**：Java 25（JEP 491）已彻底消除 `synchronized` 引起的虚拟线程 Pinning 问题，但仍建议统一使用 `ReentrantLock`、`BlockingQueue`、`CompletableFuture`、`ConcurrentHashMap` 保持一致的并发风格。
 2. **关闭窗口竞态防护**：当旧 Actor 正在执行 `onClose` 尚未从 `ActorGroup` 移除时，新到的 `protoSpawn` / `protoRequestSpawn` 自动等待旧实例 `join()` 后再创建。
 3. **防僵尸与残余排空**：首条 `protoSpawn` 抛异常时自动关闭并清理 Actor；退出循环后 `drainRemaining()` 对所有待回包消息触发 `ActorNotFoundException`（`callProto` 返回 `null`），避免调用方永久挂起。
-4. **单向调用防死锁**：跨层调用保持 `Game -> Center -> Room` 单向，反向推送一律使用异步 `postProto` / `Cluster.post`。
+4. **单向调用防死锁**：跨层调用保持 `Game -> Center -> Map` 单向，反向推送一律使用异步 `postProto` / `Cluster.post`。

@@ -1,0 +1,265 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+
+// 客户端场景就绪后请求进入当前绑定地图
+message MapEnterReq {
+}
+message MapEnterResp {
+  ErrorCode code = 1;                 // 错误码
+  int32 mapId = 2;                    // 地图配置 ID
+  int64 mapIndex = 3;                 // 地图实例 ID
+  bool isCross = 4;                   // 是否为跨服地图
+  int32 meEntityId = 5;               // 自己在场景中的实体 ID
+  int32 hp = 6;                       // 当前血量
+  int32 hpMax = 7;                    // 最大血量
+  int32 mp = 8;                       // 当前蓝量
+  int32 mpMax = 9;                    // 最大蓝量
+  repeated MapEntity entities = 10;   // 初始 AOI 视野内全部实体
+  MapBossStatusPush bossStatus = 11;  // 本图世界/跨服 Boss 状态（无 Boss 则 monsterId=0）
+}
+
+// 地图寻路移动请求
+message MapMoveReq {
+  int32 x = 1;                // 当前起点 X（像素）
+  int32 y = 2;                // 当前起点 Y（像素）
+  repeated MapPoint path = 3; // 寻路关键路径点列表
+}
+message MapMoveResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 释放战法道技能请求
+message MapUseSkillReq {
+  int32 skillId = 1;        // 技能 ID
+  int32 targetEntityId = 2; // 目标实体 ID（非指定目标技能可为 0）
+  int32 x = 3;              // 地面目标点 X（像素）
+  int32 y = 4;              // 地面目标点 Y（像素）
+}
+message MapUseSkillResp {
+  ErrorCode code = 1;    // 错误码
+  int64 cdEndMillis = 2; // 技能冷却结束逻辑时间戳（毫秒）
+}
+
+// 靠近传送阵切换地图（含本服切图与跨服公共秘境切图）
+message MapChangeMapReq {
+  int32 doorId = 1; // 传送阵配置 ID
+}
+message MapChangeMapResp {
+  ErrorCode code = 1; // 错误码
+  int32 mapId = 2;    // 目标地图 ID
+  bool isCross = 3;   // 目标地图是否跨服
+}
+
+// 拾取地面掉落物品
+message MapPickItemReq {
+  int32 entityId = 1; // 地面物品实体 ID
+}
+message MapPickItemResp {
+  ErrorCode code = 1; // 错误码
+  int32 itemId = 2;   // 拾取到的道具 ID
+  int32 num = 3;      // 拾取数量
+}
+
+// 查看场景中点击的玩家详细信息
+message MapInspectPlayerReq {
+  int32 entityId = 1; // 目标玩家实体 ID
+}
+message MapInspectPlayerResp {
+  ErrorCode code = 1;        // 错误码
+  int64 roleId = 2;          // 目标角色 ID
+  int32 sectorId = 3;        // 目标所属区服 ID
+  string sectorName = 4;     // 目标所属区服名
+  string nickname = 5;       // 角色昵称
+  int32 heroId = 6;          // 职业 ID
+  int32 level = 7;           // 等级
+  int32 power = 8;           // 战力
+  int32 equippedTitleId = 9; // 佩戴称号 ID
+  EquipSlots equip = 10;     // 装备详情
+}
+
+// 跨服副本（魔龙巢穴）开始匹配
+message MapCopyMatchStartReq {
+  int32 doorId = 1; // 副本传送阵 ID（如 2）
+}
+message MapCopyMatchStartResp {
+  ErrorCode code = 1; // 错误码
+  int32 doorId = 2;   // 匹配的传送阵 ID
+}
+
+// 取消跨服副本匹配
+message MapCopyMatchCancelReq {
+}
+message MapCopyMatchCancelResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 角色死亡复活请求
+message MapRespawnReq {
+  bool inPlace = 1; // false=比奇安全区免费回城复活，true=消耗金币原地满血复活
+}
+message MapRespawnResp {
+  ErrorCode code = 1; // 错误码
+  int32 mapId = 2;    // 复活后所在地图 ID
+  int32 x = 3;        // 复活后坐标 X
+  int32 y = 4;        // 复活后坐标 Y
+  int32 hp = 5;       // 复活后血量
+  int32 mp = 6;       // 复活后蓝量
+}
+
+// 视野内实体增删同步推送
+message MapEntityChangePush {
+  repeated MapEntity addEntities = 1; // 新进入视野的实体列表
+  repeated int32 delEntityIds = 2;    // 离开视野或死亡的实体 ID 列表
+}
+
+// 实体移动路径广播推送
+message MapMovePush {
+  int32 entityId = 1;         // 移动实体 ID
+  int32 x = 2;                // 当前坐标 X
+  int32 y = 3;                // 当前坐标 Y
+  repeated MapPoint path = 4; // 后续路径点列表
+}
+
+// 技能释放广播推送
+message MapSkillCastPush {
+  int32 casterId = 1;             // 施法者实体 ID
+  int32 skillId = 2;              // 技能 ID
+  int32 targetEntityId = 3;       // 目标实体 ID
+  int32 x = 4;                    // 释放落点 X
+  int32 y = 5;                    // 释放落点 Y
+  repeated SkillHitEffect hits = 6;// 命中伤害或治疗效果列表
+}
+
+// 持续技能周期结算推送（烈火旋风/火墙术/群体施毒术）
+message MapSkillTickPush {
+  int32 casterId = 1;             // 施法者实体 ID
+  int32 skillId = 2;              // 技能 ID
+  int32 x = 3;                    // 持续区域中心 X
+  int32 y = 4;                    // 持续区域中心 Y
+  repeated SkillHitEffect hits = 5;// 本跳命中效果列表
+}
+
+// 持续技能结束推送
+message MapSkillOverPush {
+  int32 casterId = 1; // 施法者实体 ID
+  int32 skillId = 2;  // 技能 ID
+}
+
+// Buff 增删推送
+message MapBuffChangePush {
+  int32 entityId = 1; // 实体 ID
+  int32 buffId = 2;   // Buff ID（1=眩晕）
+  bool added = 3;     // true=新增 false=移除
+}
+
+// 实体血蓝与外观变化推送
+message MapEntityStatPush {
+  int32 entityId = 1; // 实体 ID
+  int32 hp = 2;       // 当前血量
+  int32 hpMax = 3;    // 最大血量
+  int32 mp = 4;       // 当前蓝量
+  int32 mpMax = 5;    // 最大蓝量
+  int32 level = 6;    // 当前等级
+  int32 titleId = 7;  // 当前称号 ID
+  int32 weaponId = 8; // 当前武器 ID
+}
+
+// 服务端通知客户端切换场景
+message MapSwitchPush {
+  int32 mapId = 1;     // 新地图 ID
+  int64 mapIndex = 2;  // 新地图实例 ID
+  bool isCross = 3;    // 是否跨服地图
+  string reason = 4;   // 切图原因提示
+}
+
+// 跨服副本匹配成功推送
+message MapCopyMatchSuccessPush {
+  int32 doorId = 1;   // 传送阵 ID
+  int32 mapId = 2;    // 副本地图 ID
+  int64 mapIndex = 3; // 副本实例 ID
+}
+
+// 世界/跨服 Boss 状态与伤害排行推送
+message MapBossStatusPush {
+  int32 monsterId = 1;               // Boss 怪物 ID（0 表示本图无世界 Boss）
+  string name = 2;                   // Boss 名称
+  bool alive = 3;                    // 当前是否存活
+  int32 hp = 4;                      // 当前血量
+  int32 hpMax = 5;                   // 最大血量
+  int64 respawnAtMillis = 6;         // 下次刷新逻辑时间戳（毫秒，存活时为 0）
+  repeated BossDamageEntry damageTop = 7;// 实时伤害排行 Top5
+}
+
+// 玩家阵亡推送
+message MapPlayerDeadPush {
+  string killerName = 1;         // 击杀者名称
+  int32 droppedItemId = 2;       // 死亡爆出的极品装备 ID（如屠龙宝刀 1107，未爆为 0）
+  int64 respawnReadyAtMillis = 3;// 免费回城复活就绪逻辑时间戳（毫秒）
+  int64 inPlaceGold = 4;         // 原地满血复活所需金币
+}
+
+//////////下面是一些结构//////////
+
+// 地图二维像素坐标点
+message MapPoint {
+  int32 x = 1; // X 坐标（像素）
+  int32 y = 2; // Y 坐标（像素）
+}
+
+// 场景实体类型
+enum MapEntityType {
+  EntityUnknown = 0; // 未知类型
+  EntityPlayer = 1;  // 玩家角色
+  EntityMonster = 2; // 怪物或 Boss
+  EntityDropItem = 3;// 地面掉落物品
+}
+
+// 场景内实体快照
+message MapEntity {
+  int32 entityId = 1;        // 场景内唯一实体 ID
+  MapEntityType type = 2;    // 实体类型
+  int32 x = 3;               // 当前 X 坐标（像素）
+  int32 y = 4;               // 当前 Y 坐标（像素）
+  repeated MapPoint path = 5;// 当前移动路径点
+  int64 roleId = 6;          // 玩家角色 ID（仅玩家有效）
+  int32 sectorId = 7;        // 玩家所属区服 ID（仅玩家有效）
+  int32 heroId = 8;          // 玩家职业 ID（1战士 2法师 3道士）
+  int32 monsterId = 9;       // 怪物配置 ID（仅怪物有效）
+  int32 itemId = 10;         // 掉落道具 ID（仅掉落物有效）
+  int32 itemNum = 11;        // 掉落道具数量
+  string name = 12;          // 实体显示名称
+  int32 level = 13;          // 等级
+  int32 hp = 14;             // 当前血量
+  int32 hpMax = 15;          // 最大血量
+  int32 titleId = 16;        // 佩戴称号 ID
+  int32 weaponId = 17;       // 武器外观 ID（用于高亮屠龙等神兵）
+  int64 teamId = 18;         // 所属队伍 ID（同队互不伤害）
+  bool stunned = 19;         // 是否处于眩晕状态
+}
+
+// 单次技能命中效果
+message SkillHitEffect {
+  int32 targetEntityId = 1; // 受击/受治疗实体 ID
+  int32 value = 2;          // 伤害或治疗数值（正数）
+  bool isHeal = 3;          // true=治疗 false=伤害
+  int32 hpAfter = 4;        // 结算后剩余血量
+  bool killed = 5;          // 是否击杀目标
+  bool isCrit = 6;          // 是否触发暴击（1.75 倍伤害）
+  bool isDodge = 7;         // 是否被目标闪避
+  int32 lifesteal = 8;      // 攻击者本次触发的吸血回复量
+}
+
+// 世界 Boss 伤害排行条目
+message BossDamageEntry {
+  int64 roleId = 1;    // 角色 ID
+  int32 sectorId = 2;  // 所属区服 ID
+  string nickname = 3; // 角色昵称
+  int64 damage = 4;    // 累计伤害值
+}

@@ -1,48 +1,55 @@
 package game.game.modules.player.model;
 
-import game.common.db.DbPlayer;
-import game.common.nacos.NodeId;
-import game.proto.GameType;
+import game.common.db.DbRole;
 import java.util.Objects;
 import java.util.function.Predicate;
 
 /*
- 功能：Game 进程内由 PlayerActor 独占的玩家运行时聚合对象（含脏存盘快照、当前匹配与房间路由状态）。
+ 功能：Game 进程内由 PlayerActor 独占的传奇角色运行时聚合对象（含脏存盘快照、当前所在本地/跨服地图路由与组队状态）。
  */
 public final class Player {
-    private DbPlayer dbPlayer;
+    private DbRole dbRole;
     private long sessionId;
-    private DbPlayer lastSavedProfile;
-    private Long roomId;
-    private NodeId roomNodeId;
-    private GameType activeGameType = GameType.GameUnknown;
-    private GameType matchingGameType = GameType.GameUnknown;
+    private DbRole lastSavedProfile;
+
+    private long currentMapIndex;
+    private int currentMapNodeId;
+    private boolean currentCrossMap;
+    private boolean enteredMap;
+    private int matchingCopyDoorId;
+    private long teamId;
+    private long lastChatMillis;
     private long lastMinuteHeartbeatMillis;
 
-    public Player(DbPlayer dbPlayer, long sessionId) {
-        this(dbPlayer, sessionId, null);
+    public Player(DbRole dbRole, long sessionId) {
+        this(dbRole, sessionId, null);
     }
 
-    public Player(DbPlayer dbPlayer, long sessionId, DbPlayer lastSavedProfile) {
-        this.dbPlayer = dbPlayer;
+    public Player(DbRole dbRole, long sessionId, DbRole lastSavedProfile) {
+        this.dbRole = dbRole;
         this.sessionId = sessionId;
         this.lastSavedProfile = lastSavedProfile != null ? lastSavedProfile.copy() : null;
+        this.currentMapIndex = dbRole.getMapId();
     }
 
     public long getPlayerId() {
-        return dbPlayer.getId();
+        return dbRole.getId();
     }
 
     public String getAccountId() {
-        return dbPlayer.getAccountId();
+        return dbRole.getAccountId();
     }
 
-    public DbPlayer getDbPlayer() {
-        return dbPlayer;
+    public int getSectorId() {
+        return dbRole.getSectorId();
     }
 
-    public void setDbPlayer(DbPlayer dbPlayer) {
-        this.dbPlayer = dbPlayer;
+    public DbRole getDbRole() {
+        return dbRole;
+    }
+
+    public void setDbRole(DbRole dbRole) {
+        this.dbRole = dbRole;
     }
 
     public long getSessionId() {
@@ -53,40 +60,60 @@ public final class Player {
         this.sessionId = sessionId;
     }
 
-    public Long getRoomId() {
-        return roomId;
+    public long getCurrentMapIndex() {
+        return currentMapIndex;
     }
 
-    public void setRoomId(Long roomId) {
-        this.roomId = roomId;
+    public void setCurrentMapIndex(long currentMapIndex) {
+        this.currentMapIndex = currentMapIndex;
     }
 
-    public NodeId getRoomNodeId() {
-        return roomNodeId;
+    public int getCurrentMapNodeId() {
+        return currentMapNodeId;
     }
 
-    public void setRoomNodeId(NodeId roomNodeId) {
-        this.roomNodeId = roomNodeId;
+    public void setCurrentMapNodeId(int currentMapNodeId) {
+        this.currentMapNodeId = currentMapNodeId;
     }
 
-    public GameType getActiveGameType() {
-        return activeGameType;
+    public boolean isCurrentCrossMap() {
+        return currentCrossMap;
     }
 
-    public void setActiveGameType(GameType activeGameType) {
-        this.activeGameType = activeGameType;
+    public void setCurrentCrossMap(boolean currentCrossMap) {
+        this.currentCrossMap = currentCrossMap;
     }
 
-    public GameType getMatchingGameType() {
-        return matchingGameType;
+    public boolean isEnteredMap() {
+        return enteredMap;
     }
 
-    public void setMatchingGameType(GameType matchingGameType) {
-        this.matchingGameType = matchingGameType;
+    public void setEnteredMap(boolean enteredMap) {
+        this.enteredMap = enteredMap;
     }
 
-    public boolean isInAnyMatchQueue() {
-        return matchingGameType != GameType.GameUnknown;
+    public int getMatchingCopyDoorId() {
+        return matchingCopyDoorId;
+    }
+
+    public void setMatchingCopyDoorId(int matchingCopyDoorId) {
+        this.matchingCopyDoorId = matchingCopyDoorId;
+    }
+
+    public long getTeamId() {
+        return teamId;
+    }
+
+    public void setTeamId(long teamId) {
+        this.teamId = teamId;
+    }
+
+    public long getLastChatMillis() {
+        return lastChatMillis;
+    }
+
+    public void setLastChatMillis(long lastChatMillis) {
+        this.lastChatMillis = lastChatMillis;
     }
 
     public long getLastMinuteHeartbeatMillis() {
@@ -97,23 +124,37 @@ public final class Player {
         this.lastMinuteHeartbeatMillis = lastMinuteHeartbeatMillis;
     }
 
-    /*
-     功能：仅当主档与上次成功存盘快照不同时才写入持久化存储；写入成功后更新快照。
-     */
-    public boolean saveIfChanged(Predicate<DbPlayer> persist) {
-        if (Objects.equals(dbPlayer, lastSavedProfile)) {
+    public void bindLocalMap(int mapId, int x, int y) {
+        this.dbRole.setMapId(mapId);
+        this.dbRole.setX(x);
+        this.dbRole.setY(y);
+        this.currentMapIndex = mapId;
+        this.currentMapNodeId = 0;
+        this.currentCrossMap = false;
+        this.enteredMap = false;
+    }
+
+    public void bindCrossMap(int mapId, long mapIndex, int mapNodeId, int x, int y) {
+        this.dbRole.setMapId(mapId);
+        this.dbRole.setX(x);
+        this.dbRole.setY(y);
+        this.currentMapIndex = mapIndex;
+        this.currentMapNodeId = mapNodeId;
+        this.currentCrossMap = true;
+        this.enteredMap = false;
+    }
+
+    public boolean saveIfChanged(Predicate<DbRole> persist) {
+        if (Objects.equals(dbRole, lastSavedProfile)) {
             return false;
         }
         return saveProfile(persist);
     }
 
-    /*
-     功能：强制写入当前主档并刷新已存盘快照；写入未被持久化层确认时抛出异常触发重试。
-     */
-    public boolean saveProfile(Predicate<DbPlayer> persist) {
-        DbPlayer snapshot = dbPlayer.copy();
+    public boolean saveProfile(Predicate<DbRole> persist) {
+        DbRole snapshot = dbRole.copy();
         if (!persist.test(snapshot)) {
-            throw new IllegalStateException("玩家主档写入未被确认: playerId=" + getPlayerId());
+            throw new IllegalStateException("玩家主档写入未被确认: roleId=" + getPlayerId());
         }
         this.lastSavedProfile = snapshot;
         return true;

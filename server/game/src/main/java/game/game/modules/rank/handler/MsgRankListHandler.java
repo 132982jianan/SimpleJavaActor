@@ -1,15 +1,15 @@
 package game.game.modules.rank.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.player.model.Player;
+import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.rank.RankService;
 import game.proto.RankListReq;
 
 /*
- 功能：处理客户端排行榜列表查询请求（MsgRankListReq）。
+ 功能：本服排行榜查询请求处理器（Owner=PlayerActor）。
  */
-public final class MsgRankListHandler extends AbsPlayerRequestHandler<Player, RankListReq> {
-    // 查询积分榜或豆子榜 TopN 及当前玩家排名并回包
+public final class MsgRankListHandler extends AbsPlayerRequestHandler<PlayerActor, RankListReq> {
+    // 查询本服战力榜/等级榜/财富榜前 N 名及自身名次
     private RankService rankService;
 
     @Override
@@ -18,7 +18,7 @@ public final class MsgRankListHandler extends AbsPlayerRequestHandler<Player, Ra
     }
 
     @Override
-    public void handlePlayerRequest(Player player, RankListReq request) {
-        rankService.handleRankList(player, request);
+    public void handlePlayerRequest(PlayerActor actor, RankListReq request) {
+        rankService.handleRankList(actor, request);
     }
 }

@@ -8,34 +8,27 @@ option java_multiple_files = true;
 import "msgId.proto";
 import "error.proto";
 import "login.proto";
-import "gomoku.proto";
 
-// Game 节点内部 gRPC 服务
+// Game 节点内部 gRPC 服务（负责跨服互踢、跨服地图/中心服回传消息、奖励结算与邮件投递）
 service GameRpcService {
-  // ==================== 账号与会话 ====================
   // 跨 Game 互踢旧账号占位
   rpc KickAccount(GameKickAccountAsk) returns (GameKickAccountAnswer);
-
-  // ==================== 消息推送与广播 ====================
-  // Center/Room 通过 Game 向指定在线玩家推送客户端消息
+  // Center/Map 通过 Game 向指定在线玩家推送客户端消息
   rpc PushToPlayer(GamePushPlayerAsk) returns (GamePushPlayerAnswer);
-  // 向本 Game 所有在线玩家广播消息
+  // 向本 Game 所有在线玩家广播消息（如全服/跨服系统公告）
   rpc BroadcastOnline(GameBroadcastAsk) returns (GameBroadcastAnswer);
-
-  // ==================== 五子棋对局通知 ====================
-  // Center 通知玩家五子棋匹配成功并绑定房间
-  rpc NotifyGomokuMatchSuccess(GameGomokuMatchSuccessAsk) returns (GameGomokuMatchSuccessAnswer);
-  // Room 通知玩家五子棋对局结束结算（豆子/积分/战绩）
-  rpc NotifyGomokuGameSettle(GameGomokuSettleAsk) returns (GameGomokuSettleAnswer);
+  // Map/Center 通知玩家场景奖励结算（杀怪经验、拾取道具、Boss 邮件发奖、跨服切图、死亡爆装同步）
+  rpc ApplyMapCallback(GameMapCallbackAsk) returns (GameMapCallbackAnswer);
+  // Center 通知玩家队伍状态变更或跨服副本匹配成功
+  rpc NotifyTeamOrMatch(GameTeamOrMatchNotifyAsk) returns (GameTeamOrMatchNotifyAnswer);
 }
 
 // ==================== 账号与会话 ====================
 
-// 账号登录
 message GameAccountLoginAsk {
-  string accountId = 1; // 账号唯一 ID（格式：{loginType}_{loginName}）
+  string accountId = 1; // 账号唯一 ID
   string loginName = 2; // 玩家原始登录名
-  int64 sessionId = 4;  // 来源 SessionActor 会话 ID
+  int64 sessionId = 3;  // 来源 SessionActor 会话 ID
 }
 message GameAccountLoginAnswer {
   bool ok = 1;                   // 登录占位是否成功
@@ -43,7 +36,6 @@ message GameAccountLoginAnswer {
   string message = 3;            // 失败时的提示说明
 }
 
-// 账号登出/断线通知
 message GameAccountLogoutAsk {
   string accountId = 1;          // 账号唯一 ID
   int64 sessionId = 2;           // 断开连接的 SessionActor 会话 ID
@@ -53,7 +45,6 @@ message GameAccountLogoutAnswer {
   bool ok = 1; // 是否已受理登出通知
 }
 
-// 客户端上行业务消息转发
 message GameClientMsgAsk {
   string accountId = 1;  // 来源账号唯一 ID
   int64 sessionId = 2;   // 来源 SessionActor 会话 ID
@@ -64,7 +55,6 @@ message GameClientMsgAnswer {
   bool ok = 1; // 是否成功转发
 }
 
-// 跨 Game 互踢旧账号
 message GameKickAccountAsk {
   string accountId = 1;          // 需要被踢出的账号唯一 ID
   proto.LogoutReason reason = 2; // 踢出原因
@@ -76,9 +66,8 @@ message GameKickAccountAnswer {
 
 // ==================== 消息推送与广播 ====================
 
-// 向指定在线玩家推送下行消息
 message GamePushPlayerAsk {
-  int64 playerId = 1;    // 目标玩家 ID
+  int64 roleId = 1;      // 目标角色 ID
   proto.MsgId msgId = 2; // 推送消息 ID
   bytes body = 3;        // 推送消息体二进制数据
 }
@@ -86,7 +75,6 @@ message GamePushPlayerAnswer {
   bool ok = 1; // 是否成功投递到在线玩家
 }
 
-// 向本 Game 全部在线玩家广播消息
 message GameBroadcastAsk {
   proto.MsgId msgId = 1; // 广播消息 ID
   bytes body = 2;        // 广播消息体二进制数据
@@ -95,40 +83,46 @@ message GameBroadcastAnswer {
   int32 deliveredCount = 1; // 成功投递的在线玩家数量
 }
 
-// ==================== 五子棋对局通知 ====================
+// ==================== 地图/跨服事件回传 PlayerActor ====================
 
-// 五子棋匹配成功通知
-message GameGomokuMatchSuccessAsk {
-  int64 playerId = 1;                               // 玩家 ID
-  int64 roomId = 2;                                 // 分配的五子棋对局房间 ID
-  int32 roomNodeId = 3;                             // 承载该房间的 Room 节点 ID
-  int64 opponentId = 4;                             // 对手玩家 ID
-  string opponentName = 5;                          // 对手玩家昵称
-  int32 myColor = 6;                                // 己方执子颜色（1=黑 2=白）
-  proto.GomokuRoomSnapshotPush initialSnapshot = 7; // 首帧全量棋盘快照（Game 绑定房间后严格顺序发送 MatchSuccessPush -> RoomSnapshotPush）
+// MapActor（本服或跨服 Map 节点）回传给 PlayerActor 的状态与奖励结算
+message GameMapCallbackAsk {
+  int64 roleId = 1;           // 目标角色 ID
+  int32 callbackType = 2;     // 回调类型（1=同步位置血蓝 2=加经验与杀怪任务 3=拾取道具 4=爆装卸载武器 5=切换地图绑定 6=发奖励邮件与Boss任务）
+  int32 mapId = 3;            // 相关地图 ID
+  int64 mapIndex = 4;         // 相关地图实例 ID
+  int32 mapNodeId = 5;        // 跨服地图所在 Map 节点 ID（本服为 0）
+  bool isCrossMap = 6;        // 是否跨服地图
+  int32 x = 7;                // 坐标 X
+  int32 y = 8;                // 坐标 Y
+  int32 hp = 9;               // 当前血量
+  int32 mp = 10;              // 当前蓝量
+  int32 expDelta = 11;        // 经验增量
+  int32 monsterId = 12;       // 击杀怪物 ID（用于任务进度）
+  bool isBossKill = 13;       // 是否击杀世界/跨服 Boss
+  int32 itemId = 14;          // 道具 ID
+  int32 itemNum = 15;         // 道具数量
+  int32 equipTypeToClear = 16;// 死亡爆装需要卸载的装备槽位
+  string mailTitle = 17;      // 奖励邮件标题
+  string mailContent = 18;    // 奖励邮件正文
+  int64 mailGold = 19;        // 奖励邮件金币
 }
-message GameGomokuMatchSuccessAnswer {
-  bool ok = 1; // 是否已绑定房间并推送给玩家
-}
-
-// 五子棋对局结束结算通知
-message GameGomokuSettleAsk {
-  int64 playerId = 1;                     // 玩家 ID
-  int64 roomId = 2;                       // 已结束的五子棋对局房间 ID
-  int32 outcome = 3;                      // 本局胜负结果（1=胜 2=负 3=和）
-  int64 beansDelta = 4;                   // 本局豆子变动值
-  int32 scoreDelta = 5;                   // 本局积分变动值
-  proto.GomokuPieceColor winnerColor = 6; // 获胜方棋子颜色
-  int64 winnerPlayerId = 7;               // 获胜方玩家 ID（和棋为 0）
-  proto.GomokuGameOverReason reason = 8;  // 对局结束原因
-  int64 replayId = 9;                     // 棋谱编号
-  int64 endedAtMillis = 10;               // 棋谱终局逻辑时间
-  int32 moveCount = 11;                   // 双方总落子数（黑白交替）
-}
-message GameGomokuSettleAnswer {
-  bool ok = 1;        // 结算是否入库成功
-  int64 newBeans = 2; // 结算后玩家最新豆子余额
-  int32 newScore = 3; // 结算后玩家最新积分
+message GameMapCallbackAnswer {
+  bool ok = 1; // 是否处理成功
 }
 
-//////////下面是一些结构//////////
+// Center 通知玩家队伍变动或跨服副本匹配成功
+message GameTeamOrMatchNotifyAsk {
+  int64 roleId = 1;      // 目标角色 ID
+  int32 notifyType = 2;  // 通知类型（1=更新队伍ID 2=跨服副本匹配成功切图）
+  int64 teamId = 3;      // 最新队伍 ID（0 表示已退队）
+  int32 doorId = 4;      // 副本传送阵 ID
+  int32 mapId = 5;       // 副本地图 ID
+  int64 mapIndex = 6;    // 副本实例 ID
+  int32 mapNodeId = 7;   // 承载该副本的 Map 节点 ID
+  int32 spawnX = 8;      // 副本出生 X
+  int32 spawnY = 9;      // 副本出生 Y
+}
+message GameTeamOrMatchNotifyAnswer {
+  bool ok = 1; // 是否受理成功
+}

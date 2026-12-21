@@ -15,8 +15,8 @@ import game.common.rpc.RpcUnary;
 import game.proto.AccountFailPush;
 import game.proto.AccountLoginReq;
 import game.proto.ErrorCode;
-import game.proto.GomokuMoveReq;
-import game.proto.GomokuMoveResp;
+import game.proto.MapMoveReq;
+import game.proto.MapMoveResp;
 import game.proto.LoginType;
 import game.proto.MsgId;
 import game.rpc.proto.DaemonReloadConfigAnswer;
@@ -58,7 +58,7 @@ class MsgLogTest {
 
         @Override
         public String toString() {
-            return "GomokuMatchActorId";
+            return "CrossMatchActorId";
         }
     }
 
@@ -101,49 +101,49 @@ class MsgLogTest {
                 "RECV",
                 "LoginDebug_alice",
                 null,
-                MsgId.MsgSectorListReq,
-                ClientMsgProtocol.parseMessage(MsgId.MsgSectorListReq, ByteString.EMPTY),
+                MsgId.MsgRoleRandomNameReq,
+                ClientMsgProtocol.parseMessage(MsgId.MsgRoleRandomNameReq, ByteString.EMPTY),
                 0
         );
-        assertEquals("[RECV][LoginDebug_alice][-] MsgSectorListReq size=0 msg={}", accountStageRecv);
+        assertEquals("[RECV][LoginDebug_alice][-] MsgRoleRandomNameReq size=0 msg={}", accountStageRecv);
 
-        GomokuMoveReq moveReq = GomokuMoveReq.newBuilder().setX(7).setY(8).build();
+        MapMoveReq moveReq = MapMoveReq.newBuilder().setX(700).setY(800).build();
         String inGameRecv = MsgLog.formatClientMessageLine(
                 "RECV",
                 "LoginDebug_alice",
                 10001L,
-                MsgId.MsgGomokuMoveReq,
+                MsgId.MsgMapMoveReq,
                 moveReq,
                 moveReq.getSerializedSize()
         );
-        assertTrue(inGameRecv.startsWith("[RECV][LoginDebug_alice][10001] MsgGomokuMoveReq size="));
-        assertTrue(inGameRecv.contains("\"x\":7"));
-        assertTrue(inGameRecv.contains("\"y\":8"));
+        assertTrue(inGameRecv.startsWith("[RECV][LoginDebug_alice][10001] MsgMapMoveReq size="));
+        assertTrue(inGameRecv.contains("\"x\":700"));
+        assertTrue(inGameRecv.contains("\"y\":800"));
 
-        GomokuMoveResp moveResp = GomokuMoveResp.newBuilder().setCode(ErrorCode.ErrOk).build();
+        MapMoveResp moveResp = MapMoveResp.newBuilder().setCode(ErrorCode.ErrOk).build();
         String largeSend = MsgLog.formatClientMessageLine(
                 "SEND",
                 "LoginDebug_alice",
                 10001L,
-                MsgId.MsgGomokuMoveResp,
+                MsgId.MsgMapMoveResp,
                 moveResp,
                 8192
         );
-        assertEquals("[SEND][LoginDebug_alice][10001] MsgGomokuMoveResp size=8192", largeSend);
+        assertEquals("[SEND][LoginDebug_alice][10001] MsgMapMoveResp size=8192", largeSend);
     }
 
     @Test
     void actorOriginLabelsLogLevelsAndAllMsgParsersMatchExpectations() {
-        assertEquals("GomokuMatchActor", CallOrigin.formatActorLabel("GomokuMatchActorId"));
+        assertEquals("CrossMatchActor", CallOrigin.formatActorLabel("CrossMatchActorId"));
         assertEquals("PlayerActor(10001)", CallOrigin.formatActorLabel("PlayerActorId[playerId=10001]"));
         assertEquals("AccountActor(LoginDebug_alice)", CallOrigin.formatActorLabel("AccountActorId[accountId=LoginDebug_alice]"));
 
         assertEquals(Level.TRACE, MsgLog.resolveClientMsgLogLevel(MsgId.MsgHeartBeatReq));
         assertEquals(Level.TRACE, MsgLog.resolveClientMsgLogLevel(MsgId.MsgHeartBeatResp));
-        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgGomokuMoveReq));
-        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgGomokuMoveResp));
+        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgMapMoveReq));
+        assertEquals(Level.INFO, MsgLog.resolveClientMsgLogLevel(MsgId.MsgMapMoveResp));
         assertEquals(Level.DEBUG, MsgLog.resolveRpcLogLevel("DaemonRpcService/NodeStatus"));
-        assertEquals(Level.INFO, MsgLog.resolveRpcLogLevel("CenterRpcService/JoinGomokuMatch"));
+        assertEquals(Level.INFO, MsgLog.resolveRpcLogLevel("CenterRpcService/TeamAction"));
         assertEquals(Level.TRACE, MsgLog.resolveActorLogLevel("SessionClientMsgAsk"));
         assertEquals(Level.INFO, MsgLog.resolveActorLogLevel("PlayerCheckDayAsk"));
 
@@ -234,10 +234,10 @@ class MsgLogTest {
                 assertTrue(initAnswer.getOk());
             });
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-RECV][center1.CenterStart.start -> center1.GomokuMatchActor] PlayerCheckDayAsk ")
+                    it -> it.startsWith("[ACTOR-RECV][center1.CenterStart.start -> center1.CrossMatchActor] PlayerCheckDayAsk ")
             ));
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> center1.CenterStart.start] PlayerCheckDayAnswer cost=")
+                    it -> it.startsWith("[ACTOR-SEND][center1.CrossMatchActor -> center1.CenterStart.start] PlayerCheckDayAnswer cost=")
             ));
 
             capturedRpcMessages.clear();
@@ -256,10 +256,10 @@ class MsgLogTest {
                     it -> it.startsWith("[RPC-RECV][game1.PlayerActor(10001) -> center1.DaemonRpcService/ReloadConfig] DaemonReloadConfigAsk ")
             ));
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-RECV][game1.PlayerActor(10001) -> center1.GomokuMatchActor] PlayerCheckDayAsk ")
+                    it -> it.startsWith("[ACTOR-RECV][game1.PlayerActor(10001) -> center1.CrossMatchActor] PlayerCheckDayAsk ")
             ));
             assertTrue(capturedActorMessages.stream().anyMatch(
-                    it -> it.startsWith("[ACTOR-SEND][center1.GomokuMatchActor -> game1.PlayerActor(10001)] PlayerCheckDayAnswer cost=")
+                    it -> it.startsWith("[ACTOR-SEND][center1.CrossMatchActor -> game1.PlayerActor(10001)] PlayerCheckDayAnswer cost=")
             ));
             assertTrue(capturedRpcMessages.stream().anyMatch(
                     it -> it.startsWith("[RPC-SEND][center1.DaemonRpcService/ReloadConfig -> game1.PlayerActor(10001)] DaemonReloadConfigAnswer cost=")

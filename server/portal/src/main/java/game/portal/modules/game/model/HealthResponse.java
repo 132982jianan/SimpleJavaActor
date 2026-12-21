@@ -7,6 +7,6 @@ public record HealthResponse(
         String status,
         int gameCount,
         int centerCount,
-        int roomCount
+        int mapCount
 ) {
 }

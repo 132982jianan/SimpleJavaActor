@@ -7,11 +7,11 @@ import game.common.service.registry.ServiceRegistry;
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.clientMessage.registry.PlayerRequestRegistry;
 import game.game.modules.account.actor.AccountActor;
-import game.game.modules.player.model.Player;
+import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.session.actor.SessionActor;
 import game.proto.ClientMsg;
 import game.proto.ErrorCode;
-import game.proto.GomokuMatchStartResp;
+import game.proto.MapUseSkillResp;
 import game.proto.MsgId;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -53,24 +53,26 @@ class ClientMsgRoutingTest {
             for (MsgId id : requests) {
                 if (id == MsgId.MsgHeartBeatReq || id == MsgId.MsgAccountLoginReq) {
                     assertNotNull(registry.find(id, SessionActor.class), "缺少 SessionActor Handler: " + id);
-                } else if (id == MsgId.MsgSectorListReq || id == MsgId.MsgPlayerLoginReq) {
+                } else if (id == MsgId.MsgRoleCreateReq
+                        || id == MsgId.MsgRoleDeleteReq
+                        || id == MsgId.MsgRoleRandomNameReq
+                        || id == MsgId.MsgPlayerLoginReq) {
                     assertNotNull(registry.find(id, AccountActor.class), "缺少 AccountActor Handler: " + id);
                 } else {
-                    assertNotNull(registry.find(id, Player.class), "缺少 Player Handler: " + id);
+                    assertNotNull(registry.find(id, PlayerActor.class), "缺少 PlayerActor Handler: " + id);
                 }
             }
-            assertNull(registry.find(MsgId.MsgPlayerLoginReq, Player.class));
+            assertNull(registry.find(MsgId.MsgPlayerLoginReq, PlayerActor.class));
         } finally {
             SingletonFactory.clear();
         }
     }
 
     @Test
-    void invalidRequestKeepsResponseTypeAndBalance() throws Exception {
-        ClientMsg reply = ClientMsgProtocol.buildInvalidRequestReply(MsgId.MsgGomokuMatchStartReq, 980L);
-        assertEquals(MsgId.MsgGomokuMatchStartResp, reply.getMsgId());
-        GomokuMatchStartResp resp = GomokuMatchStartResp.parseFrom(reply.getBody());
-        assertEquals(980L, resp.getRemainBeans());
+    void invalidRequestKeepsResponseTypeAndErrorCode() throws Exception {
+        ClientMsg reply = ClientMsgProtocol.buildInvalidRequestReply(MsgId.MsgMapUseSkillReq);
+        assertEquals(MsgId.MsgMapUseSkillResp, reply.getMsgId());
+        MapUseSkillResp resp = MapUseSkillResp.parseFrom(reply.getBody());
         assertEquals(ErrorCode.ErrInvalidParam, resp.getCode());
     }
 }

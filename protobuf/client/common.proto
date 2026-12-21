@@ -21,42 +21,105 @@ enum LoginType {
   LoginDebug = 1;   // 调试登录（直接通过 loginName 生成账号）
 }
 
-// 玩家头像配置
-message HeadProfile {
-  int32 avatarId = 1; // 头像资源 ID
-  int32 frameId = 2;  // 头像框资源 ID
-}
-
-// 玩家简要信息（大厅/排行榜/对局通用）
-message PlayerBrief {
-  int64 playerId = 1;               // 玩家唯一 ID
-  string nickname = 2;              // 玩家昵称
-  int32 score = 3;                  // 玩家当前积分
-  int64 beans = 4;                  // 玩家当前豆子余额
-  bool online = 5;                  // 是否在线
-  HeadProfile head = 6;             // 头像配置信息
-  GomokuStatsBrief gomokuStats = 9; // 五子棋战绩摘要
-  int32 sectorId = 17;              // 当前归属区服 ID
-}
-
-// 游戏玩法类型
-enum GameType {
-  GameUnknown = 0; // 未知玩法
-  GameGomoku = 1;  // 经典五子棋（双人）
-}
-
-// 经典五子棋个人战绩摘要
-message GomokuStatsBrief {
-  int32 wins = 1;   // 五子棋累计胜场数
-  int32 losses = 2; // 五子棋累计负场数
-  int32 draws = 3;  // 五子棋累计平局数
-}
-
 // 区服信息
 message SectorInfo {
-  int32 sectorId = 1;      // 区服 ID
-  string sectorName = 2;   // 区服名称
-  int32 status = 3;        // 区服状态（1=流畅 2=拥挤 3=维护）
-  bool hasRole = 4;        // 当前账号是否已在此区服拥有角色
-  string roleNickname = 5; // 已有角色昵称（无角色为空）
+  int32 sectorId = 1;    // 区服 ID（1~10）
+  string sectorName = 2; // 区服名称（1服~10服）
+  int32 status = 3;      // 区服状态（1=流畅 2=拥挤 3=维护）
+}
+
+// 角色列表简要信息
+message RoleSummary {
+  int64 roleId = 1;    // 角色唯一 ID
+  int32 heroId = 2;    // 职业 ID（1=战士 2=法师 3=道士）
+  int32 level = 3;     // 当前等级
+  string nickname = 4; // 角色昵称
+  int32 power = 5;     // 综合战力
+  int32 mapId = 6;     // 上次所在地图 ID
+}
+
+// 背包道具格信息
+message BagItem {
+  int32 index = 1;  // 背包格位索引（0~15）
+  int32 itemId = 2; // 道具配置 ID
+  int32 num = 3;    // 堆叠数量
+}
+
+// 快捷药水槽信息
+message QuickPotionSlot {
+  int32 itemId = 1; // 药水道具 ID（0 表示空）
+  int32 num = 2;    // 剩余数量
+}
+
+// 角色 5 槽装备信息
+message EquipSlots {
+  int32 weapon = 1;        // 武器 ID
+  int32 armorPhysical = 2; // 物抗护甲 ID
+  int32 armorMagic = 3;    // 魔抗法袍 ID
+  int32 hpAdd = 4;         // 血上限饰品 ID
+  int32 mpAdd = 5;         // 蓝上限饰品 ID
+}
+
+// 任务进度信息
+message QuestProgress {
+  int32 questId = 1;  // 任务配置 ID
+  int32 progress = 2; // 当前已完成数量
+  int32 state = 3;    // 状态（0=进行中 1=可领奖 2=已领奖）
+}
+
+// 邮件信息
+message MailInfo {
+  int64 mailId = 1;         // 邮件唯一 ID
+  string title = 2;         // 邮件标题
+  string content = 3;       // 邮件正文
+  int64 gold = 4;           // 附件金币数量
+  int32 itemId = 5;         // 附件道具 ID（0 为无）
+  int32 itemNum = 6;        // 附件道具数量
+  bool claimed = 7;         // 是否已领取附件
+  int64 createdAtMillis = 8;// 发送时间戳（毫秒）
+}
+
+// 每日签到状态
+message SignInStatus {
+  int32 totalDays = 1;      // 累计签到天数（0~7 循环）
+  bool signedToday = 2;     // 今日是否已签到
+  string lastSignDay = 3;   // 上次签到业务日（yyyy-MM-dd）
+}
+
+// 角色全量详情（登录与变动推送复用）
+message PlayerDetail {
+  int64 roleId = 1;               // 角色唯一 ID
+  int32 sectorId = 2;             // 所属区服 ID（1~10）
+  string sectorName = 3;          // 所属区服名（1服~10服）
+  string nickname = 4;            // 角色昵称
+  int32 heroId = 5;               // 职业 ID（1=战士 2=法师 3=道士）
+  int32 level = 6;                // 当前等级
+  int32 exp = 7;                  // 当前经验值
+  int32 nextLevelExp = 8;         // 升级所需经验（-1 满级）
+  int64 gold = 9;                 // 持有金币
+  int32 power = 10;               // 综合战力
+  int32 hp = 11;                  // 当前血量
+  int32 hpMax = 12;               // 最大血量
+  int32 mp = 13;                  // 当前蓝量
+  int32 mpMax = 14;               // 最大蓝量
+  int32 attack = 15;              // 总攻击力
+  int32 armorP = 16;              // 总物理免伤百分比
+  int32 armorM = 17;              // 总魔法免伤百分比
+  int32 mapId = 18;               // 当前所在地图 ID
+  int64 mapIndex = 19;            // 当前所在地图实例 ID
+  bool isCrossMap = 20;           // 当前是否处于跨服地图
+  int32 x = 21;                   // 当前 X 坐标
+  int32 y = 22;                   // 当前 Y 坐标
+  repeated BagItem bag = 23;      // 16 格背包道具列表
+  EquipSlots equip = 24;          // 5 槽装备信息
+  repeated int32 learnedSkills = 25;// 已学习技能 ID 列表
+  repeated int32 skillSlots = 26; // 4 格快捷技能栏 ID 列表
+  QuickPotionSlot hpSlot = 27;    // 快捷红药栏
+  QuickPotionSlot mpSlot = 28;    // 快捷蓝药栏
+  int32 equippedTitleId = 29;     // 当前佩戴称号 ID（0 为未佩戴）
+  repeated int32 unlockedTitles = 30;// 已解锁称号 ID 列表
+  repeated QuestProgress quests = 31;// 任务进度列表
+  SignInStatus signIn = 32;       // 每日签到状态
+  int32 unreadMailCount = 33;     // 未领取附件的邮件数
+  int64 teamId = 34;              // 当前所属队伍 ID（0 为无队伍）
 }

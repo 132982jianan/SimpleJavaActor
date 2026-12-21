@@ -19,19 +19,28 @@ import com.google.gson.JsonObject;
  */
 public final class GlobalConfig extends AbstractBean {
     public GlobalConfig(JsonObject _buf) { 
-        initBeans = _buf.get("initBeans").getAsLong();
-        initScore = _buf.get("initScore").getAsInt();
-        matchEntryFee = _buf.get("matchEntryFee").getAsLong();
-        winRewardBeans = _buf.get("winRewardBeans").getAsLong();
-        drawRefundBeans = _buf.get("drawRefundBeans").getAsLong();
-        scoreWinDelta = _buf.get("scoreWinDelta").getAsInt();
-        scoreLoseDelta = _buf.get("scoreLoseDelta").getAsInt();
-        scoreDrawDelta = _buf.get("scoreDrawDelta").getAsInt();
-        boardSize = _buf.get("boardSize").getAsInt();
-        chatHistoryLimit = _buf.get("chatHistoryLimit").getAsInt();
-        chatMaxContentLen = _buf.get("chatMaxContentLen").getAsInt();
+        serverCount = _buf.get("serverCount").getAsInt();
         defaultSectorId = _buf.get("defaultSectorId").getAsInt();
         defaultSectorName = _buf.get("defaultSectorName").getAsString();
+        maxRolesPerAccount = _buf.get("maxRolesPerAccount").getAsInt();
+        initGold = _buf.get("initGold").getAsLong();
+        bagCapacity = _buf.get("bagCapacity").getAsInt();
+        respawnCooldownSec = _buf.get("respawnCooldownSec").getAsInt();
+        respawnInPlaceGold = _buf.get("respawnInPlaceGold").getAsLong();
+        safeZoneMapId = _buf.get("safeZoneMapId").getAsInt();
+        safeZoneCenterX = _buf.get("safeZoneCenterX").getAsInt();
+        safeZoneCenterY = _buf.get("safeZoneCenterY").getAsInt();
+        safeZoneRadius = _buf.get("safeZoneRadius").getAsInt();
+        dropWeaponOnDeathItemId = _buf.get("dropWeaponOnDeathItemId").getAsInt();
+        copyMatchTimeoutSec = _buf.get("copyMatchTimeoutSec").getAsInt();
+        worldBossMapId = _buf.get("worldBossMapId").getAsInt();
+        worldBossMonsterId = _buf.get("worldBossMonsterId").getAsInt();
+        worldBossRespawnSec = _buf.get("worldBossRespawnSec").getAsInt();
+        crossBossMapId = _buf.get("crossBossMapId").getAsInt();
+        crossBossMonsterId = _buf.get("crossBossMonsterId").getAsInt();
+        teamMaxMembers = _buf.get("teamMaxMembers").getAsInt();
+        chatHistoryLimit = _buf.get("chatHistoryLimit").getAsInt();
+        chatMaxContentLen = _buf.get("chatMaxContentLen").getAsInt();
     }
 
     public static GlobalConfig deserialize(JsonObject _buf) {
@@ -39,57 +48,93 @@ public final class GlobalConfig extends AbstractBean {
     }
 
     /**
-     * 玩家初始豆子数
+     * 开放区服总数（1服~10服）
      */
-    public final long initBeans;
+    public final int serverCount;
     /**
-     * 玩家初始积分
-     */
-    public final int initScore;
-    /**
-     * 快速匹配入场费（豆子）
-     */
-    public final long matchEntryFee;
-    /**
-     * 对局获胜底池奖励（豆子）
-     */
-    public final long winRewardBeans;
-    /**
-     * 对局和棋双方退还（豆子）
-     */
-    public final long drawRefundBeans;
-    /**
-     * 对局获胜积分变动
-     */
-    public final int scoreWinDelta;
-    /**
-     * 对局失败积分变动
-     */
-    public final int scoreLoseDelta;
-    /**
-     * 对局和棋积分变动
-     */
-    public final int scoreDrawDelta;
-    /**
-     * 五子棋棋盘边长
-     */
-    public final int boardSize;
-    /**
-     * 聊天频道内存保留条数
-     */
-    public final int chatHistoryLimit;
-    /**
-     * 单条聊天内容最大字符数
-     */
-    public final int chatMaxContentLen;
-    /**
-     * 默认区服ID（1服）
+     * 默认推荐区服ID
      */
     public final int defaultSectorId;
     /**
      * 默认区服名称
      */
     public final String defaultSectorName;
+    /**
+     * 单服每账号最大角色数
+     */
+    public final int maxRolesPerAccount;
+    /**
+     * 新角色初始金币
+     */
+    public final long initGold;
+    /**
+     * 角色背包总格数
+     */
+    public final int bagCapacity;
+    /**
+     * 安全区回城复活倒计时秒数
+     */
+    public final int respawnCooldownSec;
+    /**
+     * 原地满血复活消耗金币
+     */
+    public final long respawnInPlaceGold;
+    /**
+     * 比奇安全区所在地图ID
+     */
+    public final int safeZoneMapId;
+    /**
+     * 比奇安全区中心X（像素）
+     */
+    public final int safeZoneCenterX;
+    /**
+     * 比奇安全区中心Y（像素）
+     */
+    public final int safeZoneCenterY;
+    /**
+     * 比奇安全区半径（像素）
+     */
+    public final int safeZoneRadius;
+    /**
+     * 死亡必爆极品武器ID（屠龙宝刀）
+     */
+    public final int dropWeaponOnDeathItemId;
+    /**
+     * 跨服副本匹配超时自动开启秒数
+     */
+    public final int copyMatchTimeoutSec;
+    /**
+     * 本服世界Boss所在地图ID
+     */
+    public final int worldBossMapId;
+    /**
+     * 本服世界Boss怪物ID（赤月恶魔）
+     */
+    public final int worldBossMonsterId;
+    /**
+     * 世界Boss刷新间隔秒数
+     */
+    public final int worldBossRespawnSec;
+    /**
+     * 跨服秘境Boss地图ID
+     */
+    public final int crossBossMapId;
+    /**
+     * 跨服秘境Boss怪物ID（暗之魔龙教主）
+     */
+    public final int crossBossMonsterId;
+    /**
+     * 队伍最大成员数
+     */
+    public final int teamMaxMembers;
+    /**
+     * 聊天频道历史保留条数
+     */
+    public final int chatHistoryLimit;
+    /**
+     * 单条聊天内容最大字符数
+     */
+    public final int chatMaxContentLen;
 
     public static final int __ID__ = -958250779;
     
@@ -99,19 +144,28 @@ public final class GlobalConfig extends AbstractBean {
     @Override
     public String toString() {
         return "{ "
-        + "initBeans:" + initBeans + ","
-        + "initScore:" + initScore + ","
-        + "matchEntryFee:" + matchEntryFee + ","
-        + "winRewardBeans:" + winRewardBeans + ","
-        + "drawRefundBeans:" + drawRefundBeans + ","
-        + "scoreWinDelta:" + scoreWinDelta + ","
-        + "scoreLoseDelta:" + scoreLoseDelta + ","
-        + "scoreDrawDelta:" + scoreDrawDelta + ","
-        + "boardSize:" + boardSize + ","
-        + "chatHistoryLimit:" + chatHistoryLimit + ","
-        + "chatMaxContentLen:" + chatMaxContentLen + ","
+        + "serverCount:" + serverCount + ","
         + "defaultSectorId:" + defaultSectorId + ","
         + "defaultSectorName:" + defaultSectorName + ","
+        + "maxRolesPerAccount:" + maxRolesPerAccount + ","
+        + "initGold:" + initGold + ","
+        + "bagCapacity:" + bagCapacity + ","
+        + "respawnCooldownSec:" + respawnCooldownSec + ","
+        + "respawnInPlaceGold:" + respawnInPlaceGold + ","
+        + "safeZoneMapId:" + safeZoneMapId + ","
+        + "safeZoneCenterX:" + safeZoneCenterX + ","
+        + "safeZoneCenterY:" + safeZoneCenterY + ","
+        + "safeZoneRadius:" + safeZoneRadius + ","
+        + "dropWeaponOnDeathItemId:" + dropWeaponOnDeathItemId + ","
+        + "copyMatchTimeoutSec:" + copyMatchTimeoutSec + ","
+        + "worldBossMapId:" + worldBossMapId + ","
+        + "worldBossMonsterId:" + worldBossMonsterId + ","
+        + "worldBossRespawnSec:" + worldBossRespawnSec + ","
+        + "crossBossMapId:" + crossBossMapId + ","
+        + "crossBossMonsterId:" + crossBossMonsterId + ","
+        + "teamMaxMembers:" + teamMaxMembers + ","
+        + "chatHistoryLimit:" + chatHistoryLimit + ","
+        + "chatMaxContentLen:" + chatMaxContentLen + ","
         + "}";
     }
 }

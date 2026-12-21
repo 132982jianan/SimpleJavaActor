@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "name": "玛法新秀",
+    "color": "#7bd389",
+    "bonusPower": 50,
+    "bonusAttack": 3,
+    "bonusHp": 20,
+    "desc": "完成主线任务【初出比奇】解锁"
+  },
+  {
+    "id": 2,
+    "name": "沙城勇士",
+    "color": "#4cc9f0",
+    "bonusPower": 120,
+    "bonusAttack": 8,
+    "bonusHp": 50,
+    "desc": "角色达到 2 级完成成长任务解锁"
+  },
+  {
+    "id": 3,
+    "name": "屠龙战神",
+    "color": "#ffb703",
+    "bonusPower": 500,
+    "bonusAttack": 25,
+    "bonusHp": 150,
+    "desc": "佩戴传世神兵【屠龙宝刀】解锁"
+  },
+  {
+    "id": 4,
+    "name": "屠魔先锋",
+    "color": "#f72585",
+    "bonusPower": 300,
+    "bonusAttack": 15,
+    "bonusHp": 100,
+    "desc": "参与讨伐世界 Boss 解锁"
+  },
+  {
+    "id": 5,
+    "name": "跨服霸主",
+    "color": "#c77dff",
+    "bonusPower": 420,
+    "bonusAttack": 20,
+    "bonusHp": 120,
+    "desc": "踏足魔龙巢穴跨服试炼解锁"
+  }
+]

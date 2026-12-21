@@ -5,29 +5,27 @@ import game.common.xls.GlobalConfig;
 import game.common.xls.Tables;
 
 /*
- 功能：房间聊天消息长度和内存保留历史条数配置模块。
+ 功能：多频道聊天容量与长度限制配置模块。
  */
 public final class ChatConfigModule implements IConfigModule {
-    private static volatile int chatHistoryLimit = 50;
-    private static volatile int chatMaxContentLen = 200;
+    private static volatile int historyLimit = 50;
+    private static volatile int maxContentLen = 200;
 
-    public static int getChatHistoryLimit() {
-        return chatHistoryLimit;
+    public static int getHistoryLimit() {
+        return historyLimit;
     }
 
-    public static int getChatMaxContentLen() {
-        return chatMaxContentLen;
+    public static int getMaxContentLen() {
+        return maxContentLen;
     }
 
     @Override
     public void loadConfig(Tables tables) {
-        GlobalConfig globalConfig = tables.getTbGlobalConfig().data();
-        int chatHistoryLimitTmp = globalConfig.chatHistoryLimit;
-        int chatMaxContentLenTmp = globalConfig.chatMaxContentLen;
-        if (chatMaxContentLenTmp < 0 || chatHistoryLimitTmp < 0) {
-            throw new IllegalArgumentException("聊天长度和历史条数不能为负");
+        GlobalConfig global = tables.getTbGlobalConfig().data();
+        if (global.chatHistoryLimit <= 0 || global.chatMaxContentLen <= 0) {
+            throw new IllegalArgumentException("ChatConfigModule 配置非法");
         }
-        chatHistoryLimit = chatHistoryLimitTmp;
-        chatMaxContentLen = chatMaxContentLenTmp;
+        historyLimit = global.chatHistoryLimit;
+        maxContentLen = global.chatMaxContentLen;
     }
 }

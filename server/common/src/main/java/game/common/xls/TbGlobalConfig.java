@@ -29,56 +29,92 @@ public final class TbGlobalConfig {
 
 
     /**
-     * 玩家初始豆子数
+     * 开放区服总数（1服~10服）
      */
-     public long getInitBeans() { return _data.initBeans; }
+     public int getServerCount() { return _data.serverCount; }
     /**
-     * 玩家初始积分
-     */
-     public int getInitScore() { return _data.initScore; }
-    /**
-     * 快速匹配入场费（豆子）
-     */
-     public long getMatchEntryFee() { return _data.matchEntryFee; }
-    /**
-     * 对局获胜底池奖励（豆子）
-     */
-     public long getWinRewardBeans() { return _data.winRewardBeans; }
-    /**
-     * 对局和棋双方退还（豆子）
-     */
-     public long getDrawRefundBeans() { return _data.drawRefundBeans; }
-    /**
-     * 对局获胜积分变动
-     */
-     public int getScoreWinDelta() { return _data.scoreWinDelta; }
-    /**
-     * 对局失败积分变动
-     */
-     public int getScoreLoseDelta() { return _data.scoreLoseDelta; }
-    /**
-     * 对局和棋积分变动
-     */
-     public int getScoreDrawDelta() { return _data.scoreDrawDelta; }
-    /**
-     * 五子棋棋盘边长
-     */
-     public int getBoardSize() { return _data.boardSize; }
-    /**
-     * 聊天频道内存保留条数
-     */
-     public int getChatHistoryLimit() { return _data.chatHistoryLimit; }
-    /**
-     * 单条聊天内容最大字符数
-     */
-     public int getChatMaxContentLen() { return _data.chatMaxContentLen; }
-    /**
-     * 默认区服ID（1服）
+     * 默认推荐区服ID
      */
      public int getDefaultSectorId() { return _data.defaultSectorId; }
     /**
      * 默认区服名称
      */
      public String getDefaultSectorName() { return _data.defaultSectorName; }
+    /**
+     * 单服每账号最大角色数
+     */
+     public int getMaxRolesPerAccount() { return _data.maxRolesPerAccount; }
+    /**
+     * 新角色初始金币
+     */
+     public long getInitGold() { return _data.initGold; }
+    /**
+     * 角色背包总格数
+     */
+     public int getBagCapacity() { return _data.bagCapacity; }
+    /**
+     * 安全区回城复活倒计时秒数
+     */
+     public int getRespawnCooldownSec() { return _data.respawnCooldownSec; }
+    /**
+     * 原地满血复活消耗金币
+     */
+     public long getRespawnInPlaceGold() { return _data.respawnInPlaceGold; }
+    /**
+     * 比奇安全区所在地图ID
+     */
+     public int getSafeZoneMapId() { return _data.safeZoneMapId; }
+    /**
+     * 比奇安全区中心X（像素）
+     */
+     public int getSafeZoneCenterX() { return _data.safeZoneCenterX; }
+    /**
+     * 比奇安全区中心Y（像素）
+     */
+     public int getSafeZoneCenterY() { return _data.safeZoneCenterY; }
+    /**
+     * 比奇安全区半径（像素）
+     */
+     public int getSafeZoneRadius() { return _data.safeZoneRadius; }
+    /**
+     * 死亡必爆极品武器ID（屠龙宝刀）
+     */
+     public int getDropWeaponOnDeathItemId() { return _data.dropWeaponOnDeathItemId; }
+    /**
+     * 跨服副本匹配超时自动开启秒数
+     */
+     public int getCopyMatchTimeoutSec() { return _data.copyMatchTimeoutSec; }
+    /**
+     * 本服世界Boss所在地图ID
+     */
+     public int getWorldBossMapId() { return _data.worldBossMapId; }
+    /**
+     * 本服世界Boss怪物ID（赤月恶魔）
+     */
+     public int getWorldBossMonsterId() { return _data.worldBossMonsterId; }
+    /**
+     * 世界Boss刷新间隔秒数
+     */
+     public int getWorldBossRespawnSec() { return _data.worldBossRespawnSec; }
+    /**
+     * 跨服秘境Boss地图ID
+     */
+     public int getCrossBossMapId() { return _data.crossBossMapId; }
+    /**
+     * 跨服秘境Boss怪物ID（暗之魔龙教主）
+     */
+     public int getCrossBossMonsterId() { return _data.crossBossMonsterId; }
+    /**
+     * 队伍最大成员数
+     */
+     public int getTeamMaxMembers() { return _data.teamMaxMembers; }
+    /**
+     * 聊天频道历史保留条数
+     */
+     public int getChatHistoryLimit() { return _data.chatHistoryLimit; }
+    /**
+     * 单条聊天内容最大字符数
+     */
+     public int getChatMaxContentLen() { return _data.chatMaxContentLen; }
 
 }

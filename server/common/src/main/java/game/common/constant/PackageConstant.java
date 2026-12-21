@@ -16,8 +16,8 @@ public final class PackageConstant {
     // Center 中心服单例生命周期组件扫描包
     public static final String CENTER_SERVICES = "game.center";
 
-    // Room 房间服单例生命周期组件扫描包
-    public static final String ROOM_SERVICES = "game.room";
+    // Map 跨服地图服单例生命周期组件扫描包
+    public static final String MAP_SERVICES = "game.map";
 
     // Insight 运维服单例生命周期组件扫描包
     public static final String INSIGHT_SERVICES = "game.insight";

@@ -2,10 +2,12 @@ package game.common.db;
 
 import game.common.mongo.DbDocument;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import org.bson.codecs.pojo.annotations.BsonId;
 
 /*
- 功能：账号持久化文档（集合名：Account），用于 Game 跨服原子占位与互踢。
+ 功能：全局账号持久化文档（集合名：Account，存放于 mmo_global），用于 1~10 服跨服原子占位与互踢。
  */
 public final class DbAccount implements DbDocument<String> {
     @BsonId
@@ -13,8 +15,8 @@ public final class DbAccount implements DbDocument<String> {
     private String loginName = "";
     private Integer gameId;
     private Instant loginInstant;
-    private long playerId;
-    private int sectorId;
+    private int lastSectorId = 1;
+    private Map<String, Long> sector2LastRoleIdMap = new HashMap<>();
     private Instant createdAt;
 
     public DbAccount() {
@@ -25,16 +27,14 @@ public final class DbAccount implements DbDocument<String> {
             String loginName,
             Integer gameId,
             Instant loginInstant,
-            long playerId,
-            int sectorId,
+            int lastSectorId,
             Instant createdAt
     ) {
         this.id = id;
         this.loginName = loginName;
         this.gameId = gameId;
         this.loginInstant = loginInstant;
-        this.playerId = playerId;
-        this.sectorId = sectorId;
+        this.lastSectorId = lastSectorId;
         this.createdAt = createdAt;
     }
 
@@ -71,20 +71,32 @@ public final class DbAccount implements DbDocument<String> {
         this.loginInstant = loginInstant;
     }
 
-    public long getPlayerId() {
-        return playerId;
+    public int getLastSectorId() {
+        return lastSectorId;
     }
 
-    public void setPlayerId(long playerId) {
-        this.playerId = playerId;
+    public void setLastSectorId(int lastSectorId) {
+        this.lastSectorId = lastSectorId;
     }
 
-    public int getSectorId() {
-        return sectorId;
+    public Map<String, Long> getSector2LastRoleIdMap() {
+        if (sector2LastRoleIdMap == null) {
+            sector2LastRoleIdMap = new HashMap<>();
+        }
+        return sector2LastRoleIdMap;
     }
 
-    public void setSectorId(int sectorId) {
-        this.sectorId = sectorId;
+    public void setSector2LastRoleIdMap(Map<String, Long> sector2LastRoleIdMap) {
+        this.sector2LastRoleIdMap = sector2LastRoleIdMap != null ? new HashMap<>(sector2LastRoleIdMap) : new HashMap<>();
+    }
+
+    public long getLastRoleId(int sectorId) {
+        Long value = getSector2LastRoleIdMap().get(String.valueOf(sectorId));
+        return value != null ? value : 0L;
+    }
+
+    public void putLastRoleId(int sectorId, long roleId) {
+        getSector2LastRoleIdMap().put(String.valueOf(sectorId), roleId);
     }
 
     public Instant getCreatedAt() {

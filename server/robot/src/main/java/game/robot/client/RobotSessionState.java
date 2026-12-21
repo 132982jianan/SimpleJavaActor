@@ -1,37 +1,53 @@
 package game.robot.client;
 
-import game.proto.GomokuPieceColor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /*
- 功能：单个压测机器人运行期状态（账号、角色、棋盘占用、当前回合与轮次标记）。
+ 功能：单个传奇 MMO 压测机器人运行期状态（账号、区服、角色、地图实体坐标与目标怪物）。
  */
 public final class RobotSessionState {
     private final String loginName;
-    private volatile long playerId;
+    private final int heroId;
+    private volatile int sectorId = 1;
+    private volatile long roleId;
     private volatile boolean loggedIn;
-    private volatile boolean inRoom;
-    private volatile long roomId;
-    private volatile GomokuPieceColor myColor = GomokuPieceColor.GomokuPieceNone;
-    private volatile GomokuPieceColor currentTurn = GomokuPieceColor.GomokuPieceNone;
-    private volatile int boardSize = 15;
-    private volatile int[][] cells = new int[15][15];
-    private final AtomicBoolean moveInFlight = new AtomicBoolean(false);
+    private volatile boolean inMap;
+    private volatile int mapId = 1;
+    private volatile int meEntityId;
+    private volatile int x = 1000;
+    private volatile int y = 1000;
+    private volatile int nearestMonsterEntityId;
+    private volatile int nearestMonsterX;
+    private volatile int nearestMonsterY;
+    private final AtomicBoolean actionInFlight = new AtomicBoolean(false);
 
-    public RobotSessionState(String loginName) {
+    public RobotSessionState(String loginName, int heroId) {
         this.loginName = loginName;
+        this.heroId = heroId;
     }
 
     public String getLoginName() {
         return loginName;
     }
 
-    public long getPlayerId() {
-        return playerId;
+    public int getHeroId() {
+        return heroId;
     }
 
-    public void setPlayerId(long playerId) {
-        this.playerId = playerId;
+    public int getSectorId() {
+        return sectorId;
+    }
+
+    public void setSectorId(int sectorId) {
+        this.sectorId = sectorId;
+    }
+
+    public long getRoleId() {
+        return roleId;
+    }
+
+    public void setRoleId(long roleId) {
+        this.roleId = roleId;
     }
 
     public boolean isLoggedIn() {
@@ -42,81 +58,75 @@ public final class RobotSessionState {
         this.loggedIn = loggedIn;
     }
 
-    public boolean isInRoom() {
-        return inRoom;
+    public boolean isInMap() {
+        return inMap;
     }
 
-    public void setInRoom(boolean inRoom) {
-        this.inRoom = inRoom;
+    public void setInMap(boolean inMap) {
+        this.inMap = inMap;
     }
 
-    public long getRoomId() {
-        return roomId;
+    public int getMapId() {
+        return mapId;
     }
 
-    public void setRoomId(long roomId) {
-        this.roomId = roomId;
+    public void setMapId(int mapId) {
+        this.mapId = mapId;
     }
 
-    public GomokuPieceColor getMyColor() {
-        return myColor;
+    public int getMeEntityId() {
+        return meEntityId;
     }
 
-    public void setMyColor(GomokuPieceColor myColor) {
-        this.myColor = myColor;
+    public void setMeEntityId(int meEntityId) {
+        this.meEntityId = meEntityId;
     }
 
-    public GomokuPieceColor getCurrentTurn() {
-        return currentTurn;
+    public int getX() {
+        return x;
     }
 
-    public void setCurrentTurn(GomokuPieceColor currentTurn) {
-        this.currentTurn = currentTurn;
+    public void setX(int x) {
+        this.x = x;
     }
 
-    public int getBoardSize() {
-        return boardSize;
+    public int getY() {
+        return y;
     }
 
-    public void resetBoard(int size) {
-        int resolvedSize = size > 0 ? size : 15;
-        this.boardSize = resolvedSize;
-        this.cells = new int[resolvedSize][resolvedSize];
+    public void setY(int y) {
+        this.y = y;
     }
 
-    public void setCell(int x, int y, int colorValue) {
-        int[][] grid = this.cells;
-        if (x >= 0 && x < grid.length && y >= 0 && y < grid.length) {
-            grid[x][y] = colorValue;
+    public int getNearestMonsterEntityId() {
+        return nearestMonsterEntityId;
+    }
+
+    public int getNearestMonsterX() {
+        return nearestMonsterX;
+    }
+
+    public int getNearestMonsterY() {
+        return nearestMonsterY;
+    }
+
+    public void updateNearestMonster(int entityId, int mx, int my) {
+        this.nearestMonsterEntityId = entityId;
+        this.nearestMonsterX = mx;
+        this.nearestMonsterY = my;
+    }
+
+    public void clearNearestMonster(int entityId) {
+        if (this.nearestMonsterEntityId == entityId) {
+            this.nearestMonsterEntityId = 0;
         }
     }
 
-    public int[] pickEmptyCell() {
-        int[][] grid = this.cells;
-        int size = grid.length;
-        int center = size / 2;
-        if (grid[center][center] == 0) {
-            return new int[]{center, center};
-        }
-        for (int radius = 1; radius < size; radius++) {
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dy = -radius; dy <= radius; dy++) {
-                    int x = center + dx;
-                    int y = center + dy;
-                    if (x >= 0 && x < size && y >= 0 && y < size && grid[x][y] == 0) {
-                        return new int[]{x, y};
-                    }
-                }
-            }
-        }
-        return null;
+    public boolean tryMarkActionInFlight() {
+        return actionInFlight.compareAndSet(false, true);
     }
 
-    public boolean tryMarkMoveInFlight() {
-        return moveInFlight.compareAndSet(false, true);
-    }
-
-    public void clearMoveInFlight() {
-        moveInFlight.set(false);
+    public void clearActionInFlight() {
+        actionInFlight.set(false);
     }
 }

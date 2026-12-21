@@ -1,20 +1,30 @@
 package game.game.modules.account.manager;
 
 import com.google.protobuf.Message;
+import com.mongodb.client.model.Filters;
 import game.common.actor.ActorManagerService;
 import game.common.constant.GameConstants;
 import game.common.context.NodeContext;
 import game.common.db.DbAccount;
-import game.common.db.DbPlayer;
+import game.common.db.DbRole;
+import game.common.db.model.BagItemDoc;
+import game.common.db.model.MailDoc;
+import game.common.db.model.QuestProgressDoc;
+import game.common.db.model.QuickPotionDoc;
 import game.common.log.MsgLog;
 import game.common.modules.account.config.AccountConfigModule;
 import game.common.modules.id.IdService;
+import game.common.modules.legend.config.LegendConfigModule;
+import game.common.modules.legend.util.LegendTextUtil;
+import game.common.modules.player.config.PlayerConfigModule;
 import game.common.mongo.Db;
 import game.common.nacos.NodeId;
 import game.common.proto.ClientMsgProtocol;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.common.time.GameClock;
+import game.common.xls.HeroConfig;
+import game.common.xls.QuestConfig;
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.clientMessage.registry.PlayerRequestRegistry;
 import game.game.modules.account.actor.AccountActor;
@@ -28,8 +38,12 @@ import game.proto.ErrorCode;
 import game.proto.LogoutReason;
 import game.proto.PlayerLoginReq;
 import game.proto.PlayerLoginResp;
-import game.proto.SectorInfo;
-import game.proto.SectorListResp;
+import game.proto.RoleCreateReq;
+import game.proto.RoleCreateResp;
+import game.proto.RoleDeleteReq;
+import game.proto.RoleDeleteResp;
+import game.proto.RoleRandomNameReq;
+import game.proto.RoleRandomNameResp;
 import game.rpc.proto.AccountHeartbeatAsk;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
@@ -46,24 +60,25 @@ import game.rpc.proto.PlayerLogoutAsk;
 import game.rpc.proto.SessionKickAsk;
 import game.rpc.proto.SessionPushAsk;
 import java.time.Instant;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：AccountActor 生命周期、MongoDB 原子占位互踢、固定 1 服选服与全 Protobuf 邮箱投递管理器。
+ 功能：AccountActor 生命周期、全局账号跨服原子占位互踢、本服多角色（最多 3 角色战法道创角/删角/选角）管理器。
  */
 public final class AccountActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(AccountActorManager.class);
 
-    // 向客户端会话推送登录/区服响应并在重入互踢或登出时踢下旧连接
+    // 向客户端会话推送登录与角色管理响应，并在重入互踢或登出时踢下旧连接
     private SessionService sessionService;
-    // 查找 AccountActor 阶段可处理的客户端协议处理器（如选服与角色登录）
+    // 查找 AccountActor 阶段可处理的客户端协议处理器（创角/删角/随机昵称/选角登录）
     private PlayerRequestRegistry playerRequestRegistry;
     // 向 AccountActor 邮箱投递登录、登出、心跳、消息转发与停服关闭指令
     private ActorManagerService actorManagerService;
-    // 首次建角时分配全局唯一的玩家 ID
+    // 分配本服全局唯一角色 ID 与新手欢迎邮件 ID
     private IdService idService;
-    // 触发玩家角色上线/下线以及将已登录角色的上行业务消息和心跳转发至 PlayerActor
+    // 触发选定角色上线/下线以及将已登录角色的上行业务消息和心跳转发至 PlayerActor
     private PlayerService playerService;
 
     @Override
@@ -75,9 +90,6 @@ public final class AccountActorManager implements IService {
         playerService = PlayerService.getIns();
     }
 
-    /*
-     功能：直接透传 GameAccountLoginAsk Protobuf 执行账号登录原子占位。
-     */
     public GameAccountLoginAnswer callAccountActorLogin(GameAccountLoginAsk request) {
         GameAccountLoginAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
@@ -93,9 +105,6 @@ public final class AccountActorManager implements IService {
                 .build();
     }
 
-    /*
-     功能：直接透传 GameAccountLogoutAsk Protobuf 执行账号登出清理。
-     */
     public GameAccountLogoutAnswer callAccountActorLogout(GameAccountLogoutAsk request) {
         GameAccountLogoutAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
@@ -104,17 +113,11 @@ public final class AccountActorManager implements IService {
         return answer != null ? answer : GameAccountLogoutAnswer.newBuilder().setOk(false).build();
     }
 
-    /*
-     功能：直接透传 GameClientMsgAsk Protobuf 异步投递客户端上行消息。
-     */
     public GameClientMsgAnswer postAccountActorClientMsg(GameClientMsgAsk request) {
         boolean ok = actorManagerService.postProto(new AccountActorId(request.getAccountId()), request);
         return GameClientMsgAnswer.newBuilder().setOk(ok).build();
     }
 
-    /*
-     功能：直接透传 GameKickAccountAsk Protobuf 踢出旧连接。
-     */
     public GameKickAccountAnswer callAccountActorKick(GameKickAccountAsk request) {
         GameKickAccountAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
@@ -123,9 +126,6 @@ public final class AccountActorManager implements IService {
         return answer != null ? answer : GameKickAccountAnswer.newBuilder().setOk(false).build();
     }
 
-    /*
-     功能：将已登录会话的心跳异步投递到本机 AccountActor。
-     */
     public void postAccountActorHeartbeat(String accountId, long sessionId) {
         actorManagerService.postProto(
                 new AccountActorId(accountId),
@@ -133,9 +133,6 @@ public final class AccountActorManager implements IService {
         );
     }
 
-    /*
-     功能：停服时通过 Protobuf 广播踢出本节点全部在线账号并等待优雅落库完成。
-     */
     public void callAllAccountActorShutdown() {
         actorManagerService.finalizeProto(
                 AccountActorId.class,
@@ -147,13 +144,13 @@ public final class AccountActorManager implements IService {
     }
 
     /*
-     功能：校验账号并争取本节点 MongoDB 原子登录占位，发现旧会话时触发同服或跨服互踢。
+     功能：校验账号并争取全局 MongoDB 原子占位，触发同服或跨服互踢，成功后拉取本服角色列表返回客户端。
      */
     public GameAccountLoginAnswer handleLogin(AccountActor actor, GameAccountLoginAsk req, boolean spawning) {
         String accountId = actor.getActorId().accountId();
 
         if (!spawning) {
-            logger.info("同 Game 账号重入互踢: accountId={}", accountId);
+            logger.info("同服账号重入互踢: accountId={}", accountId);
             performAccountLogout(
                     actor,
                     LogoutReason.LogoutOtherLogin,
@@ -167,14 +164,14 @@ public final class AccountActorManager implements IService {
                     .build();
         }
 
-        int selfGameId = NodeContext.getNodeId().id();
+        int selfSectorId = NodeContext.getNodeId().id();
         long physicalNow = GameClock.systemNowMillis();
         Instant physicalInstant = Instant.ofEpochMilli(physicalNow);
         DbAccount dbAccount = Db.dbAccount.findOneNullAndUpdate(
                 accountId,
                 "gameId",
-                selfGameId,
-                selfGameId,
+                selfSectorId,
+                selfSectorId,
                 "loginInstant",
                 physicalInstant
         );
@@ -183,10 +180,9 @@ public final class AccountActorManager implements IService {
             DbAccount newAccount = new DbAccount(
                     accountId,
                     req.getLoginName(),
-                    selfGameId,
+                    selfSectorId,
                     physicalInstant,
-                    idService.newPlayerId().value(),
-                    AccountConfigModule.getDefaultSector().getSectorId(),
+                    selfSectorId,
                     GameClock.now()
             );
             if (Db.dbAccount.insert(newAccount)) {
@@ -195,24 +191,29 @@ public final class AccountActorManager implements IService {
         }
 
         if (dbAccount == null) {
-            kickRemoteOrClearStale(accountId, selfGameId, physicalNow);
+            kickRemoteOrClearStale(accountId, selfSectorId, physicalNow);
             actor.close();
             return GameAccountLoginAnswer.newBuilder()
                     .setOk(false)
                     .setErrorCode(ErrorCode.LoginAlreadyLogin)
-                    .setMessage("账号正在其他大厅在线，已触发踢出，请重新登录")
+                    .setMessage("账号已在其他区服在线，已触发踢出，请重新登录")
                     .build();
         }
 
         actor.setState(new AccountActorState(dbAccount, req.getSessionId()));
 
-        SectorInfo defaultSector = resolveDefaultSectorInfo(dbAccount);
-        AccountLoginResp accountLoginResponse = AccountLoginResp.newBuilder()
+        List<DbRole> roles = loadAccountRoles(accountId);
+        AccountLoginResp.Builder respBuilder = AccountLoginResp.newBuilder()
                 .setAccountId(accountId)
-                .setDefaultSector(defaultSector)
-                .build();
-        postToClient(req.getSessionId(), accountId, null, accountLoginResponse);
-        logger.info("AccountActor 登录占位成功: accountId={}, gameId={}", accountId, selfGameId);
+                .setSectorId(selfSectorId)
+                .setSectorName(AccountConfigModule.formatSectorName(selfSectorId))
+                .setLastRoleId(dbAccount.getLastRoleId(selfSectorId));
+        for (DbRole role : roles) {
+            respBuilder.addRoles(role.toSummary());
+        }
+        postToClient(req.getSessionId(), accountId, null, respBuilder.build());
+        logger.info("AccountActor 登录占位成功: accountId={}, sector={}服, roleCount={}",
+                accountId, selfSectorId, roles.size());
         return GameAccountLoginAnswer.newBuilder()
                 .setOk(true)
                 .setErrorCode(ErrorCode.ErrOk)
@@ -234,7 +235,7 @@ public final class AccountActorManager implements IService {
                 GameKickAccountAsk.newBuilder()
                         .setAccountId(accountId)
                         .setReason(LogoutReason.LogoutOtherLogin)
-                        .setMessage("您的账号在其他设备登录，已被迫下线")
+                        .setMessage("您的账号在其他区服/设备登录，已被迫下线")
                         .build()
         ));
 
@@ -252,13 +253,10 @@ public final class AccountActorManager implements IService {
                     existingAccount.getLoginInstant(),
                     null
             );
-            logger.warn("目标 Game 失联且占位超 1 分钟，已原子清理过期占位: accountId={}, oldGameId={}", accountId, oldGameId);
+            logger.warn("目标区服失联且占位超 1 分钟，已原子清理过期占位: accountId={}, oldGameId={}", accountId, oldGameId);
         }
     }
 
-    /*
-     功能：检查断线会话是否仍属于该账号，再释放账号占位。
-     */
     public void handleLogout(AccountActor actor, GameAccountLogoutAsk req) {
         if (!actor.hasState()) {
             actor.close();
@@ -270,9 +268,6 @@ public final class AccountActorManager implements IService {
         performAccountLogout(actor, req.getReason(), "连接断开", false);
     }
 
-    /*
-     功能：等待玩家下线保存，释放账号占位并按退出原因踢出或关闭连接。
-     */
     public void performAccountLogout(AccountActor actor, LogoutReason reason, String message, boolean kickClient) {
         if (!actor.hasState()) {
             actor.close();
@@ -297,10 +292,10 @@ public final class AccountActorManager implements IService {
                 previous.getLoginName(),
                 null,
                 null,
-                previous.getPlayerId(),
-                previous.getSectorId(),
+                previous.getLastSectorId(),
                 previous.getCreatedAt()
         );
+        cleared.setSector2LastRoleIdMap(previous.getSector2LastRoleIdMap());
         Db.dbAccount.replaceOne(
                 "gameId",
                 previous.getGameId(),
@@ -321,9 +316,6 @@ public final class AccountActorManager implements IService {
                 actor.getActorId().accountId(), reason);
     }
 
-    /*
-     功能：核对当前账号会话并将心跳转发至在线 PlayerActor。
-     */
     public void handleHeartbeat(AccountActor actor, AccountHeartbeatAsk req) {
         if (!actor.hasState()) {
             return;
@@ -338,9 +330,6 @@ public final class AccountActorManager implements IService {
         }
     }
 
-    /*
-     功能：校验当前账号会话并将协议投递给账号或玩家处理器。
-     */
     public void handleClientMsg(AccountActor actor, GameClientMsgAsk req) {
         if (!actor.hasState()) {
             return;
@@ -375,7 +364,7 @@ public final class AccountActorManager implements IService {
         Long playerId = state.getPlayerId();
         if (playerId == null) {
             MsgLog.logClientRecvBytes(actor.getActorId().accountId(), null, req.getMsgId(), req.getBody());
-            logger.warn("玩家尚未进入 1 服，忽略消息: accountId={}, msgId={}",
+            logger.warn("玩家尚未选择角色进入游戏，忽略消息: accountId={}, msgId={}",
                     actor.getActorId().accountId(), req.getMsgId());
             return;
         }
@@ -390,72 +379,190 @@ public final class AccountActorManager implements IService {
     }
 
     /*
-     功能：返回固定 1 服区服列表（来自 AccountConfigModule）。
+     功能：处理本服创建传奇角色（战法道三选一、最多 3 角色、昵称合法性与敏感词校验、赠送新手药水与欢迎邮件）。
      */
-    public void handleSectorList(AccountActorState state) {
-        SectorInfo sectorInfo = resolveDefaultSectorInfo(state.getDbAccount());
-        SectorListResp response = SectorListResp.newBuilder()
-                .addSectors(sectorInfo)
-                .build();
-        postToClient(state.getSessionId(), state.getDbAccount().getId(), state.getPlayerId(), response);
-    }
-
-    /*
-     功能：校验固定 1 服选服请求并触发 PlayerActor 初始化角色登录。
-     */
-    public void handlePlayerLogin(AccountActor actor, PlayerLoginReq request) {
+    public void handleRoleCreate(AccountActor actor, RoleCreateReq request) {
         AccountActorState state = actor.getState();
-        SectorInfo defaultSector = AccountConfigModule.getDefaultSector();
-        int requestedSectorId = request.getSectorId() > 0 ? request.getSectorId() : defaultSector.getSectorId();
-        if (requestedSectorId != defaultSector.getSectorId()) {
-            postToClient(
-                    state.getSessionId(),
-                    state.getDbAccount().getId(),
-                    state.getPlayerId(),
-                    PlayerLoginResp.newBuilder().setCode(ErrorCode.LoginSectorNotFound).build()
-            );
+        String accountId = state.getDbAccount().getId();
+        int sectorId = NodeContext.getNodeId().id();
+
+        HeroConfig heroCfg = LegendConfigModule.getHero(request.getHeroId());
+        if (heroCfg == null) {
+            postToClient(state.getSessionId(), accountId, null,
+                    RoleCreateResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build());
+            return;
+        }
+        String nickname = request.getNickname() != null ? request.getNickname().trim() : "";
+        if (nickname.length() < 2 || nickname.length() > 12 || LegendTextUtil.containsSensitiveWord(nickname)) {
+            postToClient(state.getSessionId(), accountId, null,
+                    RoleCreateResp.newBuilder().setCode(ErrorCode.RoleNameInvalid).build());
             return;
         }
 
-        long playerId = state.getDbAccount().getPlayerId();
+        List<DbRole> existingRoles = loadAccountRoles(accountId);
+        if (existingRoles.size() >= AccountConfigModule.getMaxRolesPerAccount()) {
+            postToClient(state.getSessionId(), accountId, null,
+                    RoleCreateResp.newBuilder().setCode(ErrorCode.RoleLimitReached).build());
+            return;
+        }
+        DbRole duplicateName = Db.dbRole.findFirst(Filters.and(
+                Filters.eq("nickname", nickname),
+                Filters.eq("deleted", false)
+        ));
+        if (duplicateName != null) {
+            postToClient(state.getSessionId(), accountId, null,
+                    RoleCreateResp.newBuilder().setCode(ErrorCode.RoleNameDuplicate).build());
+            return;
+        }
+
+        long newRoleId = idService.newRoleId(sectorId).value();
+        DbRole role = new DbRole();
+        role.setId(newRoleId);
+        role.setAccountId(accountId);
+        role.setSectorId(sectorId);
+        role.setNickname(nickname);
+        role.setHeroId(heroCfg.id);
+        role.setLevel(1);
+        role.setExp(0);
+        role.setGold(PlayerConfigModule.getInitGold());
+        role.setMapId(1);
+        role.setX(heroCfg.bornX);
+        role.setY(heroCfg.bornY);
+        role.getLearnedSkills().add(heroCfg.initSkill);
+        role.setSkillSlots(List.of(heroCfg.initSkill, 0, 0, 0));
+        role.getBag().add(new BagItemDoc(0, 1101, 1));
+        role.getBag().add(new BagItemDoc(1, 1601, 5));
+        role.getBag().add(new BagItemDoc(2, 1701, 5));
+        role.setHpSlot(new QuickPotionDoc(1601, 3));
+        role.setMpSlot(new QuickPotionDoc(1701, 3));
+        for (QuestConfig q : LegendConfigModule.getOrderedQuests()) {
+            role.getQuests().add(new QuestProgressDoc(q.id, 0, 0));
+        }
+        role.getMails().add(new MailDoc(
+                idService.newMailId(),
+                "玛法城主迎新礼",
+                "欢迎踏入【" + AccountConfigModule.formatSectorName(sectorId) + "】比奇主城！城主特赐金币与雪霜补给，祝您早日执掌屠龙！",
+                188L,
+                1602,
+                3,
+                false,
+                GameClock.nowMillis()
+        ));
+        role.setCreatedAt(GameClock.now());
+        role.setLastLoginAt(GameClock.now());
+
+        LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(role);
+        role.setHp(stats.hpMax());
+        role.setMp(stats.mpMax());
+        role.setPower(stats.power());
+
+        Db.dbRole.insert(role);
+        postToClient(state.getSessionId(), accountId, null, RoleCreateResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setRole(role.toSummary())
+                .build());
+    }
+
+    /*
+     功能：软删除当前账号在本服的指定角色。
+     */
+    public void handleRoleDelete(AccountActor actor, RoleDeleteReq request) {
+        AccountActorState state = actor.getState();
+        String accountId = state.getDbAccount().getId();
+        if (state.getPlayerId() != null && state.getPlayerId() == request.getRoleId()) {
+            postToClient(state.getSessionId(), accountId, state.getPlayerId(),
+                    RoleDeleteResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build());
+            return;
+        }
+        DbRole role = Db.dbRole.findOne(request.getRoleId());
+        if (role == null || role.isDeleted() || !accountId.equals(role.getAccountId())) {
+            postToClient(state.getSessionId(), accountId, null,
+                    RoleDeleteResp.newBuilder().setCode(ErrorCode.RoleNotFound).build());
+            return;
+        }
+        role.setDeleted(true);
+        Db.dbRole.replace(role);
+        postToClient(state.getSessionId(), accountId, null, RoleDeleteResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setRoleId(request.getRoleId())
+                .build());
+    }
+
+    /*
+     功能：生成传奇风格随机角色昵称。
+     */
+    public void handleRoleRandomName(AccountActor actor, RoleRandomNameReq request) {
+        AccountActorState state = actor.getState();
+        postToClient(state.getSessionId(), state.getDbAccount().getId(), state.getPlayerId(),
+                RoleRandomNameResp.newBuilder()
+                        .setNickname(LegendTextUtil.randomNickname(request.getHeroId()))
+                        .build());
+    }
+
+    /*
+     功能：选定本服某个角色并触发 PlayerActor 上线初始化。
+     */
+    public void handlePlayerLogin(AccountActor actor, PlayerLoginReq request) {
+        AccountActorState state = actor.getState();
+        String accountId = state.getDbAccount().getId();
+        int selfSectorId = NodeContext.getNodeId().id();
+
+        long targetRoleId = request.getRoleId();
+        DbRole role = Db.dbRole.findOne(targetRoleId);
+        if (role == null || role.isDeleted() || !accountId.equals(role.getAccountId())) {
+            postToClient(state.getSessionId(), accountId, null,
+                    PlayerLoginResp.newBuilder().setCode(ErrorCode.RoleNotFound).build());
+            return;
+        }
+
+        // 若此前已选过另一角色，先将其下线
+        if (state.getPlayerId() != null && state.getPlayerId() != targetRoleId) {
+            playerService.callPlayerActorLogout(
+                    state.getPlayerId(),
+                    PlayerLogoutAsk.newBuilder()
+                            .setSessionId(state.getSessionId())
+                            .setReason(LogoutReason.LogoutNormal)
+                            .build()
+            );
+            state.setPlayerId(null);
+        }
+
+        state.getDbAccount().setLastSectorId(selfSectorId);
+        state.getDbAccount().putLastRoleId(selfSectorId, targetRoleId);
+        Db.dbAccount.replace(state.getDbAccount());
+
         try {
             PlayerLoginAnswer login = playerService.callPlayerActorLogin(
-                    playerId,
+                    targetRoleId,
                     PlayerLoginAsk.newBuilder()
-                            .setAccountId(state.getDbAccount().getId())
+                            .setAccountId(accountId)
                             .setLoginName(state.getDbAccount().getLoginName())
                             .setSessionId(state.getSessionId())
-                            .setSectorId(requestedSectorId)
+                            .setSectorId(selfSectorId)
+                            .setRoleId(targetRoleId)
                             .build()
             );
             if (!login.getOk()) {
-                throw new IllegalStateException("玩家登录未完成：playerId=" + playerId);
+                throw new IllegalStateException("角色登录未完成：roleId=" + targetRoleId);
             }
-            state.setPlayerId(playerId);
+            state.setPlayerId(targetRoleId);
         } catch (Exception failure) {
-            logger.error("玩家登录初始化失败：playerId={}", playerId, failure);
+            logger.error("角色登录初始化失败：roleId={}", targetRoleId, failure);
             playerService.callPlayerActorLogout(
-                    playerId,
+                    targetRoleId,
                     PlayerLogoutAsk.newBuilder().setSessionId(state.getSessionId()).build()
             );
             state.setPlayerId(null);
-            postToClient(
-                    state.getSessionId(),
-                    state.getDbAccount().getId(),
-                    null,
-                    PlayerLoginResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build()
-            );
+            postToClient(state.getSessionId(), accountId, null,
+                    PlayerLoginResp.newBuilder().setCode(ErrorCode.ErrServerBusy).build());
         }
     }
 
-    private SectorInfo resolveDefaultSectorInfo(DbAccount dbAccount) {
-        SectorInfo baseSector = AccountConfigModule.getDefaultSector();
-        DbPlayer existingPlayer = Db.dbPlayer.findOne(dbAccount.getPlayerId());
-        SectorInfo.Builder builder = baseSector.toBuilder().setHasRole(existingPlayer != null);
-        if (existingPlayer != null) {
-            builder.setRoleNickname(existingPlayer.getNickname());
-        }
-        return builder.build();
+    private List<DbRole> loadAccountRoles(String accountId) {
+        return Db.dbRole.findMany(Filters.and(
+                Filters.eq("accountId", accountId),
+                Filters.eq("deleted", false)
+        ));
     }
 
     private void postToClient(long sessionId, String accountId, Long playerId, Message message) {

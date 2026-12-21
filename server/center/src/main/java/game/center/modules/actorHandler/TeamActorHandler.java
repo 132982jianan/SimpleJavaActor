@@ -1,0 +1,62 @@
+package game.center.modules.actorHandler;
+
+import game.center.modules.team.TeamService;
+import game.center.modules.team.actor.TeamActor;
+import game.center.modules.team.actor.TeamActorId;
+import game.center.modules.team.actor.TeamActorState;
+import game.common.actor.AbsActorHandler;
+import game.common.actor.ActorRegistryBuilder;
+import game.rpc.proto.CenterPlayerOfflineAnswer;
+import game.rpc.proto.CenterPlayerOfflineAsk;
+import game.rpc.proto.CenterPlayerOnlineAnswer;
+import game.rpc.proto.CenterPlayerOnlineAsk;
+import game.rpc.proto.CenterPlayerUpdateAnswer;
+import game.rpc.proto.CenterPlayerUpdateAsk;
+import game.rpc.proto.CenterTeamActionAnswer;
+import game.rpc.proto.CenterTeamActionAsk;
+
+/*
+ 功能：Center 跨服组队 TeamActor 消息注册处理器。
+ */
+public final class TeamActorHandler extends AbsActorHandler<TeamActorId, TeamActorState, TeamActor> {
+    // 委托 TeamService 执行跨服组队与换队长逻辑
+    private TeamService teamService;
+
+    @Override
+    public void onInit() {
+        teamService = TeamService.getIns();
+    }
+
+    @Override
+    protected void configure(ActorRegistryBuilder<TeamActorId, TeamActorState, TeamActor> builder) {
+        /*******************非玩家请求*******************/
+
+        //功能：（Game）跨服组队全部操作（建队/入队/退队/踢人/换队长/邀请/队聊）
+        builder.protoRequestSpawn(
+                CenterTeamActionAsk.class,
+                CenterTeamActionAnswer.class,
+                (actor, ask, spawning) -> teamService.handleTeamAction(actor, ask, spawning)
+        );
+
+        //功能：（Game）玩家上线同步队伍在线状态
+        builder.protoRequestSpawn(
+                CenterPlayerOnlineAsk.class,
+                CenterPlayerOnlineAnswer.class,
+                (actor, ask, spawning) -> teamService.handlePlayerOnline(actor, ask, spawning)
+        );
+
+        //功能：（Game）玩家下线更新队伍状态并处理队长离线顺延
+        builder.protoRequestSpawn(
+                CenterPlayerOfflineAsk.class,
+                CenterPlayerOfflineAnswer.class,
+                (actor, ask, spawning) -> teamService.handlePlayerOffline(actor, ask, spawning)
+        );
+
+        //功能：（Game）同步队员等级/战力/地图变动
+        builder.protoRequestSpawn(
+                CenterPlayerUpdateAsk.class,
+                CenterPlayerUpdateAnswer.class,
+                (actor, ask, spawning) -> teamService.handlePlayerUpdate(actor, ask, spawning)
+        );
+    }
+}

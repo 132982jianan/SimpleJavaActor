@@ -1,2 +1,3 @@
 uri: "mongodb://mongodb:37017"
-database: "game_hub"
+database: "mmo_global"
+sectorDatabasePrefix: "mmo_s"

@@ -19,7 +19,7 @@ class ClusterCausalOrderingTest {
         List<String> order = new CopyOnWriteArrayList<>();
         NodeKind targetKind = NodeKind.game;
         NodeId targetNodeId = new NodeId(1);
-        String origin = "room1.GomokuRoomActor(99)";
+        String origin = "map1.CrossMapActor(10001)";
 
         CallOrigin.runWithSnapshot(new CallOriginSnapshot(origin), () -> {
             Cluster.enqueuePostForTest(origin, targetKind, targetNodeId, () -> {

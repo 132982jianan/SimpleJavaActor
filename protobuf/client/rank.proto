@@ -7,32 +7,31 @@ option java_multiple_files = true;
 
 import "error.proto";
 
-// 获取排行榜（支持积分排行榜与豆子排行榜，基于 Redis ZSet 实现）
+// 获取本服排行榜列表（战力榜/等级榜/财富榜）
 message RankListReq {
-  int32 topN = 1;        // 请求返回的前 N 名数量（默认 50，最大 100）
-  RankType rankType = 2; // 排行榜类型（RankScore=积分榜 RankBeans=豆子榜）
+  int32 rankId = 1; // 榜单 ID（1=战力榜 2=等级榜 3=财富榜）
+  int32 limit = 2;  // 请求条数（0 表示使用配置默认条数）
 }
 message RankListResp {
-  ErrorCode code = 1;             // 错误码（ErrOk 表示成功）
-  RankType rankType = 2;          // 本次返回的排行榜类型
-  repeated RankEntry entries = 3; // 排行榜条目列表（按对应维度降序）
-  int32 myRank = 4;               // 当前玩家自身排名（0 表示暂未上榜）
-  int64 myScore = 5;              // 当前玩家在本榜的数值，单位由 rankType 决定
+  ErrorCode code = 1;             // 错误码
+  int32 rankId = 2;               // 榜单 ID
+  string rankName = 3;            // 榜单名称
+  int32 sectorId = 4;             // 区服 ID
+  repeated RankEntry entries = 5; // 排行榜前 N 名条目
+  RankEntry myEntry = 6;          // 当前玩家自己的排名与数值
+  int64 updatedAtMillis = 7;      // 查询逻辑时间戳（毫秒）
 }
 
 //////////下面是一些结构//////////
 
-// 排行榜类型枚举
-enum RankType {
-  RankUnknown = 0; // 未指定（默认按积分榜处理）
-  RankScore = 1;   // 积分排行榜
-  RankBeans = 2;   // 豆子排行榜
-}
-
-// 排行榜单条记录
+// 排行榜单条展示记录
 message RankEntry {
-  int32 rank = 1;      // 排名名次（从 1 开始）
-  int64 playerId = 2;  // 玩家唯一 ID
-  string nickname = 3; // 玩家昵称
-  int64 score = 4;     // 本榜排序值，含义由 rankType 决定
+  int32 rank = 1;      // 名次（从 1 开始，0 表示未上榜）
+  int64 roleId = 2;    // 角色 ID
+  string nickname = 3; // 角色昵称
+  int32 heroId = 4;    // 职业 ID
+  int32 level = 5;     // 当前等级
+  int32 power = 6;     // 当前战力
+  int64 value = 7;     // 榜单对应排序数值
+  int32 titleId = 8;   // 佩戴称号 ID
 }

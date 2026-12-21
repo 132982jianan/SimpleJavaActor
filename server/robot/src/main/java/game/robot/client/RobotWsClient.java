@@ -64,6 +64,42 @@ public final class RobotWsClient {
     }
 
     /*
+     功能：向 Portal HTTP GET /servers 拉取全部在线区服（1服~10服）的 WebSocket 接入地址列表。
+     */
+    public static java.util.List<PortalServerItem> fetchOnlineServers(String portalBaseUrl) throws Exception {
+        String base = portalBaseUrl.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(base + "/servers"))
+                .timeout(Duration.ofSeconds(5))
+                .GET()
+                .build();
+        HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("请求 Portal /servers 失败: HTTP " + response.statusCode());
+        }
+        PortalServerListReply reply = JSON_MAPPER.readValue(response.body(), PortalServerListReply.class);
+        if (reply.servers() == null || reply.servers().isEmpty()) {
+            throw new IllegalStateException("Portal /servers 返回为空");
+        }
+        return reply.servers().stream()
+                .filter(item -> item.online() && item.ip() != null && !item.ip().isBlank() && item.wsPort() > 0)
+                .toList();
+    }
+
+    /*
+     功能：按区服项拼装加密 WebSocket 接入地址。
+     */
+    public static String toWsUrl(PortalServerItem item) {
+        String host = (item.ip().contains(":") && !item.ip().startsWith("["))
+                ? "[" + item.ip() + "]"
+                : item.ip();
+        return "ws://" + host + ":" + item.wsPort() + "/ws";
+    }
+
+    /*
      功能：向 Portal HTTP GET /game 拉取可用 Game 节点的 WebSocket 接入地址。
      */
     public static String fetchGameWsUrl(String portalBaseUrl) throws Exception {

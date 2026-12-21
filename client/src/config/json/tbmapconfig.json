@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "name": "比奇主城",
+    "isCopy": 0,
+    "isCross": 0,
+    "copyNum": 0,
+    "gridFile": "map1.json",
+    "theme": "town",
+    "desc": "玛法大陆繁华主城，中心区域为安全区禁止PK，含药铺、铁匠铺与跨服传送阵"
+  },
+  {
+    "id": 2,
+    "name": "盟重荒野",
+    "isCopy": 0,
+    "isCross": 0,
+    "copyNum": 0,
+    "gridFile": "map2.json",
+    "theme": "wild",
+    "desc": "险象环生的城外荒漠，自由PK无限制，本服世界Boss赤月恶魔定时降临"
+  },
+  {
+    "id": 3,
+    "name": "魔龙巢穴",
+    "isCopy": 1,
+    "isCross": 1,
+    "copyNum": 2,
+    "gridFile": "map3.json",
+    "theme": "dungeon",
+    "desc": "跨服动态副本，支持1~10服玩家跨服匹配或组队共伐暗影妖魔"
+  },
+  {
+    "id": 4,
+    "name": "沙巴克跨服秘境",
+    "isCopy": 0,
+    "isCross": 1,
+    "copyNum": 0,
+    "gridFile": "map4.json",
+    "theme": "cross",
+    "desc": "1~10服共享跨服公共战场！跨服相遇、自由组队、争抢暗之魔龙教主与屠龙宝刀"
+  }
+]

@@ -5,88 +5,120 @@ package rpc;
 option java_package = "game.rpc.proto";
 option java_multiple_files = true;
 
-import "common.proto";
 import "error.proto";
+import "team.proto";
+import "chat.proto";
 
-// Center 节点内部 gRPC 服务（唯一节点，承载五子棋匹配/房间路由/在线索引）
+// Center 节点内部 gRPC 服务（负责全服在线索引、跨服组队/换队长、跨服副本匹配与跨服公共地图路由）
 service CenterRpcService {
-  // ==================== 玩家在线与档案同步 ====================
-  // 玩家上线登记（返回是否存在未结束五子棋房间）
+  // 玩家上线登记（供跨服邀请与跨服匹配索引）
   rpc PlayerOnline(CenterPlayerOnlineAsk) returns (CenterPlayerOnlineAnswer);
-  // 玩家下线登记（自动移出匹配队列并通知房间标记离线）
+  // 玩家下线注销（自动处理离线退匹配与队伍离线状态）
   rpc PlayerOffline(CenterPlayerOfflineAsk) returns (CenterPlayerOfflineAnswer);
-  // 同步玩家档案摘要到 Center（积分/豆子/胜负变动时更新）
-  rpc UpdatePlayerBrief(CenterUpdateBriefAsk) returns (CenterUpdateBriefAnswer);
+  // 更新在线玩家实时信息（等级/战力/地图变动）
+  rpc PlayerUpdate(CenterPlayerUpdateAsk) returns (CenterPlayerUpdateAnswer);
 
-  // ==================== 经典五子棋匹配与路由 ====================
-  // 加入五子棋快速匹配队列
-  rpc JoinGomokuMatch(CenterJoinGomokuMatchAsk) returns (CenterJoinGomokuMatchAnswer);
-  // 取消五子棋快速匹配
-  rpc CancelGomokuMatch(CenterCancelGomokuMatchAsk) returns (CenterCancelGomokuMatchAnswer);
-  // Room 通知五子棋对局终局，清理内存房间路由索引
-  rpc GomokuRoomFinished(CenterGomokuRoomFinishedAsk) returns (CenterGomokuRoomFinishedAnswer);
+  // 跨服组队操作统一入口（列表/建队/加入/退出/踢人/换队长/邀请/回应/队聊）
+  rpc TeamAction(CenterTeamActionAsk) returns (CenterTeamActionAnswer);
+
+  // 跨服副本匹配（单人或队长带整队提交）
+  rpc StartCopyMatch(CenterStartCopyMatchAsk) returns (CenterStartCopyMatchAnswer);
+  // 取消跨服副本匹配
+  rpc CancelCopyMatch(CenterCancelCopyMatchAsk) returns (CenterCancelCopyMatchAnswer);
+
+  // 查询跨服公共大地图（如 map4 沙巴克跨服秘境）路由所在 Map 节点
+  rpc RouteCrossPublicMap(CenterRouteCrossMapAsk) returns (CenterRouteCrossMapAnswer);
 }
 
-// ==================== 玩家在线与档案同步 ====================
+// ==================== 在线玩家索引 ====================
 
-// 玩家上线登记
 message CenterPlayerOnlineAsk {
-  proto.PlayerBrief brief = 1; // 玩家最新基础档案
-  int32 gameNodeId = 2;        // 玩家当前所在 Game 节点 ID
+  int64 roleId = 1;    // 角色 ID
+  int32 sectorId = 2;  // 所属区服（即 Game 节点 ID）
+  string nickname = 3; // 昵称
+  int32 heroId = 4;    // 职业 ID
+  int32 level = 5;     // 等级
+  int32 power = 6;     // 战力
+  int32 mapId = 7;     // 当前地图 ID
 }
 message CenterPlayerOnlineAnswer {
-  bool inRoom = 1;             // 玩家是否存在未结束的对局房间
-  int64 roomId = 2;            // 未结束对局的房间 ID
-  int32 roomNodeId = 3;        // 承载该房间的 Room 节点 ID
-  proto.GameType gameType = 6; // 未结束对局的玩法类型
+  bool ok = 1;       // 是否登记成功
+  int64 teamId = 2;  // 若玩家仍在某支队伍中返回其 teamId
 }
 
-// 玩家下线登记
 message CenterPlayerOfflineAsk {
-  int64 playerId = 1;   // 下线玩家 ID
-  int32 gameNodeId = 2; // 玩家此前所在 Game 节点 ID
+  int64 roleId = 1;   // 角色 ID
+  int32 sectorId = 2; // 所属区服 ID
 }
 message CenterPlayerOfflineAnswer {
-  bool ok = 1;                     // 是否已受理下线处理
-  bool removedFromGomokuMatch = 2; // 下线时是否从五子棋匹配队列中移除了该玩家（true 时 Game 退还 50 豆入场费）
+  bool ok = 1; // 是否注销成功
 }
 
-// 同步玩家档案摘要
-message CenterUpdateBriefAsk {
-  proto.PlayerBrief brief = 1; // 玩家最新基础档案
+message CenterPlayerUpdateAsk {
+  int64 roleId = 1;   // 角色 ID
+  int32 sectorId = 2; // 所属区服 ID
+  int32 level = 3;    // 最新等级
+  int32 power = 4;    // 最新战力
+  int32 mapId = 5;    // 最新地图 ID
 }
-message CenterUpdateBriefAnswer {
-  bool ok = 1; // 是否同步成功
-}
-
-// ==================== 经典五子棋匹配与路由 ====================
-
-// 加入五子棋快速匹配队列
-message CenterJoinGomokuMatchAsk {
-  proto.PlayerBrief brief = 1; // 发起匹配的玩家基础档案
-  int32 gameNodeId = 2;        // 玩家所在 Game 节点 ID
-}
-message CenterJoinGomokuMatchAnswer {
-  proto.ErrorCode code = 1; // 错误码（ErrOk 表示入队或即时匹配成功）
-  int32 queueSize = 2;      // 当前等待队列人数
+message CenterPlayerUpdateAnswer {
+  bool ok = 1; // 是否更新成功
 }
 
-// 取消五子棋快速匹配
-message CenterCancelGomokuMatchAsk {
-  int64 playerId = 1; // 取消匹配的玩家 ID
+// ==================== 跨服组队系统 ====================
+
+message CenterTeamActionAsk {
+  int32 actionType = 1;       // 1=list 2=create 3=join 4=leave 5=kick 6=transferLeader 7=invite 8=respondInvite 9=chat 10=getMine
+  int64 roleId = 2;           // 发起者角色 ID
+  int32 sectorId = 3;         // 发起者区服 ID
+  string nickname = 4;        // 发起者昵称
+  int32 heroId = 5;           // 发起者职业 ID
+  int32 level = 6;            // 发起者等级
+  int32 power = 7;            // 发起者战力
+  int32 mapId = 8;            // 发起者当前地图 ID
+  int64 teamId = 9;           // 目标队伍 ID
+  string teamName = 10;       // 队伍名
+  int32 goalMapId = 11;       // 目标地图/副本 ID
+  int64 targetRoleId = 12;    // 目标角色 ID（踢人/换队长/邀请）
+  int32 targetSectorId = 13;  // 目标区服 ID（邀请）
+  bool accept = 14;           // 是否同意邀请
+  string chatContent = 15;    // 队伍聊天内容
+  int32 senderTitleId = 16;   // 发送者称号 ID
 }
-message CenterCancelGomokuMatchAnswer {
-  proto.ErrorCode code = 1; // 错误码（ErrOk 表示成功移出队列）
-  bool removed = 2;         // 是否确认从匹配队列中移除（为 true 时 Game 退还 50 豆）
+message CenterTeamActionAnswer {
+  proto.ErrorCode code = 1;        // 业务错误码
+  proto.TeamInfo team = 2;         // 单个队伍信息
+  repeated proto.TeamInfo teams = 3;// 队伍列表
+  proto.ChatMessage chatMsg = 4;   // 队聊消息回执
 }
 
-// 五子棋对局终局房间清理通知
-message CenterGomokuRoomFinishedAsk {
-  int64 roomId = 1;             // 已结束的五子棋对局房间 ID
-  repeated int64 playerIds = 2; // 参与该对局的双方玩家 ID 列表
+// ==================== 跨服副本匹配 ====================
+
+message CenterStartCopyMatchAsk {
+  int64 roleId = 1;    // 发起匹配的角色 ID（若在队中需为队长）
+  int32 sectorId = 2;  // 发起者区服 ID
+  int32 doorId = 3;    // 副本传送阵 ID
+  int64 teamId = 4;    // 当前队伍 ID（0 为单人匹配）
 }
-message CenterGomokuRoomFinishedAnswer {
-  bool ok = 1; // 是否清理成功
+message CenterStartCopyMatchAnswer {
+  proto.ErrorCode code = 1; // 业务错误码
 }
 
-//////////下面是一些结构//////////
+message CenterCancelCopyMatchAsk {
+  int64 roleId = 1;   // 取消匹配的角色 ID
+  int32 sectorId = 2; // 区服 ID
+}
+message CenterCancelCopyMatchAnswer {
+  proto.ErrorCode code = 1; // 业务错误码
+}
+
+// ==================== 跨服公共地图路由 ====================
+
+message CenterRouteCrossMapAsk {
+  int32 mapId = 1; // 跨服公共地图 ID（如 4=沙巴克跨服秘境）
+}
+message CenterRouteCrossMapAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 mapNodeId = 2;      // 承载该跨服公共地图的 Map 节点 ID
+  int64 mapIndex = 3;       // 跨服公共地图实例 ID
+}

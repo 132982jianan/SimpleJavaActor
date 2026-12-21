@@ -19,90 +19,779 @@
 export class GlobalConfig {
 
     constructor(_json_: any) {
-        if (_json_.initBeans === undefined) { throw new Error() }
-        this.initBeans = _json_.initBeans
-        if (_json_.initScore === undefined) { throw new Error() }
-        this.initScore = _json_.initScore
-        if (_json_.matchEntryFee === undefined) { throw new Error() }
-        this.matchEntryFee = _json_.matchEntryFee
-        if (_json_.winRewardBeans === undefined) { throw new Error() }
-        this.winRewardBeans = _json_.winRewardBeans
-        if (_json_.drawRefundBeans === undefined) { throw new Error() }
-        this.drawRefundBeans = _json_.drawRefundBeans
-        if (_json_.scoreWinDelta === undefined) { throw new Error() }
-        this.scoreWinDelta = _json_.scoreWinDelta
-        if (_json_.scoreLoseDelta === undefined) { throw new Error() }
-        this.scoreLoseDelta = _json_.scoreLoseDelta
-        if (_json_.scoreDrawDelta === undefined) { throw new Error() }
-        this.scoreDrawDelta = _json_.scoreDrawDelta
-        if (_json_.boardSize === undefined) { throw new Error() }
-        this.boardSize = _json_.boardSize
-        if (_json_.chatHistoryLimit === undefined) { throw new Error() }
-        this.chatHistoryLimit = _json_.chatHistoryLimit
-        if (_json_.chatMaxContentLen === undefined) { throw new Error() }
-        this.chatMaxContentLen = _json_.chatMaxContentLen
+        if (_json_.serverCount === undefined) { throw new Error() }
+        this.serverCount = _json_.serverCount
         if (_json_.defaultSectorId === undefined) { throw new Error() }
         this.defaultSectorId = _json_.defaultSectorId
         if (_json_.defaultSectorName === undefined) { throw new Error() }
         this.defaultSectorName = _json_.defaultSectorName
+        if (_json_.maxRolesPerAccount === undefined) { throw new Error() }
+        this.maxRolesPerAccount = _json_.maxRolesPerAccount
+        if (_json_.initGold === undefined) { throw new Error() }
+        this.initGold = _json_.initGold
+        if (_json_.bagCapacity === undefined) { throw new Error() }
+        this.bagCapacity = _json_.bagCapacity
+        if (_json_.respawnCooldownSec === undefined) { throw new Error() }
+        this.respawnCooldownSec = _json_.respawnCooldownSec
+        if (_json_.respawnInPlaceGold === undefined) { throw new Error() }
+        this.respawnInPlaceGold = _json_.respawnInPlaceGold
+        if (_json_.safeZoneMapId === undefined) { throw new Error() }
+        this.safeZoneMapId = _json_.safeZoneMapId
+        if (_json_.safeZoneCenterX === undefined) { throw new Error() }
+        this.safeZoneCenterX = _json_.safeZoneCenterX
+        if (_json_.safeZoneCenterY === undefined) { throw new Error() }
+        this.safeZoneCenterY = _json_.safeZoneCenterY
+        if (_json_.safeZoneRadius === undefined) { throw new Error() }
+        this.safeZoneRadius = _json_.safeZoneRadius
+        if (_json_.dropWeaponOnDeathItemId === undefined) { throw new Error() }
+        this.dropWeaponOnDeathItemId = _json_.dropWeaponOnDeathItemId
+        if (_json_.copyMatchTimeoutSec === undefined) { throw new Error() }
+        this.copyMatchTimeoutSec = _json_.copyMatchTimeoutSec
+        if (_json_.worldBossMapId === undefined) { throw new Error() }
+        this.worldBossMapId = _json_.worldBossMapId
+        if (_json_.worldBossMonsterId === undefined) { throw new Error() }
+        this.worldBossMonsterId = _json_.worldBossMonsterId
+        if (_json_.worldBossRespawnSec === undefined) { throw new Error() }
+        this.worldBossRespawnSec = _json_.worldBossRespawnSec
+        if (_json_.crossBossMapId === undefined) { throw new Error() }
+        this.crossBossMapId = _json_.crossBossMapId
+        if (_json_.crossBossMonsterId === undefined) { throw new Error() }
+        this.crossBossMonsterId = _json_.crossBossMonsterId
+        if (_json_.teamMaxMembers === undefined) { throw new Error() }
+        this.teamMaxMembers = _json_.teamMaxMembers
+        if (_json_.chatHistoryLimit === undefined) { throw new Error() }
+        this.chatHistoryLimit = _json_.chatHistoryLimit
+        if (_json_.chatMaxContentLen === undefined) { throw new Error() }
+        this.chatMaxContentLen = _json_.chatMaxContentLen
     }
 
     /**
-     * 玩家初始豆子数
+     * 开放区服总数（1服~10服）
      */
-    readonly initBeans: number
+    readonly serverCount: number
     /**
-     * 玩家初始积分
-     */
-    readonly initScore: number
-    /**
-     * 快速匹配入场费（豆子）
-     */
-    readonly matchEntryFee: number
-    /**
-     * 对局获胜底池奖励（豆子）
-     */
-    readonly winRewardBeans: number
-    /**
-     * 对局和棋双方退还（豆子）
-     */
-    readonly drawRefundBeans: number
-    /**
-     * 对局获胜积分变动
-     */
-    readonly scoreWinDelta: number
-    /**
-     * 对局失败积分变动
-     */
-    readonly scoreLoseDelta: number
-    /**
-     * 对局和棋积分变动
-     */
-    readonly scoreDrawDelta: number
-    /**
-     * 五子棋棋盘边长
-     */
-    readonly boardSize: number
-    /**
-     * 聊天频道内存保留条数
-     */
-    readonly chatHistoryLimit: number
-    /**
-     * 单条聊天内容最大字符数
-     */
-    readonly chatMaxContentLen: number
-    /**
-     * 默认区服ID（1服）
+     * 默认推荐区服ID
      */
     readonly defaultSectorId: number
     /**
      * 默认区服名称
      */
     readonly defaultSectorName: string
+    /**
+     * 单服每账号最大角色数
+     */
+    readonly maxRolesPerAccount: number
+    /**
+     * 新角色初始金币
+     */
+    readonly initGold: number
+    /**
+     * 角色背包总格数
+     */
+    readonly bagCapacity: number
+    /**
+     * 安全区回城复活倒计时秒数
+     */
+    readonly respawnCooldownSec: number
+    /**
+     * 原地满血复活消耗金币
+     */
+    readonly respawnInPlaceGold: number
+    /**
+     * 比奇安全区所在地图ID
+     */
+    readonly safeZoneMapId: number
+    /**
+     * 比奇安全区中心X（像素）
+     */
+    readonly safeZoneCenterX: number
+    /**
+     * 比奇安全区中心Y（像素）
+     */
+    readonly safeZoneCenterY: number
+    /**
+     * 比奇安全区半径（像素）
+     */
+    readonly safeZoneRadius: number
+    /**
+     * 死亡必爆极品武器ID（屠龙宝刀）
+     */
+    readonly dropWeaponOnDeathItemId: number
+    /**
+     * 跨服副本匹配超时自动开启秒数
+     */
+    readonly copyMatchTimeoutSec: number
+    /**
+     * 本服世界Boss所在地图ID
+     */
+    readonly worldBossMapId: number
+    /**
+     * 本服世界Boss怪物ID（赤月恶魔）
+     */
+    readonly worldBossMonsterId: number
+    /**
+     * 世界Boss刷新间隔秒数
+     */
+    readonly worldBossRespawnSec: number
+    /**
+     * 跨服秘境Boss地图ID
+     */
+    readonly crossBossMapId: number
+    /**
+     * 跨服秘境Boss怪物ID（暗之魔龙教主）
+     */
+    readonly crossBossMonsterId: number
+    /**
+     * 队伍最大成员数
+     */
+    readonly teamMaxMembers: number
+    /**
+     * 聊天频道历史保留条数
+     */
+    readonly chatHistoryLimit: number
+    /**
+     * 单条聊天内容最大字符数
+     */
+    readonly chatMaxContentLen: number
 
     resolve(tables:Tables) {
         
         
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 战法道职业配置表
+ */
+export class HeroConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.title === undefined) { throw new Error() }
+        this.title = _json_.title
+        if (_json_.des === undefined) { throw new Error() }
+        this.des = _json_.des
+        if (_json_.initSkill === undefined) { throw new Error() }
+        this.initSkill = _json_.initSkill
+        if (_json_.skills === undefined) { throw new Error() }
+        { this.skills = []; for(let _ele0 of _json_.skills) { let _e0; _e0 = _ele0; this.skills.push(_e0);}}
+        if (_json_.skillUnlockLvs === undefined) { throw new Error() }
+        { this.skillUnlockLvs = []; for(let _ele0 of _json_.skillUnlockLvs) { let _e0; _e0 = _ele0; this.skillUnlockLvs.push(_e0);}}
+        if (_json_.bornX === undefined) { throw new Error() }
+        this.bornX = _json_.bornX
+        if (_json_.bornY === undefined) { throw new Error() }
+        this.bornY = _json_.bornY
+    }
+
+    /**
+     * 职业ID
+     */
+    readonly id: number
+    /**
+     * 职业名
+     */
+    readonly name: string
+    /**
+     * 职业称号
+     */
+    readonly title: string
+    /**
+     * 职业描述
+     */
+    readonly des: string
+    /**
+     * 初始技能ID
+     */
+    readonly initSkill: number
+    /**
+     * 技能列表
+     */
+    readonly skills: number[]
+    /**
+     * 解锁等级列表
+     */
+    readonly skillUnlockLvs: number[]
+    /**
+     * 出生X(像素)
+     */
+    readonly bornX: number
+    /**
+     * 出生Y(像素)
+     */
+    readonly bornY: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 职业等级成长表
+ */
+export class HeroLvConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.heroId === undefined) { throw new Error() }
+        this.heroId = _json_.heroId
+        if (_json_.lv === undefined) { throw new Error() }
+        this.lv = _json_.lv
+        if (_json_.exp === undefined) { throw new Error() }
+        this.exp = _json_.exp
+        if (_json_.attack === undefined) { throw new Error() }
+        this.attack = _json_.attack
+        if (_json_.hp === undefined) { throw new Error() }
+        this.hp = _json_.hp
+        if (_json_.mp === undefined) { throw new Error() }
+        this.mp = _json_.mp
+        if (_json_.armorP === undefined) { throw new Error() }
+        this.armorP = _json_.armorP
+        if (_json_.armorM === undefined) { throw new Error() }
+        this.armorM = _json_.armorM
+    }
+
+    /**
+     * 主键ID
+     */
+    readonly id: number
+    /**
+     * 职业ID
+     */
+    readonly heroId: number
+    /**
+     * 等级
+     */
+    readonly lv: number
+    /**
+     * 升级所需经验(-1满级)
+     */
+    readonly exp: number
+    /**
+     * 基础攻击
+     */
+    readonly attack: number
+    /**
+     * 基础血量
+     */
+    readonly hp: number
+    /**
+     * 基础蓝量
+     */
+    readonly mp: number
+    /**
+     * 基础物抗(%)
+     */
+    readonly armorP: number
+    /**
+     * 基础魔抗(%)
+     */
+    readonly armorM: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 传奇道具装备配置表
+ */
+export class ItemConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.type === undefined) { throw new Error() }
+        this.type = _json_.type
+        if (_json_.num === undefined) { throw new Error() }
+        this.num = _json_.num
+        if (_json_.quality === undefined) { throw new Error() }
+        this.quality = _json_.quality
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * 道具ID
+     */
+    readonly id: number
+    /**
+     * 道具名称
+     */
+    readonly name: string
+    /**
+     * 类型(0金1武2物甲3魔甲4血饰5蓝饰6红药7蓝药)
+     */
+    readonly type: number
+    /**
+     * 效果数值
+     */
+    readonly num: number
+    /**
+     * 品质(1白2绿3蓝4紫5橙金)
+     */
+    readonly quality: number
+    /**
+     * 说明
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 地图与跨服场景配置表
+ */
+export class MapConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.isCopy === undefined) { throw new Error() }
+        this.isCopy = _json_.isCopy
+        if (_json_.isCross === undefined) { throw new Error() }
+        this.isCross = _json_.isCross
+        if (_json_.copyNum === undefined) { throw new Error() }
+        this.copyNum = _json_.copyNum
+        if (_json_.gridFile === undefined) { throw new Error() }
+        this.gridFile = _json_.gridFile
+        if (_json_.theme === undefined) { throw new Error() }
+        this.theme = _json_.theme
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * 地图ID
+     */
+    readonly id: number
+    /**
+     * 地图名称
+     */
+    readonly name: string
+    /**
+     * 是否副本(0否1是)
+     */
+    readonly isCopy: number
+    /**
+     * 是否跨服(0本服1跨服)
+     */
+    readonly isCross: number
+    /**
+     * 副本匹配人数
+     */
+    readonly copyNum: number
+    /**
+     * 寻路网格文件
+     */
+    readonly gridFile: string
+    /**
+     * 美术主题
+     */
+    readonly theme: string
+    /**
+     * 描述
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 地图传送阵配置表
+ */
+export class MapDoorConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.mapId === undefined) { throw new Error() }
+        this.mapId = _json_.mapId
+        if (_json_.mapId2 === undefined) { throw new Error() }
+        this.mapId2 = _json_.mapId2
+        if (_json_.x === undefined) { throw new Error() }
+        this.x = _json_.x
+        if (_json_.y === undefined) { throw new Error() }
+        this.y = _json_.y
+        if (_json_.x2 === undefined) { throw new Error() }
+        this.x2 = _json_.x2
+        if (_json_.y2 === undefined) { throw new Error() }
+        this.y2 = _json_.y2
+    }
+
+    /**
+     * 传送阵ID
+     */
+    readonly id: number
+    /**
+     * 传送阵名称
+     */
+    readonly name: string
+    /**
+     * 所在地图ID
+     */
+    readonly mapId: number
+    /**
+     * 目标地图ID
+     */
+    readonly mapId2: number
+    /**
+     * 入口X(64格)
+     */
+    readonly x: number
+    /**
+     * 入口Y(64格)
+     */
+    readonly y: number
+    /**
+     * 落点X(64格)
+     */
+    readonly x2: number
+    /**
+     * 落点Y(64格)
+     */
+    readonly y2: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 地图刷怪点配置表
+ */
+export class MapMonsterConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.mapId === undefined) { throw new Error() }
+        this.mapId = _json_.mapId
+        if (_json_.monsterId === undefined) { throw new Error() }
+        this.monsterId = _json_.monsterId
+        if (_json_.x === undefined) { throw new Error() }
+        this.x = _json_.x
+        if (_json_.y === undefined) { throw new Error() }
+        this.y = _json_.y
+        if (_json_.x2 === undefined) { throw new Error() }
+        this.x2 = _json_.x2
+        if (_json_.y2 === undefined) { throw new Error() }
+        this.y2 = _json_.y2
+    }
+
+    /**
+     * 刷怪点ID
+     */
+    readonly id: number
+    /**
+     * 地图ID
+     */
+    readonly mapId: number
+    /**
+     * 怪物ID
+     */
+    readonly monsterId: number
+    /**
+     * 起点X(64格)
+     */
+    readonly x: number
+    /**
+     * 起点Y(64格)
+     */
+    readonly y: number
+    /**
+     * 巡逻X2(64格)
+     */
+    readonly x2: number
+    /**
+     * 巡逻Y2(64格)
+     */
+    readonly y2: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 怪物与世界Boss配置表
+ */
+export class MonsterConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.skills === undefined) { throw new Error() }
+        { this.skills = []; for(let _ele0 of _json_.skills) { let _e0; _e0 = _ele0; this.skills.push(_e0);}}
+        if (_json_.hp === undefined) { throw new Error() }
+        this.hp = _json_.hp
+        if (_json_.mp === undefined) { throw new Error() }
+        this.mp = _json_.mp
+        if (_json_.attack === undefined) { throw new Error() }
+        this.attack = _json_.attack
+        if (_json_.armorP === undefined) { throw new Error() }
+        this.armorP = _json_.armorP
+        if (_json_.armorM === undefined) { throw new Error() }
+        this.armorM = _json_.armorM
+        if (_json_.dropSpec === undefined) { throw new Error() }
+        this.dropSpec = _json_.dropSpec
+        if (_json_.exp === undefined) { throw new Error() }
+        this.exp = _json_.exp
+        if (_json_.range === undefined) { throw new Error() }
+        this.range = _json_.range
+        if (_json_.isBoss === undefined) { throw new Error() }
+        this.isBoss = _json_.isBoss
+    }
+
+    /**
+     * 怪物ID
+     */
+    readonly id: number
+    /**
+     * 怪物名称
+     */
+    readonly name: string
+    /**
+     * 技能列表
+     */
+    readonly skills: number[]
+    /**
+     * 血量
+     */
+    readonly hp: number
+    /**
+     * 蓝量
+     */
+    readonly mp: number
+    /**
+     * 攻击力
+     */
+    readonly attack: number
+    /**
+     * 物抗(%)
+     */
+    readonly armorP: number
+    /**
+     * 魔抗(%)
+     */
+    readonly armorM: number
+    /**
+     * 掉落(概率:道具ID:数量;...)
+     */
+    readonly dropSpec: string
+    /**
+     * 经验
+     */
+    readonly exp: number
+    /**
+     * 追击范围
+     */
+    readonly range: number
+    /**
+     * 是否世界Boss
+     */
+    readonly isBoss: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 主线与日常任务配置表
+ */
+export class QuestConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+        if (_json_.goalType === undefined) { throw new Error() }
+        this.goalType = _json_.goalType
+        if (_json_.targetId === undefined) { throw new Error() }
+        this.targetId = _json_.targetId
+        if (_json_.targetCount === undefined) { throw new Error() }
+        this.targetCount = _json_.targetCount
+        if (_json_.rewardGold === undefined) { throw new Error() }
+        this.rewardGold = _json_.rewardGold
+        if (_json_.rewardExp === undefined) { throw new Error() }
+        this.rewardExp = _json_.rewardExp
+        if (_json_.rewardItemId === undefined) { throw new Error() }
+        this.rewardItemId = _json_.rewardItemId
+        if (_json_.rewardItemNum === undefined) { throw new Error() }
+        this.rewardItemNum = _json_.rewardItemNum
+        if (_json_.unlockTitleId === undefined) { throw new Error() }
+        this.unlockTitleId = _json_.unlockTitleId
+    }
+
+    /**
+     * 任务ID
+     */
+    readonly id: number
+    /**
+     * 任务名
+     */
+    readonly name: string
+    /**
+     * 任务描述
+     */
+    readonly desc: string
+    /**
+     * 目标类型(1杀怪2升级3穿装备4购商品5进副本6杀Boss)
+     */
+    readonly goalType: number
+    /**
+     * 目标ID(0任意)
+     */
+    readonly targetId: number
+    /**
+     * 目标次数
+     */
+    readonly targetCount: number
+    /**
+     * 奖励金币
+     */
+    readonly rewardGold: number
+    /**
+     * 奖励经验
+     */
+    readonly rewardExp: number
+    /**
+     * 奖励道具ID
+     */
+    readonly rewardItemId: number
+    /**
+     * 奖励道具数
+     */
+    readonly rewardItemNum: number
+    /**
+     * 解锁称号ID
+     */
+    readonly unlockTitleId: number
+
+    resolve(tables:Tables) {
         
         
         
@@ -173,6 +862,301 @@ export class RankConfig {
 
 
 
+/**
+ * NPC商店配置表
+ */
+export class ShopConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.mapId === undefined) { throw new Error() }
+        this.mapId = _json_.mapId
+        if (_json_.x === undefined) { throw new Error() }
+        this.x = _json_.x
+        if (_json_.y === undefined) { throw new Error() }
+        this.y = _json_.y
+    }
+
+    /**
+     * 商店ID
+     */
+    readonly id: number
+    /**
+     * 商店名称
+     */
+    readonly name: string
+    /**
+     * 所在地图ID
+     */
+    readonly mapId: number
+    /**
+     * 位置X(64格)
+     */
+    readonly x: number
+    /**
+     * 位置Y(64格)
+     */
+    readonly y: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 商店商品配置表
+ */
+export class ShopItemConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.shopId === undefined) { throw new Error() }
+        this.shopId = _json_.shopId
+        if (_json_.itemId === undefined) { throw new Error() }
+        this.itemId = _json_.itemId
+        if (_json_.gold === undefined) { throw new Error() }
+        this.gold = _json_.gold
+    }
+
+    /**
+     * 商品ID
+     */
+    readonly id: number
+    /**
+     * 商店ID
+     */
+    readonly shopId: number
+    /**
+     * 道具ID
+     */
+    readonly itemId: number
+    /**
+     * 金币价格
+     */
+    readonly gold: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 七日签到奖励配置表
+ */
+export class SignInConfig {
+
+    constructor(_json_: any) {
+        if (_json_.day === undefined) { throw new Error() }
+        this.day = _json_.day
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.rewardGold === undefined) { throw new Error() }
+        this.rewardGold = _json_.rewardGold
+        if (_json_.rewardItemId === undefined) { throw new Error() }
+        this.rewardItemId = _json_.rewardItemId
+        if (_json_.rewardItemNum === undefined) { throw new Error() }
+        this.rewardItemNum = _json_.rewardItemNum
+    }
+
+    /**
+     * 累计天数
+     */
+    readonly day: number
+    /**
+     * 奖励名
+     */
+    readonly name: string
+    /**
+     * 奖励金币
+     */
+    readonly rewardGold: number
+    /**
+     * 奖励道具ID
+     */
+    readonly rewardItemId: number
+    /**
+     * 奖励道具数量
+     */
+    readonly rewardItemNum: number
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 战法道技能配置表
+ */
+export class SkillConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.cd === undefined) { throw new Error() }
+        this.cd = _json_.cd
+        if (_json_.damage === undefined) { throw new Error() }
+        this.damage = _json_.damage
+        if (_json_.targetType === undefined) { throw new Error() }
+        this.targetType = _json_.targetType
+        if (_json_.targetDistance === undefined) { throw new Error() }
+        this.targetDistance = _json_.targetDistance
+        if (_json_.mpCost === undefined) { throw new Error() }
+        this.mpCost = _json_.mpCost
+        if (_json_.range === undefined) { throw new Error() }
+        this.range = _json_.range
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * 技能ID
+     */
+    readonly id: number
+    /**
+     * 技能名
+     */
+    readonly name: string
+    /**
+     * 冷却(秒)
+     */
+    readonly cd: number
+    /**
+     * 附加威力
+     */
+    readonly damage: number
+    /**
+     * 目标类型(1自身2地面3友方4敌方)
+     */
+    readonly targetType: number
+    /**
+     * 施法距离
+     */
+    readonly targetDistance: number
+    /**
+     * 耗蓝
+     */
+    readonly mpCost: number
+    /**
+     * 作用半径
+     */
+    readonly range: number
+    /**
+     * 技能说明
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 称号与战力加成配置表
+ */
+export class TitleConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.color === undefined) { throw new Error() }
+        this.color = _json_.color
+        if (_json_.bonusPower === undefined) { throw new Error() }
+        this.bonusPower = _json_.bonusPower
+        if (_json_.bonusAttack === undefined) { throw new Error() }
+        this.bonusAttack = _json_.bonusAttack
+        if (_json_.bonusHp === undefined) { throw new Error() }
+        this.bonusHp = _json_.bonusHp
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * 称号ID
+     */
+    readonly id: number
+    /**
+     * 称号名称
+     */
+    readonly name: string
+    /**
+     * 显示颜色
+     */
+    readonly color: string
+    /**
+     * 加成战力
+     */
+    readonly bonusPower: number
+    /**
+     * 加成攻击
+     */
+    readonly bonusAttack: number
+    /**
+     * 加成血量
+     */
+    readonly bonusHp: number
+    /**
+     * 获取途径
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
 
 /**
  * 全局常量竖表配置
@@ -188,57 +1172,93 @@ export class TbGlobalConfig {
     getData(): GlobalConfig { return this._data; }
 
     /**
-     * 玩家初始豆子数
+     * 开放区服总数（1服~10服）
      */
-    get  initBeans(): number { return this._data.initBeans; }
+    get  serverCount(): number { return this._data.serverCount; }
     /**
-     * 玩家初始积分
-     */
-    get  initScore(): number { return this._data.initScore; }
-    /**
-     * 快速匹配入场费（豆子）
-     */
-    get  matchEntryFee(): number { return this._data.matchEntryFee; }
-    /**
-     * 对局获胜底池奖励（豆子）
-     */
-    get  winRewardBeans(): number { return this._data.winRewardBeans; }
-    /**
-     * 对局和棋双方退还（豆子）
-     */
-    get  drawRefundBeans(): number { return this._data.drawRefundBeans; }
-    /**
-     * 对局获胜积分变动
-     */
-    get  scoreWinDelta(): number { return this._data.scoreWinDelta; }
-    /**
-     * 对局失败积分变动
-     */
-    get  scoreLoseDelta(): number { return this._data.scoreLoseDelta; }
-    /**
-     * 对局和棋积分变动
-     */
-    get  scoreDrawDelta(): number { return this._data.scoreDrawDelta; }
-    /**
-     * 五子棋棋盘边长
-     */
-    get  boardSize(): number { return this._data.boardSize; }
-    /**
-     * 聊天频道内存保留条数
-     */
-    get  chatHistoryLimit(): number { return this._data.chatHistoryLimit; }
-    /**
-     * 单条聊天内容最大字符数
-     */
-    get  chatMaxContentLen(): number { return this._data.chatMaxContentLen; }
-    /**
-     * 默认区服ID（1服）
+     * 默认推荐区服ID
      */
     get  defaultSectorId(): number { return this._data.defaultSectorId; }
     /**
      * 默认区服名称
      */
     get  defaultSectorName(): string { return this._data.defaultSectorName; }
+    /**
+     * 单服每账号最大角色数
+     */
+    get  maxRolesPerAccount(): number { return this._data.maxRolesPerAccount; }
+    /**
+     * 新角色初始金币
+     */
+    get  initGold(): number { return this._data.initGold; }
+    /**
+     * 角色背包总格数
+     */
+    get  bagCapacity(): number { return this._data.bagCapacity; }
+    /**
+     * 安全区回城复活倒计时秒数
+     */
+    get  respawnCooldownSec(): number { return this._data.respawnCooldownSec; }
+    /**
+     * 原地满血复活消耗金币
+     */
+    get  respawnInPlaceGold(): number { return this._data.respawnInPlaceGold; }
+    /**
+     * 比奇安全区所在地图ID
+     */
+    get  safeZoneMapId(): number { return this._data.safeZoneMapId; }
+    /**
+     * 比奇安全区中心X（像素）
+     */
+    get  safeZoneCenterX(): number { return this._data.safeZoneCenterX; }
+    /**
+     * 比奇安全区中心Y（像素）
+     */
+    get  safeZoneCenterY(): number { return this._data.safeZoneCenterY; }
+    /**
+     * 比奇安全区半径（像素）
+     */
+    get  safeZoneRadius(): number { return this._data.safeZoneRadius; }
+    /**
+     * 死亡必爆极品武器ID（屠龙宝刀）
+     */
+    get  dropWeaponOnDeathItemId(): number { return this._data.dropWeaponOnDeathItemId; }
+    /**
+     * 跨服副本匹配超时自动开启秒数
+     */
+    get  copyMatchTimeoutSec(): number { return this._data.copyMatchTimeoutSec; }
+    /**
+     * 本服世界Boss所在地图ID
+     */
+    get  worldBossMapId(): number { return this._data.worldBossMapId; }
+    /**
+     * 本服世界Boss怪物ID（赤月恶魔）
+     */
+    get  worldBossMonsterId(): number { return this._data.worldBossMonsterId; }
+    /**
+     * 世界Boss刷新间隔秒数
+     */
+    get  worldBossRespawnSec(): number { return this._data.worldBossRespawnSec; }
+    /**
+     * 跨服秘境Boss地图ID
+     */
+    get  crossBossMapId(): number { return this._data.crossBossMapId; }
+    /**
+     * 跨服秘境Boss怪物ID（暗之魔龙教主）
+     */
+    get  crossBossMonsterId(): number { return this._data.crossBossMonsterId; }
+    /**
+     * 队伍最大成员数
+     */
+    get  teamMaxMembers(): number { return this._data.teamMaxMembers; }
+    /**
+     * 聊天频道历史保留条数
+     */
+    get  chatHistoryLimit(): number { return this._data.chatHistoryLimit; }
+    /**
+     * 单条聊天内容最大字符数
+     */
+    get  chatMaxContentLen(): number { return this._data.chatMaxContentLen; }
 
     resolve(tables:Tables)
     {
@@ -284,6 +1304,448 @@ export class TbRankConfig {
 
 
 
+/**
+ * 战法道职业配置表
+ */
+export class TbHeroConfig {
+    private _dataMap: Map<number, HeroConfig>
+    private _dataList: HeroConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, HeroConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: HeroConfig
+            _v = new HeroConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, HeroConfig> { return this._dataMap; }
+    getDataList(): HeroConfig[] { return this._dataList; }
+
+    get(key: number): HeroConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 职业等级成长表
+ */
+export class TbHeroLvConfig {
+    private _dataMap: Map<number, HeroLvConfig>
+    private _dataList: HeroLvConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, HeroLvConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: HeroLvConfig
+            _v = new HeroLvConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, HeroLvConfig> { return this._dataMap; }
+    getDataList(): HeroLvConfig[] { return this._dataList; }
+
+    get(key: number): HeroLvConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 传奇道具装备配置表
+ */
+export class TbItemConfig {
+    private _dataMap: Map<number, ItemConfig>
+    private _dataList: ItemConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, ItemConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: ItemConfig
+            _v = new ItemConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, ItemConfig> { return this._dataMap; }
+    getDataList(): ItemConfig[] { return this._dataList; }
+
+    get(key: number): ItemConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 地图与跨服场景配置表
+ */
+export class TbMapConfig {
+    private _dataMap: Map<number, MapConfig>
+    private _dataList: MapConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MapConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MapConfig
+            _v = new MapConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MapConfig> { return this._dataMap; }
+    getDataList(): MapConfig[] { return this._dataList; }
+
+    get(key: number): MapConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 地图传送阵配置表
+ */
+export class TbMapDoorConfig {
+    private _dataMap: Map<number, MapDoorConfig>
+    private _dataList: MapDoorConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MapDoorConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MapDoorConfig
+            _v = new MapDoorConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MapDoorConfig> { return this._dataMap; }
+    getDataList(): MapDoorConfig[] { return this._dataList; }
+
+    get(key: number): MapDoorConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 怪物与世界Boss配置表
+ */
+export class TbMonsterConfig {
+    private _dataMap: Map<number, MonsterConfig>
+    private _dataList: MonsterConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MonsterConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MonsterConfig
+            _v = new MonsterConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MonsterConfig> { return this._dataMap; }
+    getDataList(): MonsterConfig[] { return this._dataList; }
+
+    get(key: number): MonsterConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 地图刷怪点配置表
+ */
+export class TbMapMonsterConfig {
+    private _dataMap: Map<number, MapMonsterConfig>
+    private _dataList: MapMonsterConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, MapMonsterConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: MapMonsterConfig
+            _v = new MapMonsterConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, MapMonsterConfig> { return this._dataMap; }
+    getDataList(): MapMonsterConfig[] { return this._dataList; }
+
+    get(key: number): MapMonsterConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * NPC商店配置表
+ */
+export class TbShopConfig {
+    private _dataMap: Map<number, ShopConfig>
+    private _dataList: ShopConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, ShopConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: ShopConfig
+            _v = new ShopConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, ShopConfig> { return this._dataMap; }
+    getDataList(): ShopConfig[] { return this._dataList; }
+
+    get(key: number): ShopConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 商店商品配置表
+ */
+export class TbShopItemConfig {
+    private _dataMap: Map<number, ShopItemConfig>
+    private _dataList: ShopItemConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, ShopItemConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: ShopItemConfig
+            _v = new ShopItemConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, ShopItemConfig> { return this._dataMap; }
+    getDataList(): ShopItemConfig[] { return this._dataList; }
+
+    get(key: number): ShopItemConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 战法道技能配置表
+ */
+export class TbSkillConfig {
+    private _dataMap: Map<number, SkillConfig>
+    private _dataList: SkillConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SkillConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SkillConfig
+            _v = new SkillConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SkillConfig> { return this._dataMap; }
+    getDataList(): SkillConfig[] { return this._dataList; }
+
+    get(key: number): SkillConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 主线与日常任务配置表
+ */
+export class TbQuestConfig {
+    private _dataMap: Map<number, QuestConfig>
+    private _dataList: QuestConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, QuestConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: QuestConfig
+            _v = new QuestConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, QuestConfig> { return this._dataMap; }
+    getDataList(): QuestConfig[] { return this._dataList; }
+
+    get(key: number): QuestConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 称号与战力加成配置表
+ */
+export class TbTitleConfig {
+    private _dataMap: Map<number, TitleConfig>
+    private _dataList: TitleConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, TitleConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: TitleConfig
+            _v = new TitleConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, TitleConfig> { return this._dataMap; }
+    getDataList(): TitleConfig[] { return this._dataList; }
+
+    get(key: number): TitleConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 七日签到奖励配置表
+ */
+export class TbSignInConfig {
+    private _dataMap: Map<number, SignInConfig>
+    private _dataList: SignInConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SignInConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SignInConfig
+            _v = new SignInConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.day, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SignInConfig> { return this._dataMap; }
+    getDataList(): SignInConfig[] { return this._dataList; }
+
+    get(key: number): SignInConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
 type JsonLoader = (file: string) => any
 
 export class Tables {
@@ -297,13 +1759,104 @@ export class Tables {
      * 排行榜配置表
      */
     get TbRankConfig(): TbRankConfig  { return this._TbRankConfig;}
+    private _TbHeroConfig: TbHeroConfig
+    /**
+     * 战法道职业配置表
+     */
+    get TbHeroConfig(): TbHeroConfig  { return this._TbHeroConfig;}
+    private _TbHeroLvConfig: TbHeroLvConfig
+    /**
+     * 职业等级成长表
+     */
+    get TbHeroLvConfig(): TbHeroLvConfig  { return this._TbHeroLvConfig;}
+    private _TbItemConfig: TbItemConfig
+    /**
+     * 传奇道具装备配置表
+     */
+    get TbItemConfig(): TbItemConfig  { return this._TbItemConfig;}
+    private _TbMapConfig: TbMapConfig
+    /**
+     * 地图与跨服场景配置表
+     */
+    get TbMapConfig(): TbMapConfig  { return this._TbMapConfig;}
+    private _TbMapDoorConfig: TbMapDoorConfig
+    /**
+     * 地图传送阵配置表
+     */
+    get TbMapDoorConfig(): TbMapDoorConfig  { return this._TbMapDoorConfig;}
+    private _TbMonsterConfig: TbMonsterConfig
+    /**
+     * 怪物与世界Boss配置表
+     */
+    get TbMonsterConfig(): TbMonsterConfig  { return this._TbMonsterConfig;}
+    private _TbMapMonsterConfig: TbMapMonsterConfig
+    /**
+     * 地图刷怪点配置表
+     */
+    get TbMapMonsterConfig(): TbMapMonsterConfig  { return this._TbMapMonsterConfig;}
+    private _TbShopConfig: TbShopConfig
+    /**
+     * NPC商店配置表
+     */
+    get TbShopConfig(): TbShopConfig  { return this._TbShopConfig;}
+    private _TbShopItemConfig: TbShopItemConfig
+    /**
+     * 商店商品配置表
+     */
+    get TbShopItemConfig(): TbShopItemConfig  { return this._TbShopItemConfig;}
+    private _TbSkillConfig: TbSkillConfig
+    /**
+     * 战法道技能配置表
+     */
+    get TbSkillConfig(): TbSkillConfig  { return this._TbSkillConfig;}
+    private _TbQuestConfig: TbQuestConfig
+    /**
+     * 主线与日常任务配置表
+     */
+    get TbQuestConfig(): TbQuestConfig  { return this._TbQuestConfig;}
+    private _TbTitleConfig: TbTitleConfig
+    /**
+     * 称号与战力加成配置表
+     */
+    get TbTitleConfig(): TbTitleConfig  { return this._TbTitleConfig;}
+    private _TbSignInConfig: TbSignInConfig
+    /**
+     * 七日签到奖励配置表
+     */
+    get TbSignInConfig(): TbSignInConfig  { return this._TbSignInConfig;}
 
     constructor(loader: JsonLoader) {
         this._TbGlobalConfig = new TbGlobalConfig(loader('tbglobalconfig'))
         this._TbRankConfig = new TbRankConfig(loader('tbrankconfig'))
+        this._TbHeroConfig = new TbHeroConfig(loader('tbheroconfig'))
+        this._TbHeroLvConfig = new TbHeroLvConfig(loader('tbherolvconfig'))
+        this._TbItemConfig = new TbItemConfig(loader('tbitemconfig'))
+        this._TbMapConfig = new TbMapConfig(loader('tbmapconfig'))
+        this._TbMapDoorConfig = new TbMapDoorConfig(loader('tbmapdoorconfig'))
+        this._TbMonsterConfig = new TbMonsterConfig(loader('tbmonsterconfig'))
+        this._TbMapMonsterConfig = new TbMapMonsterConfig(loader('tbmapmonsterconfig'))
+        this._TbShopConfig = new TbShopConfig(loader('tbshopconfig'))
+        this._TbShopItemConfig = new TbShopItemConfig(loader('tbshopitemconfig'))
+        this._TbSkillConfig = new TbSkillConfig(loader('tbskillconfig'))
+        this._TbQuestConfig = new TbQuestConfig(loader('tbquestconfig'))
+        this._TbTitleConfig = new TbTitleConfig(loader('tbtitleconfig'))
+        this._TbSignInConfig = new TbSignInConfig(loader('tbsigninconfig'))
 
         this._TbGlobalConfig.resolve(this)
         this._TbRankConfig.resolve(this)
+        this._TbHeroConfig.resolve(this)
+        this._TbHeroLvConfig.resolve(this)
+        this._TbItemConfig.resolve(this)
+        this._TbMapConfig.resolve(this)
+        this._TbMapDoorConfig.resolve(this)
+        this._TbMonsterConfig.resolve(this)
+        this._TbMapMonsterConfig.resolve(this)
+        this._TbShopConfig.resolve(this)
+        this._TbShopItemConfig.resolve(this)
+        this._TbSkillConfig.resolve(this)
+        this._TbQuestConfig.resolve(this)
+        this._TbTitleConfig.resolve(this)
+        this._TbSignInConfig.resolve(this)
     }
 }
 

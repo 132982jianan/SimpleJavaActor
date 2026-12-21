@@ -2,17 +2,18 @@ package game.game.modules.actorHandler;
 
 import game.common.actor.AbsActorHandler;
 import game.common.actor.ActorRegistryBuilder;
-import game.game.modules.gomoku.GomokuService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.actor.PlayerActorId;
 import game.game.modules.player.actor.PlayerActorState;
-import game.rpc.proto.GameGomokuMatchSuccessAnswer;
-import game.rpc.proto.GameGomokuMatchSuccessAsk;
-import game.rpc.proto.GameGomokuSettleAnswer;
-import game.rpc.proto.GameGomokuSettleAsk;
+import game.rpc.proto.GameBroadcastAnswer;
+import game.rpc.proto.GameBroadcastAsk;
+import game.rpc.proto.GameMapCallbackAnswer;
+import game.rpc.proto.GameMapCallbackAsk;
 import game.rpc.proto.GamePushPlayerAnswer;
 import game.rpc.proto.GamePushPlayerAsk;
+import game.rpc.proto.GameTeamOrMatchNotifyAnswer;
+import game.rpc.proto.GameTeamOrMatchNotifyAsk;
 import game.rpc.proto.PlayerCheckDayAnswer;
 import game.rpc.proto.PlayerCheckDayAsk;
 import game.rpc.proto.PlayerClientMsgAnswer;
@@ -27,87 +28,71 @@ import game.rpc.proto.PlayerSaveProfileAnswer;
 import game.rpc.proto.PlayerSaveProfileAsk;
 
 /*
- 功能：PlayerActor 的消息注册入口。
+ 功能：Game 节点 PlayerActor 消息注册处理器。
  */
 public final class PlayerActorHandler extends AbsActorHandler<PlayerActorId, PlayerActorState, PlayerActor> {
-    // 处理玩家登录、上行协议分发、跨天检查、心跳、脏存盘、登出与下行推送
+    // 委托 PlayerService 处理角色生命周期、客户端消息、地图回调与跨服通知
     private PlayerService playerService;
-    // 处理五子棋匹配成功房间绑定与在线对局终局结算入账
-    private GomokuService gomokuService;
 
     @Override
     public void onInit() {
         playerService = PlayerService.getIns();
-        gomokuService = GomokuService.getIns();
     }
 
     @Override
     protected void configure(ActorRegistryBuilder<PlayerActorId, PlayerActorState, PlayerActor> builder) {
         /*******************玩家请求*******************/
 
-        //功能：（AccountActor 转发角色登录）加载或创建玩家档案，绑定会话并检查是否需要恢复未结束对局。
-        builder.protoRequestSpawn(PlayerLoginAsk.class, PlayerLoginAnswer.class, (actor, ask, spawning) -> {
-            playerService.handlePlayerLogin(actor, ask, spawning);
-            return PlayerLoginAnswer.newBuilder().setOk(true).build();
-        });
-
-        //功能：（AccountActor 转发）按消息号分发五子棋匹配、对局、回放、房内聊天及排行榜请求。
+        //功能：（AccountActor）选角进入游戏并创建 PlayerActor
+        builder.protoSpawn(PlayerLoginAsk.class, PlayerLoginAnswer.class,
+                (actor, ask) -> playerService.handlePlayerLogin(actor, ask));
+        //功能：（AccountActor）转发玩家已登录后的客户端上行业务请求
         builder.protoRequest(PlayerClientMsgAsk.class, PlayerClientMsgAnswer.class, (actor, ask) -> {
-            playerService.dispatchPlayerRequest(actor, ask);
+            playerService.handlePlayerClientMsg(actor, ask);
             return PlayerClientMsgAnswer.newBuilder().setOk(true).build();
+        });
+        //功能：（AccountActor）驱动分钟级在线心跳检测
+        builder.protoRequest(PlayerHeartbeatAsk.class, PlayerHeartbeatAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerHeartbeat(actor);
+            return PlayerHeartbeatAnswer.newBuilder().setOk(true).build();
         });
 
         /*******************非玩家请求*******************/
 
-        //功能：（Game.PlayerDailyResetManager -> Game.PlayerActor）检查自然零点或 GM 调时后的玩家业务日。
-        builder.protoRequest(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask) -> {
-            if (actor.hasState()) {
-                playerService.checkPlayerDay(actor.getState().getPlayer());
-            }
-            return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
-        });
-
-        //功能：（Game.AccountActor -> Game.PlayerActor）转发客户端心跳，在玩家邮箱内驱动分钟级心跳检测。
-        builder.protoRequest(PlayerHeartbeatAsk.class, PlayerHeartbeatAnswer.class, (actor, ask) -> {
-            if (actor.hasState()) {
-                playerService.handlePlayerHeartbeat(actor.getState().getPlayer());
-            }
-            return PlayerHeartbeatAnswer.newBuilder().setOk(true).build();
-        });
-
-        //功能：（Game.PlayerSaveManager -> Game.PlayerActor）在玩家邮箱内保存自上次成功存盘以来的档案变更。
-        builder.protoRequest(PlayerSaveProfileAsk.class, PlayerSaveProfileAnswer.class, (actor, ask) -> {
-            if (actor.hasState()) {
-                playerService.saveChangedProfile(actor.getState().getPlayer());
-            }
-            return PlayerSaveProfileAnswer.newBuilder().setOk(true).build();
-        });
-
-        //功能：（Game.AccountActor -> Game.PlayerActor）同步玩家离线状态，通知相关节点并结束 PlayerActor。
+        //功能：（AccountActor）角色登出离图与强制存盘关闭
         builder.protoRequest(PlayerLogoutAsk.class, PlayerLogoutAnswer.class, (actor, ask) -> {
-            playerService.saveAndLogoutPlayer(actor);
+            playerService.handlePlayerLogout(actor, ask);
             return PlayerLogoutAnswer.newBuilder().setOk(true).build();
         });
-
-        //功能：（Room.GomokuRoomActor -> Game.PlayerActor）通过玩家绑定的本地会话向客户端转发指定下行消息。
+        //功能：（跨天调度器）检查在线玩家逻辑业务日变化
+        builder.protoRequest(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerCheckDay(actor);
+            return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
+        });
+        //功能：（5 分钟定时器）检查并落库角色脏档案
+        builder.protoRequest(PlayerSaveProfileAsk.class, PlayerSaveProfileAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerSaveProfile(actor);
+            return PlayerSaveProfileAnswer.newBuilder().setOk(true).build();
+        });
+        //功能：（LocalMap/Map/Center）向在线玩家推送客户端下行协议
         builder.protoRequest(GamePushPlayerAsk.class, GamePushPlayerAnswer.class, (actor, ask) -> {
-            if (actor.hasState()) {
-                playerService.postBytesToClient(actor.getState().getPlayer(), ask.getMsgId(), ask.getBody());
-            }
+            playerService.handlePlayerPush(actor, ask);
             return GamePushPlayerAnswer.newBuilder().setOk(true).build();
         });
-
-        //功能：（Center.GomokuMatchActor -> Game.PlayerActor）为在线玩家绑定匹配成功的五子棋房间并通知客户端。
-        builder.protoRequest(GameGomokuMatchSuccessAsk.class, GameGomokuMatchSuccessAnswer.class, (actor, ask) -> {
-            gomokuService.applyGomokuMatchAssignment(actor, ask);
-            return GameGomokuMatchSuccessAnswer.newBuilder().setOk(true).build();
+        //功能：（LocalMap/Map/Chat）接收全服在线玩家广播推送
+        builder.protoRequest(GameBroadcastAsk.class, GameBroadcastAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerBroadcast(actor, ask);
+            return GameBroadcastAnswer.newBuilder().setDeliveredCount(1).build();
         });
-
-        //功能：（Room.GomokuRoomActor -> Game.PlayerActor）更新在线玩家的豆子、积分和五子棋战绩，并同步结算结果。
-        builder.protoRequest(
-                GameGomokuSettleAsk.class,
-                GameGomokuSettleAnswer.class,
-                (actor, ask) -> gomokuService.applyOnlineGomokuSettlement(actor, ask)
-        );
+        //功能：（LocalMap/Map）结算战斗经验、拾取、死亡爆装与世界 Boss 邮件发奖
+        builder.protoRequest(GameMapCallbackAsk.class, GameMapCallbackAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerMapCallback(actor, ask);
+            return GameMapCallbackAnswer.newBuilder().setOk(true).build();
+        });
+        //功能：（Center）受理队伍 ID 更新或跨服副本匹配成功切图通知
+        builder.protoRequest(GameTeamOrMatchNotifyAsk.class, GameTeamOrMatchNotifyAnswer.class, (actor, ask) -> {
+            playerService.handlePlayerTeamOrMatchNotify(actor, ask);
+            return GameTeamOrMatchNotifyAnswer.newBuilder().setOk(true).build();
+        });
     }
 }

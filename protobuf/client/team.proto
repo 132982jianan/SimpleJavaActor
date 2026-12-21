@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 查询当前可加入的跨服/本服队伍列表
+message TeamListReq {
+  int32 goalMapId = 1; // 按目标地图过滤（0 表示全部）
+}
+message TeamListResp {
+  ErrorCode code = 1;         // 错误码
+  repeated TeamInfo teams = 2;// 队伍列表
+}
+
+// 创建队伍（由 Center 跨服托管，支持跨服招人与换队长）
+message TeamCreateReq {
+  string teamName = 1; // 队伍名称（留空则自动按队长昵称生成）
+  int32 goalMapId = 2; // 目标地图或副本 ID（如 3=魔龙巢穴 4=沙巴克秘境）
+}
+message TeamCreateResp {
+  ErrorCode code = 1; // 错误码
+  TeamInfo team = 2;  // 创建成功的队伍信息
+}
+
+// 加入目标队伍
+message TeamJoinReq {
+  int64 teamId = 1; // 目标队伍 ID
+}
+message TeamJoinResp {
+  ErrorCode code = 1; // 错误码
+  TeamInfo team = 2;  // 加入后的队伍信息
+}
+
+// 退出当前队伍（若队长退出则自动顺延移交队长）
+message TeamLeaveReq {
+}
+message TeamLeaveResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 队长踢出指定队员
+message TeamKickReq {
+  int64 targetRoleId = 1; // 被踢队员角色 ID
+}
+message TeamKickResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 队长转让队长职务给指定队员（换队长）
+message TeamTransferLeaderReq {
+  int64 targetRoleId = 1; // 新队长角色 ID
+}
+message TeamTransferLeaderResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 邀请在线玩家入队（支持同服与跨服邀请）
+message TeamInviteReq {
+  int64 targetRoleId = 1;   // 被邀请角色 ID
+  int32 targetSectorId = 2; // 被邀请角色所在区服 ID
+}
+message TeamInviteResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 回应入队邀请
+message TeamRespondInviteReq {
+  int64 teamId = 1; // 邀请队伍 ID
+  bool accept = 2;  // true=同意入队 false=拒绝
+}
+message TeamRespondInviteResp {
+  ErrorCode code = 1; // 错误码
+  TeamInfo team = 2;  // 同意后返回队伍详情
+}
+
+// 队伍信息变更推送
+message TeamUpdatePush {
+  bool inTeam = 1;    // 当前是否仍在队伍中
+  TeamInfo team = 2;  // 最新队伍信息（inTeam=false 时为空）
+  string reason = 3;  // 变动说明（如“队长已变更为 XXX”）
+}
+
+// 收到他人入队邀请推送
+message TeamInvitePush {
+  int64 teamId = 1;          // 队伍 ID
+  string teamName = 2;       // 队伍名称
+  int64 inviterRoleId = 3;   // 邀请者角色 ID
+  int32 inviterSectorId = 4; // 邀请者区服 ID
+  string inviterName = 5;    // 邀请者昵称
+}
+
+//////////下面是一些结构//////////
+
+// 队伍成员信息
+message TeamMemberInfo {
+  int64 roleId = 1;    // 角色 ID
+  int32 sectorId = 2;  // 所属区服 ID
+  string nickname = 3; // 角色昵称
+  int32 heroId = 4;    // 职业 ID
+  int32 level = 5;     // 等级
+  int32 power = 6;     // 战力
+  int32 mapId = 7;     // 当前所在地图 ID
+  bool online = 8;     // 是否在线
+}
+
+// 队伍完整信息
+message TeamInfo {
+  int64 teamId = 1;                   // 队伍唯一 ID
+  string teamName = 2;                // 队伍名称
+  int64 leaderRoleId = 3;             // 当前队长角色 ID
+  int32 goalMapId = 4;                // 目标地图/副本 ID
+  int32 maxMembers = 5;               // 最大人数
+  repeated TeamMemberInfo members = 6;// 成员列表
+}

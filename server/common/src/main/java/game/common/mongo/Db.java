@@ -4,39 +4,51 @@ import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Indexes;
 import game.common.db.DbAccount;
 import game.common.db.DbGlobal;
-import game.common.db.DbGomokuReplay;
-import game.common.db.DbPlayer;
+import game.common.db.DbRole;
+import game.common.nacos.NodeId;
+import game.common.nacos.NodeKind;
 
 /*
- 功能：全局 MongoDB 业务集合统一注册入口（精简为五子棋底座：Global / Account / Player / GomokuReplay）。
+ 功能：MongoDB 业务集合统一注册入口（全局库保存 DbAccount 与全局发号器，1~10服 game 节点按 mmo_sN 独立分库保存本服角色与本服发号器）。
  */
 public final class Db {
+    // 所属当前节点的主发号器集合（gameN 指向 mmo_sN，其余节点指向 mmo_global）
     public static volatile DbCollection<Integer, DbGlobal> dbGlobal;
+    // 跨服全局发号器集合（始终指向 mmo_global，用于 Team / CrossMap 全局序号）
+    public static volatile DbCollection<Integer, DbGlobal> dbClusterGlobal;
+    // 全局账号集合（始终指向 mmo_global，保证跨服原子占位与顶号互踢）
     public static volatile DbCollection<String, DbAccount> dbAccount;
-    public static volatile DbCollection<Long, DbPlayer> dbPlayer;
-    public static volatile DbCollection<Long, DbGomokuReplay> dbGomokuReplay;
+    // 本服传奇角色集合（gameN 指向 mmo_sN，彻底实现 1~10 服数据物理分库隔离）
+    public static volatile DbCollection<Long, DbRole> dbRole;
 
     private Db() {
     }
 
-    public static void start() {
-        start(Mongo.getDatabase());
+    public static void start(NodeKind kind, NodeId nodeId) {
+        MongoDatabase globalDb = Mongo.getGlobalDatabase();
+        MongoDatabase sectorDb = (kind == NodeKind.game)
+                ? Mongo.getSectorDatabase(nodeId.id())
+                : globalDb;
+        start(globalDb, sectorDb);
     }
 
-    public static void start(MongoDatabase database) {
-        dbGlobal = DbCollection.create(database, DbGlobal.class);
-        dbAccount = DbCollection.create(database, DbAccount.class);
-        dbPlayer = DbCollection.create(database, DbPlayer.class);
-        dbGomokuReplay = DbCollection.create(database, DbGomokuReplay.class);
+    public static void start() {
+        MongoDatabase globalDb = Mongo.getGlobalDatabase();
+        start(globalDb, globalDb);
+    }
 
-        dbGomokuReplay.createIndex("endedAt");
-        dbGomokuReplay.createIndex(Indexes.compoundIndex(
-                Indexes.ascending("players.playerId"),
-                Indexes.descending("endedAt", "_id")
+    public static void start(MongoDatabase globalDatabase, MongoDatabase sectorDatabase) {
+        dbClusterGlobal = DbCollection.create(globalDatabase, DbGlobal.class);
+        dbAccount = DbCollection.create(globalDatabase, DbAccount.class);
+        dbGlobal = DbCollection.create(sectorDatabase, DbGlobal.class);
+        dbRole = DbCollection.create(sectorDatabase, DbRole.class);
+
+        dbRole.createIndex("accountId");
+        dbRole.createIndex(Indexes.compoundIndex(
+                Indexes.ascending("accountId"),
+                Indexes.ascending("deleted")
         ));
-
-        dbPlayer.createIndex("accountId");
-        dbPlayer.createIndex("nickname");
-        dbPlayer.createIndex("score");
+        dbRole.createIndex("nickname");
+        dbRole.createIndex("power");
     }
 }

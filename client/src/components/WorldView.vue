@@ -1,0 +1,1303 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { proto } from '../proto/game_proto'
+import { useMmoStore } from '../stores/mmoStore'
+import {
+  getDoorsByMap,
+  getHeroConfig,
+  getItemConfig,
+  getMapConfig,
+  getMonsterConfig,
+  getQuestConfig,
+  getSkillConfig,
+  getTitleConfig,
+  itemIconUrl,
+  skillIconUrl,
+  tables,
+} from '../config/legendConfig'
+import MapCanvas from './MapCanvas.vue'
+import ModalsPanel from './ModalsPanel.vue'
+
+const store = useMmoStore()
+
+const player = computed(() => store.player)
+const mapCfg = computed(() => getMapConfig(store.mapId))
+const doors = computed(() => getDoorsByMap(store.mapId))
+const me = computed(() => store.meEntity)
+const target = computed(() => store.selectedTarget)
+
+const chatInput = ref('')
+const nowTick = ref(Date.now())
+let tickTimer = 0
+let autoBattleTimer = 0
+
+const hpPct = computed(() => {
+  const max = Math.max(1, player.value?.hpMax ?? 1)
+  return Math.max(0, Math.min(100, Math.round(((player.value?.hp ?? 0) / max) * 100)))
+})
+
+const mpPct = computed(() => {
+  const max = Math.max(1, player.value?.mpMax ?? 1)
+  return Math.max(0, Math.min(100, Math.round(((player.value?.mp ?? 0) / max) * 100)))
+})
+
+const expPct = computed(() => {
+  const lvCfg = tables.TbHeroLvConfig.getDataList().find(
+    (c) => c.heroId === (player.value?.heroId ?? 1) && c.lv === (player.value?.level ?? 1),
+  )
+  if (!lvCfg || lvCfg.exp <= 0) return 100
+  return Math.min(100, Math.round(((player.value?.exp ?? 0) / lvCfg.exp) * 100))
+})
+
+const equippedSkillSlots = computed(() => {
+  const ids = player.value?.skillSlots ?? []
+  return [0, 1, 2, 3].map((slotIdx) => {
+    const sid = ids[slotIdx] ?? 0
+    return {
+      slotIdx,
+      hotkey: String(slotIdx + 1),
+      skillId: sid,
+      cfg: sid > 0 ? getSkillConfig(sid) : undefined,
+    }
+  })
+})
+
+const filteredChats = computed(() => {
+  if (store.chatChannel === proto.ChatChannel.ChatWorld) {
+    return store.chatMessages
+  }
+  return store.chatMessages.filter((m) => (m.channel ?? 0) === store.chatChannel)
+})
+
+const activeQuests = computed(() => {
+  return (player.value?.quests ?? []).filter((q) => (q.state ?? 0) < 2).slice(0, 4)
+})
+
+const bossPct = computed(() => {
+  if (!store.bossStatus || !store.bossStatus.hpMax) return 0
+  return Math.max(0, Math.min(100, Math.round(((store.bossStatus.hp ?? 0) / store.bossStatus.hpMax) * 100)))
+})
+
+const respawnRemainSec = computed(() => {
+  if (!store.deadInfo) return 0
+  const allowAt = Number(store.deadInfo.respawnReadyAtMillis?.toString() ?? '0')
+  const rem = Math.ceil((allowAt - (nowTick.value + store.serverTimeOffset)) / 1000)
+  return Math.max(0, rem)
+})
+
+function idStr(v: number | { toString(): string } | null | undefined): string {
+  if (v === null || v === undefined) return '0'
+  return typeof v === 'number' ? String(v) : v.toString()
+}
+
+function skillCooldownRemain(skillId: number): number {
+  const end = store.skillCdEnds[skillId] ?? 0
+  const rem = (end - (nowTick.value + store.serverTimeOffset)) / 1000
+  return rem > 0 ? Number(rem.toFixed(1)) : 0
+}
+
+function castSkill(skillId: number) {
+  if (!skillId || !me.value) return
+  if (skillCooldownRemain(skillId) > 0) return
+  const cfg = getSkillConfig(skillId)
+  if (!cfg) return
+
+  let targetEntityId = store.selectedTargetId
+  let tx = me.value.x
+  let ty = me.value.y
+
+  if (cfg.targetType === 1 || cfg.targetType === 3) {
+    targetEntityId = store.meEntityId
+  } else {
+    const sel = target.value
+    if (sel && sel.entityId !== store.meEntityId && sel.type !== 3) {
+      targetEntityId = sel.entityId
+      tx = sel.x
+      ty = sel.y
+    } else {
+      // 自动寻找最近敌方怪物
+      const nearest = findNearestMonster()
+      if (nearest) {
+        store.selectedTargetId = nearest.entityId
+        targetEntityId = nearest.entityId
+        tx = nearest.x
+        ty = nearest.y
+      }
+    }
+  }
+  store.requestUseSkill(skillId, targetEntityId, tx, ty)
+}
+
+function findNearestMonster() {
+  if (!me.value) return null
+  let best = null as (typeof store.entities)[number] | null
+  let bestDist = Infinity
+  for (const e of Object.values(store.entities)) {
+    if (e.type !== 2 || e.hp <= 0) continue
+    const d = Math.hypot(e.x - me.value.x, e.y - me.value.y)
+    if (d < bestDist) {
+      bestDist = d
+      best = e
+    }
+  }
+  return best
+}
+
+function runAutoBattleStep() {
+  if (!store.autoBattle || !me.value || store.deadInfo) return
+
+  // 低血自动喝红药，低蓝自动喝蓝药
+  if (hpPct.value < 55 && (player.value?.hpSlot?.itemId ?? 0) > 0) {
+    store.requestUsePotion(true)
+  }
+  if (mpPct.value < 30 && (player.value?.mpSlot?.itemId ?? 0) > 0) {
+    store.requestUsePotion(false)
+  }
+
+  // 顺手拾取身边 90px 内的掉落物
+  for (const e of Object.values(store.entities)) {
+    if (e.type === 3 && Math.hypot(e.x - me.value.x, e.y - me.value.y) <= 95) {
+      store.requestPickItem(e.entityId)
+      return
+    }
+  }
+
+  const mob = findNearestMonster()
+  if (!mob) return
+  store.selectedTargetId = mob.entityId
+
+  // 优先放高威力且不在 CD 的技能
+  const equipped = [...(player.value?.skillSlots ?? [])].reverse().filter((id) => id > 0)
+  for (const sid of equipped) {
+    if (skillCooldownRemain(sid) > 0) continue
+    const cfg = getSkillConfig(sid)
+    if (!cfg) continue
+    if ((player.value?.mp ?? 0) < cfg.mpCost) continue
+    const dist = Math.hypot(mob.x - me.value.x, mob.y - me.value.y)
+    if (cfg.targetType === 1 || dist <= Math.max(70, cfg.targetDistance)) {
+      store.requestUseSkill(sid, mob.entityId, mob.x, mob.y)
+      return
+    }
+    // 走近怪物
+    store.requestMove(me.value.x, me.value.y, [{ x: Math.round(mob.x), y: Math.round(mob.y) }])
+    return
+  }
+}
+
+function sendChat() {
+  const txt = chatInput.value.trim()
+  if (!txt) return
+  store.requestChatSend(store.chatChannel, txt)
+  chatInput.value = ''
+}
+
+function onDoorClick(doorId: number, targetMapId: number) {
+  const targetMap = getMapConfig(targetMapId)
+  if (targetMap?.isCopy) {
+    store.requestCopyMatchStart(doorId)
+  } else {
+    store.requestChangeMap(doorId)
+  }
+}
+
+function onKeyDown(ev: KeyboardEvent) {
+  if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return
+  if (ev.key === '1' || ev.key === '2' || ev.key === '3' || ev.key === '4') {
+    const slot = equippedSkillSlots.value[Number(ev.key) - 1]
+    if (slot && slot.skillId > 0) castSkill(slot.skillId)
+  } else if (ev.key.toLowerCase() === 'q') {
+    store.requestUsePotion(true)
+  } else if (ev.key.toLowerCase() === 'w') {
+    store.requestUsePotion(false)
+  } else if (ev.key.toLowerCase() === 'b') {
+    store.openModal(store.activeModal === 'bag' ? null : 'bag')
+  } else if (ev.key.toLowerCase() === 't') {
+    store.openModal(store.activeModal === 'team' ? null : 'team')
+  } else if (ev.key === 'Escape') {
+    store.activeModal = null
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+  tickTimer = window.setInterval(() => {
+    nowTick.value = Date.now()
+  }, 250)
+  autoBattleTimer = window.setInterval(runAutoBattleStep, 900)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeyDown)
+  window.clearInterval(tickTimer)
+  window.clearInterval(autoBattleTimer)
+})
+</script>
+
+<template>
+  <div class="world-shell">
+    <!-- 底层 2D 传奇实时战斗场景 -->
+    <MapCanvas />
+
+    <!-- ==================== 顶部 HUD 栏 ==================== -->
+    <header class="top-hud">
+      <div class="top-left legend-panel">
+        <span class="sector-chip">{{ store.currentSectorName }}</span>
+        <strong class="map-title">{{ mapCfg?.name ?? `地图#${store.mapId}` }}</strong>
+        <span v-if="store.isCrossMap" class="cross-chip">跨服互通</span>
+        <span v-else-if="store.mapId === 1" class="safe-chip">安全区</span>
+        <span v-if="me" class="coord-chip">({{ Math.round(me.x) }}, {{ Math.round(me.y) }})</span>
+      </div>
+
+      <!-- 跑马灯公告 -->
+      <div v-if="store.marquees.length > 0" class="marquee-bar legend-panel">
+        📢 {{ store.marquees[store.marquees.length - 1].text }}
+      </div>
+
+      <div class="top-right">
+        <button class="menu-btn" @click="store.openModal('bag')">🎒 背包</button>
+        <button class="menu-btn" @click="store.openModal('skill')">🔥 技能</button>
+        <button class="menu-btn" @click="store.openModal('shop')">🏪 商店</button>
+        <button class="menu-btn menu-btn-gold" @click="store.openModal('team')">
+          🚩 跨服组队
+        </button>
+        <button class="menu-btn" @click="store.openModal('mail')">
+          ✉️ 邮件
+          <span v-if="store.mails.some((m) => !m.claimed)" class="badge-red-dot">!</span>
+        </button>
+        <button class="menu-btn" @click="store.openModal('signin')">
+          📅 签到
+          <span v-if="store.canSignInToday" class="badge-red-dot">1</span>
+        </button>
+        <button class="menu-btn" @click="store.openModal('title')">👑 称号</button>
+        <button class="menu-btn" @click="store.openModal('rank')">🏆 排行</button>
+        <button class="menu-btn" @click="store.openModal('gm')">🛠️ GM</button>
+        <button class="menu-btn menu-btn-exit" @click="store.logoutToLogin()">切服</button>
+      </div>
+    </header>
+
+    <!-- ==================== 世界 Boss 状态条 ==================== -->
+    <div v-if="store.bossStatus && store.bossStatus.monsterId" class="boss-hud legend-panel">
+      <img src="/assets/legend/boss_demon.jpg" class="boss-avatar" alt="boss" />
+      <div class="boss-body">
+        <div class="boss-head">
+          <strong>👹 {{ getMonsterConfig(store.bossStatus.monsterId)?.name ?? '世界Boss' }}</strong>
+          <span v-if="store.bossStatus.alive" class="boss-hp-txt">
+            {{ store.bossStatus.hp }} / {{ store.bossStatus.hpMax }} ({{ bossPct }}%)
+          </span>
+          <span v-else class="boss-dead-txt">已陨落 · 等待重生</span>
+        </div>
+        <div class="boss-bar-track">
+          <div class="boss-bar-fill" :style="{ width: bossPct + '%' }" />
+        </div>
+        <div v-if="(store.bossStatus.damageTop ?? []).length > 0" class="boss-rank-strip">
+          <span v-for="(d, idx) in (store.bossStatus.damageTop ?? []).slice(0, 3)" :key="idx">
+            #{{ idx + 1 }} [{{ d.sectorId }}服]{{ d.nickname }}({{ d.damage }})
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 左侧任务 + 跨服队伍栏 ==================== -->
+    <aside class="left-dock">
+      <!-- 任务追踪 -->
+      <div class="dock-card legend-panel">
+        <div class="dock-title">📜 玛法主线</div>
+        <div v-if="activeQuests.length === 0" class="dock-empty">主线任务已全部达成！</div>
+        <div v-for="q in activeQuests" :key="q.questId ?? 0" class="quest-item">
+          <div class="quest-head">
+            <span>{{ getQuestConfig(q.questId ?? 0)?.name ?? `任务#${q.questId}` }}</span>
+            <span class="quest-prog">
+              {{ q.progress }}/{{ getQuestConfig(q.questId ?? 0)?.targetCount ?? 1 }}
+            </span>
+          </div>
+          <div class="quest-desc">{{ getQuestConfig(q.questId ?? 0)?.desc }}</div>
+          <button
+            v-if="q.state === 1"
+            class="legend-btn btn-claim"
+            @click="store.requestQuestClaim(q.questId ?? 0)"
+          >
+            🎁 领取奖励
+          </button>
+        </div>
+      </div>
+
+      <!-- 跨服队伍快捷面板 -->
+      <div class="dock-card legend-panel">
+        <div class="dock-title">
+          <span>🚩 跨服小队</span>
+          <button class="dock-link" @click="store.openModal('team')">大厅</button>
+        </div>
+        <template v-if="store.team">
+          <div class="team-mini-name">{{ store.team.teamName }}</div>
+          <div v-for="m in store.team.members ?? []" :key="idStr(m.roleId)" class="team-mini-row">
+            <span>
+              <em v-if="idStr(m.roleId) === idStr(store.team.leaderRoleId)">👑</em>
+              [{{ m.sectorId }}服] {{ m.nickname }}
+            </span>
+            <button
+              v-if="store.isTeamLeader && idStr(m.roleId) !== idStr(player?.roleId)"
+              class="mini-op-btn"
+              title="转让队长"
+              @click="store.requestTeamTransferLeader(idStr(m.roleId))"
+            >
+              换队长
+            </button>
+          </div>
+          <div class="team-mini-ops">
+            <button
+              v-if="store.isTeamLeader"
+              class="legend-btn btn-claim"
+              @click="store.requestCopyMatchStart(2)"
+            >
+              ⚔️ 队匹魔龙副本
+            </button>
+            <button class="mini-leave-btn" @click="store.requestTeamLeave()">离队</button>
+          </div>
+        </template>
+        <div v-else class="dock-empty">
+          尚未入队，<a class="dock-link" @click="store.openModal('team')">点击建队/跨服入队</a>
+        </div>
+      </div>
+
+      <!-- 跨服组队邀请弹窗卡片 -->
+      <div v-if="store.pendingInvite" class="dock-card invite-card legend-panel">
+        <div class="dock-title">📩 收到跨服组队邀请</div>
+        <div class="invite-desc">
+          <strong>[{{ store.pendingInvite.inviterSectorId }}服] {{ store.pendingInvite.inviterName }}</strong>
+          邀请你加入【{{ store.pendingInvite.teamName }}】
+        </div>
+        <div class="invite-ops">
+          <button
+            class="legend-btn btn-claim"
+            @click="store.requestRespondInvite(idStr(store.pendingInvite.teamId), true)"
+          >
+            同意入队
+          </button>
+          <button
+            class="mini-leave-btn"
+            @click="store.requestRespondInvite(idStr(store.pendingInvite.teamId), false)"
+          >
+            婉拒
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 右上角传送捷径 & 选中目标 ==================== -->
+    <aside class="right-dock">
+      <div class="dock-card legend-panel">
+        <div class="dock-title">🌀 玛法传送门</div>
+        <div class="portal-list">
+          <button
+            v-for="d in doors"
+            :key="d.id"
+            class="portal-btn"
+            @click="onDoorClick(d.id, d.mapId2)"
+          >
+            <span>{{ d.name }}</span>
+            <small>→ {{ getMapConfig(d.mapId2)?.name }}</small>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="target" class="dock-card legend-panel">
+        <div class="dock-title">🎯 锁定目标</div>
+        <div class="target-name">
+          <span v-if="target.type === 1" class="sector-mini">[{{ target.sectorId }}服]</span>
+          {{ target.name }} <small>Lv.{{ target.level }}</small>
+        </div>
+        <div class="target-hp-bar">
+          <div
+            class="target-hp-fill"
+            :style="{ width: Math.round((target.hp / Math.max(1, target.hpMax)) * 100) + '%' }"
+          />
+        </div>
+        <div class="target-hp-txt">HP {{ target.hp }} / {{ target.hpMax }}</div>
+        <button
+          v-if="target.type === 1 && target.entityId !== store.meEntityId"
+          class="legend-btn btn-claim"
+          style="margin-top: 6px; width: 100%"
+          @click="store.requestInspectPlayer(target.entityId)"
+        >
+          查看 / 邀请组队
+        </button>
+      </div>
+
+      <!-- 跨服匹配中浮条 -->
+      <div v-if="store.copyMatchingDoorId > 0" class="dock-card match-card legend-panel">
+        <div class="dock-title">⏳ 跨服魔龙巢穴匹配中...</div>
+        <div class="quest-desc">满 2 人即刻开启，超时 6 秒自动发车</div>
+        <button class="mini-leave-btn" style="margin-top: 6px; width: 100%" @click="store.requestCopyMatchCancel()">
+          取消匹配
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== 左下角多频道聊天 ==================== -->
+    <section class="chat-dock legend-panel">
+      <div class="chat-tabs">
+        <button
+          :class="{ active: store.chatChannel === proto.ChatChannel.ChatWorld }"
+          @click="store.chatChannel = proto.ChatChannel.ChatWorld"
+        >
+          世界
+        </button>
+        <button
+          :class="{ active: store.chatChannel === proto.ChatChannel.ChatMap }"
+          @click="store.chatChannel = proto.ChatChannel.ChatMap"
+        >
+          当前地图
+        </button>
+        <button
+          :class="{ active: store.chatChannel === proto.ChatChannel.ChatTeam }"
+          @click="store.chatChannel = proto.ChatChannel.ChatTeam"
+        >
+          跨服队伍
+        </button>
+      </div>
+      <div class="chat-body">
+        <div v-for="(msg, idx) in filteredChats.slice(-24)" :key="idx" class="chat-line">
+          <span class="chat-ch" :class="'ch-' + msg.channel">
+            {{
+              msg.channel === proto.ChatChannel.ChatTeam
+                ? '[队]'
+                : msg.channel === proto.ChatChannel.ChatMap
+                  ? '[图]'
+                  : '[世]'
+            }}
+          </span>
+          <span class="chat-sender">[{{ msg.senderSectorId }}服]{{ msg.senderName }}:</span>
+          <span class="chat-txt">{{ msg.content }}</span>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input
+          v-model="chatInput"
+          class="legend-input chat-input"
+          placeholder="回车发送聊天（支持跨服队聊）..."
+          maxlength="80"
+          @keyup.enter="sendChat"
+        />
+        <button class="legend-btn btn-send" @click="sendChat">发送</button>
+      </div>
+    </section>
+
+    <!-- ==================== 底部中央经典传奇双球 + 技能栏 ==================== -->
+    <footer v-if="player" class="bottom-hud">
+      <!-- 红血球 -->
+      <div class="orb hp-orb" title="生命值">
+        <div class="orb-liquid hp-liquid" :style="{ height: hpPct + '%' }" />
+        <div class="orb-label">
+          <strong>{{ player.hp }}</strong>
+          <span>/{{ player.hpMax }}</span>
+        </div>
+      </div>
+
+      <!-- 中央技能与药水控制盘 -->
+      <div class="center-console legend-panel">
+        <div class="console-meta">
+          <span>
+            <strong>{{ player.nickname }}</strong>
+            <em
+              v-if="player.equippedTitleId && getTitleConfig(player.equippedTitleId)"
+              :style="{ color: getTitleConfig(player.equippedTitleId)!.color }"
+            >
+              【{{ getTitleConfig(player.equippedTitleId)!.name }}】
+            </em>
+          </span>
+          <span>Lv.{{ player.level }} {{ getHeroConfig(player.heroId ?? 1)?.name }}</span>
+          <span class="gold-text">⚔️ 战力 {{ player.power }}</span>
+          <span class="gold-text">💰 {{ player.gold }}</span>
+        </div>
+
+        <div class="skill-bar">
+          <!-- 4 个技能槽 -->
+          <button
+            v-for="slot in equippedSkillSlots"
+            :key="slot.slotIdx"
+            class="skill-btn"
+            :disabled="!slot.cfg"
+            :title="slot.cfg ? `${slot.cfg.name}：${slot.cfg.desc}` : '空技能槽'"
+            @click="castSkill(slot.skillId)"
+          >
+            <img v-if="slot.cfg" :src="skillIconUrl(slot.skillId)" alt="skill" />
+            <span class="hotkey">{{ slot.hotkey }}</span>
+            <span v-if="slot.cfg && skillCooldownRemain(slot.skillId) > 0" class="cd-mask">
+              {{ skillCooldownRemain(slot.skillId) }}s
+            </span>
+          </button>
+
+          <div class="divider-v" />
+
+          <!-- Q 红药 / W 蓝药 -->
+          <button class="skill-btn potion-btn" title="快捷红药 (Q)" @click="store.requestUsePotion(true)">
+            <img
+              v-if="(player.hpSlot?.itemId ?? 0) > 0"
+              :src="itemIconUrl(player.hpSlot!.itemId!)"
+              alt="hp"
+            />
+            <span v-else class="empty-pot">红</span>
+            <span class="hotkey">Q</span>
+            <span v-if="(player.hpSlot?.num ?? 0) > 0" class="pot-num">{{ player.hpSlot!.num }}</span>
+          </button>
+          <button class="skill-btn potion-btn" title="快捷蓝药 (W)" @click="store.requestUsePotion(false)">
+            <img
+              v-if="(player.mpSlot?.itemId ?? 0) > 0"
+              :src="itemIconUrl(player.mpSlot!.itemId!)"
+              alt="mp"
+            />
+            <span v-else class="empty-pot">蓝</span>
+            <span class="hotkey">W</span>
+            <span v-if="(player.mpSlot?.num ?? 0) > 0" class="pot-num">{{ player.mpSlot!.num }}</span>
+          </button>
+
+          <!-- 自动挂机按钮 -->
+          <button
+            class="auto-btn"
+            :class="{ active: store.autoBattle }"
+            @click="store.autoBattle = !store.autoBattle"
+          >
+            {{ store.autoBattle ? '⏹ 停止挂机' : '⚔️ 自动挂机' }}
+          </button>
+        </div>
+
+        <!-- 经验条 -->
+        <div class="exp-bar-track">
+          <div class="exp-bar-fill" :style="{ width: expPct + '%' }" />
+          <span class="exp-bar-txt">EXP {{ expPct }}%</span>
+        </div>
+      </div>
+
+      <!-- 蓝魔球 -->
+      <div class="orb mp-orb" title="魔法值">
+        <div class="orb-liquid mp-liquid" :style="{ height: mpPct + '%' }" />
+        <div class="orb-label">
+          <strong>{{ player.mp }}</strong>
+          <span>/{{ player.mpMax }}</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ==================== 战败复活弹窗 ==================== -->
+    <div v-if="store.deadInfo" class="dead-overlay">
+      <div class="dead-card legend-panel">
+        <h2 class="gold-title">💀 英雄力竭倒下</h2>
+        <p class="dead-killer">
+          你被 <strong>{{ store.deadInfo.killerName || '强敌' }}</strong> 击败！
+        </p>
+        <p v-if="(store.deadInfo.droppedItemId ?? 0) > 0" class="dead-drop-warn">
+          ⚠️ 你的传世神兵【{{ getItemConfig(store.deadInfo.droppedItemId!)?.name }}】已爆落于地面！
+        </p>
+        <div class="dead-actions">
+          <button
+            class="legend-btn"
+            :disabled="respawnRemainSec > 0"
+            @click="store.requestRespawn(false)"
+          >
+            {{ respawnRemainSec > 0 ? `比奇安全区免费复活 (${respawnRemainSec}s)` : '比奇安全区免费复活' }}
+          </button>
+          <button
+            class="legend-btn legend-btn-crimson"
+            @click="store.requestRespawn(true)"
+          >
+            💰 {{ store.deadInfo.inPlaceGold || 50 }} 金币原地满血复活
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 所有业务弹窗 ==================== -->
+    <ModalsPanel />
+  </div>
+</template>
+
+<style scoped>
+.world-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Top HUD */
+.top-hud {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.top-left,
+.top-right,
+.marquee-bar {
+  pointer-events: auto;
+}
+
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.sector-chip {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #9a6d22, #63400f);
+  color: #fff6dc;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.map-title {
+  color: #ffe5a3;
+}
+
+.cross-chip {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(168, 85, 247, 0.28);
+  border: 1px solid #c084fc;
+  color: #e9d5ff;
+}
+
+.safe-chip {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+}
+
+.coord-chip {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.marquee-bar {
+  flex: 1;
+  max-width: 420px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.menu-btn {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 150, 62, 0.48);
+  background: rgba(17, 13, 21, 0.9);
+  color: #efe2c6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-btn:hover {
+  border-color: #f5c451;
+  color: #fff;
+}
+
+.menu-btn-gold {
+  background: linear-gradient(180deg, #7c4f13, #4a2d08);
+  border-color: #f5c451;
+  color: #ffe7a3;
+}
+
+.menu-btn-exit {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+
+/* Boss HUD */
+.boss-hud {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 115;
+  width: 440px;
+  max-width: 90vw;
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  align-items: center;
+}
+
+.boss-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #ef4444;
+  object-fit: cover;
+}
+
+.boss-body {
+  flex: 1;
+}
+
+.boss-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.boss-hp-txt {
+  color: #fca5a5;
+}
+
+.boss-dead-txt {
+  color: #9ca3af;
+}
+
+.boss-bar-track {
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
+
+.boss-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #dc2626, #f97316);
+  transition: width 0.2s;
+}
+
+.boss-rank-strip {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+  color: #fde68a;
+  overflow: hidden;
+}
+
+/* Side Docks */
+.left-dock {
+  position: fixed;
+  top: 64px;
+  left: 12px;
+  z-index: 110;
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.right-dock {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 110;
+  width: 224px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dock-card {
+  padding: 10px 12px;
+}
+
+.dock-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f5c451;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(200, 150, 62, 0.28);
+}
+
+.dock-link {
+  background: none;
+  border: none;
+  color: #60a5fa;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.dock-empty {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.quest-item {
+  padding: 6px 0;
+  border-bottom: 1px dashed rgba(200, 150, 62, 0.18);
+}
+
+.quest-item:last-child {
+  border-bottom: none;
+}
+
+.quest-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quest-prog {
+  color: #86efac;
+}
+
+.quest-desc {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.btn-claim {
+  margin-top: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.team-mini-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe39b;
+  margin-bottom: 5px;
+}
+
+.team-mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  padding: 3px 0;
+}
+
+.mini-op-btn {
+  padding: 2px 6px;
+  font-size: 10px;
+  border-radius: 4px;
+  border: 1px solid #f5c451;
+  background: rgba(120, 74, 14, 0.7);
+  color: #fff6dc;
+  cursor: pointer;
+}
+
+.team-mini-ops,
+.invite-ops {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.mini-leave-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  background: rgba(88, 16, 16, 0.75);
+  color: #fecaca;
+  cursor: pointer;
+}
+
+.invite-card {
+  border-color: #f5c451;
+}
+
+.invite-desc {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.portal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.portal-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 150, 62, 0.35);
+  background: rgba(15, 11, 19, 0.86);
+  color: #f3e4c7;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.portal-btn:hover {
+  border-color: #f5c451;
+  background: rgba(65, 42, 12, 0.45);
+}
+
+.portal-btn small {
+  color: #93c5fd;
+  font-size: 11px;
+}
+
+.target-name {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.sector-mini {
+  color: #93c5fd;
+  margin-right: 4px;
+}
+
+.target-hp-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
+
+.target-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+}
+
+.target-hp-txt {
+  font-size: 11px;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+/* Chat */
+.chat-dock {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 115;
+  width: 330px;
+  padding: 8px;
+}
+
+.chat-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.chat-tabs button {
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(200, 150, 62, 0.35);
+  background: rgba(14, 10, 17, 0.85);
+  color: var(--text-sub);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chat-tabs button.active {
+  background: #7c4f13;
+  border-color: #f5c451;
+  color: #fff;
+  font-weight: 700;
+}
+
+.chat-body {
+  height: 118px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 4px;
+  background: rgba(8, 6, 10, 0.72);
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.chat-line {
+  word-break: break-all;
+}
+
+.chat-ch {
+  font-weight: 700;
+  margin-right: 3px;
+}
+.chat-ch.ch-1 {
+  color: #fbbf24;
+}
+.chat-ch.ch-2 {
+  color: #60a5fa;
+}
+.chat-ch.ch-3 {
+  color: #4ade80;
+}
+
+.chat-sender {
+  color: #f5d08a;
+  margin-right: 4px;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.btn-send {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+/* Bottom Classic Mir HUD */
+.bottom-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.orb {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid #d4a64e;
+  background: radial-gradient(circle at 30% 30%, #2b1e28, #09060a);
+  overflow: hidden;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.85), inset 0 0 14px rgba(0, 0, 0, 0.85);
+}
+
+.orb-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transition: height 0.25s ease;
+}
+
+.hp-liquid {
+  background: linear-gradient(180deg, #f87171 0%, #b91c1c 55%, #7f1d1d 100%);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+}
+
+.mp-liquid {
+  background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 55%, #1e3a8a 100%);
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.7);
+}
+
+.orb-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  text-shadow: 0 1px 4px #000;
+}
+
+.orb-label strong {
+  font-size: 14px;
+}
+
+.center-console {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.console-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.gold-text {
+  color: #f5c451;
+}
+
+.skill-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.skill-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  border: 1px solid #d4a64e;
+  background: rgba(12, 9, 15, 0.92);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+}
+
+.skill-btn:hover:not(:disabled) {
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.6);
+}
+
+.skill-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hotkey {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe69b;
+  text-shadow: 0 1px 3px #000;
+}
+
+.cd-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.divider-v {
+  width: 1px;
+  height: 36px;
+  background: rgba(200, 150, 62, 0.35);
+}
+
+.empty-pot {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.pot-num {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+
+.auto-btn {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(200, 150, 62, 0.55);
+  background: rgba(25, 19, 28, 0.92);
+  color: #f3e4c7;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auto-btn.active {
+  background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+  border-color: #fca5a5;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+}
+
+.exp-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(9, 7, 11, 0.9);
+  border: 1px solid rgba(200, 150, 62, 0.4);
+  overflow: hidden;
+}
+
+.exp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #9333ea, #f59e0b);
+}
+
+.exp-bar-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Death overlay */
+.dead-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(25, 4, 4, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dead-card {
+  width: 440px;
+  padding: 24px;
+  text-align: center;
+}
+
+.dead-killer {
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.dead-drop-warn {
+  margin-bottom: 14px;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(153, 27, 27, 0.45);
+  border: 1px solid #f87171;
+  color: #fecaca;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dead-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+</style>

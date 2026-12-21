@@ -1,0 +1,51 @@
+[
+  {
+    "day": 1,
+    "name": "初登玛法礼",
+    "rewardGold": 150,
+    "rewardItemId": 1601,
+    "rewardItemNum": 5
+  },
+  {
+    "day": 2,
+    "name": "斩妖精良刃",
+    "rewardGold": 200,
+    "rewardItemId": 1103,
+    "rewardItemNum": 1
+  },
+  {
+    "day": 3,
+    "name": "沙城铁壁甲",
+    "rewardGold": 250,
+    "rewardItemId": 1202,
+    "rewardItemNum": 1
+  },
+  {
+    "day": 4,
+    "name": "雪霜补给箱",
+    "rewardGold": 300,
+    "rewardItemId": 1602,
+    "rewardItemNum": 5
+  },
+  {
+    "day": 5,
+    "name": "圣战手镯礼",
+    "rewardGold": 400,
+    "rewardItemId": 1402,
+    "rewardItemNum": 1
+  },
+  {
+    "day": 6,
+    "name": "裁决神兵匣",
+    "rewardGold": 550,
+    "rewardItemId": 1105,
+    "rewardItemNum": 1
+  },
+  {
+    "day": 7,
+    "name": "七日屠龙赐",
+    "rewardGold": 1000,
+    "rewardItemId": 1107,
+    "rewardItemNum": 1
+  }
+]

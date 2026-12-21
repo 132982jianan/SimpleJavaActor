@@ -9,62 +9,127 @@ option java_multiple_files = true;
 enum MsgId {
   MsgNone = 0; // 无效消息占位
 
-  // ==================== 登录与会话 (100~199) ====================
-  MsgHeartBeatReq = 101;     // 心跳请求
-  MsgHeartBeatResp = 102;    // 心跳响应
-  MsgAccountLoginReq = 103;  // 账号登录请求
-  MsgAccountLoginResp = 104; // 账号登录响应
-  MsgSectorListReq = 105;    // 获取区服列表请求
-  MsgSectorListResp = 106;   // 获取区服列表响应
-  MsgPlayerLoginReq = 107;   // 选服进入游戏请求
-  MsgPlayerLoginResp = 108;  // 选服进入游戏响应
+  // ==================== 登录、选角与会话 (100~199) ====================
+  MsgHeartBeatReq = 101;      // 心跳请求
+  MsgHeartBeatResp = 102;     // 心跳响应
+  MsgAccountLoginReq = 103;   // 账号登录请求
+  MsgAccountLoginResp = 104;  // 账号登录响应
+  MsgRoleCreateReq = 105;     // 创建传奇角色请求
+  MsgRoleCreateResp = 106;    // 创建传奇角色响应
+  MsgRoleDeleteReq = 107;     // 删除传奇角色请求
+  MsgRoleDeleteResp = 108;    // 删除传奇角色响应
+  MsgRoleRandomNameReq = 109; // 获取随机角色昵称请求
+  MsgRoleRandomNameResp = 110;// 获取随机角色昵称响应
+  MsgPlayerLoginReq = 111;    // 选定角色进入游戏请求
+  MsgPlayerLoginResp = 112;   // 选定角色进入游戏响应
 
   MsgAccountFailPush = 150;       // 账号登录失败推送
   MsgAccountLogoutPush = 152;     // 账号登出或互踢推送
   MsgPlayerLoginFinishPush = 154; // 角色登录完成推送
-  MsgPlayerInfoPush = 156;        // 玩家信息变动同步推送
+  MsgPlayerInfoPush = 156;        // 玩家全量档案变动同步推送
   MsgGameTimeSyncPush = 158;      // GM 调时同步推送
   MsgPlayerDayChangedPush = 162;  // 玩家业务日期变化推送
 
-  // ==================== 五子棋匹配与对局 (200~399) ====================
-  MsgGomokuMatchStartReq = 201;   // 开始五子棋快速匹配请求
-  MsgGomokuMatchStartResp = 202;  // 开始五子棋快速匹配响应
-  MsgGomokuMatchCancelReq = 203;  // 取消五子棋快速匹配请求
-  MsgGomokuMatchCancelResp = 204; // 取消五子棋快速匹配响应
+  // ==================== 场景地图、战斗、副本与复活 (200~299) ====================
+  MsgMapEnterReq = 201;           // 客户端场景就绪请求进入地图
+  MsgMapEnterResp = 202;          // 进入地图首帧快照响应
+  MsgMapMoveReq = 203;            // 地图寻路移动请求
+  MsgMapMoveResp = 204;           // 地图寻路移动响应
+  MsgMapUseSkillReq = 205;        // 释放战法道技能请求
+  MsgMapUseSkillResp = 206;       // 释放战法道技能响应
+  MsgMapChangeMapReq = 207;       // 传送阵切换地图请求
+  MsgMapChangeMapResp = 208;      // 传送阵切换地图响应
+  MsgMapPickItemReq = 209;        // 拾取地面掉落物品请求
+  MsgMapPickItemResp = 210;       // 拾取地面掉落物品响应
+  MsgMapInspectPlayerReq = 211;   // 查看场景内目标玩家信息请求
+  MsgMapInspectPlayerResp = 212;  // 查看场景内目标玩家信息响应
+  MsgMapCopyMatchStartReq = 213;  // 开始跨服副本匹配请求
+  MsgMapCopyMatchStartResp = 214; // 开始跨服副本匹配响应
+  MsgMapCopyMatchCancelReq = 215; // 取消跨服副本匹配请求
+  MsgMapCopyMatchCancelResp = 216;// 取消跨服副本匹配响应
+  MsgMapRespawnReq = 217;         // 死亡复活请求
+  MsgMapRespawnResp = 218;        // 死亡复活响应
 
-  MsgGomokuMatchSuccessPush = 250; // 五子棋匹配成功推送
+  MsgMapEntityChangePush = 250;     // 视野内实体新增或移除推送
+  MsgMapMovePush = 252;             // 实体移动路径广播推送
+  MsgMapSkillCastPush = 254;        // 技能释放与即时结算推送
+  MsgMapSkillTickPush = 256;        // 持续技能周期伤害推送
+  MsgMapSkillOverPush = 258;        // 持续技能结束推送
+  MsgMapBuffChangePush = 260;       // 实体 Buff 增删推送
+  MsgMapEntityStatPush = 262;       // 实体血蓝/等级/称号/武器外观变化推送
+  MsgMapSwitchPush = 264;           // 服务端通知客户端切换地图推送
+  MsgMapCopyMatchSuccessPush = 266; // 跨服副本匹配成功推送
+  MsgMapBossStatusPush = 268;       // 世界/跨服 Boss 状态与伤害榜推送
+  MsgMapPlayerDeadPush = 270;       // 玩家阵亡与爆装通知推送
 
-  MsgGomokuMoveReq = 301;         // 五子棋落子请求
-  MsgGomokuMoveResp = 302;        // 五子棋落子响应
-  MsgGomokuResignReq = 303;       // 五子棋认输请求
-  MsgGomokuResignResp = 304;      // 五子棋认输响应
-  MsgGomokuDrawOfferReq = 305;    // 五子棋发起求和请求
-  MsgGomokuDrawOfferResp = 306;   // 五子棋发起求和响应
-  MsgGomokuDrawRespondReq = 307;  // 五子棋回应求和请求
-  MsgGomokuDrawRespondResp = 308; // 五子棋回应求和响应
+  // ==================== 背包、装备、技能、商店与 GM (300~399) ====================
+  MsgBagSwapPosReq = 301;    // 背包道具交换格位请求
+  MsgBagSwapPosResp = 302;   // 背包道具交换格位响应
+  MsgBagEquipItemReq = 303;  // 穿戴装备或装载红蓝快捷栏请求
+  MsgBagEquipItemResp = 304; // 穿戴装备或装载红蓝快捷栏响应
+  MsgBagDeleteItemReq = 305; // 销毁背包道具请求
+  MsgBagDeleteItemResp = 306;// 销毁背包道具响应
+  MsgBagDropItemReq = 307;   // 丢弃道具至地图地面请求
+  MsgBagDropItemResp = 308;  // 丢弃道具至地图地面响应
+  MsgUsePotionReq = 309;     // 快捷使用红/蓝药水请求
+  MsgUsePotionResp = 310;    // 快捷使用红/蓝药水响应
+  MsgSkillLearnReq = 311;    // 学习新技能请求
+  MsgSkillLearnResp = 312;   // 学习新技能响应
+  MsgSkillEquipReq = 313;    // 装配技能到快捷技能栏请求
+  MsgSkillEquipResp = 314;   // 装配技能到快捷技能栏响应
+  MsgShopBuyReq = 315;       // NPC 商店购买物品请求
+  MsgShopBuyResp = 316;      // NPC 商店购买物品响应
+  MsgGmCommandReq = 317;     // 执行调试 GM 指令请求
+  MsgGmCommandResp = 318;    // 执行调试 GM 指令响应
 
-  MsgGomokuRoomSnapshotPush = 350; // 五子棋全量房间快照推送
-  MsgGomokuMovePush = 352;         // 五子棋落子广播推送
-  MsgGomokuDrawOfferPush = 354;    // 收到对手求和推送
-  MsgGomokuDrawResultPush = 356;   // 求和结果推送
-  MsgGomokuGameOverPush = 358;     // 五子棋对局结束结算推送
-  MsgGomokuPlayerStatusPush = 360; // 五子棋对手在线状态变更推送
+  // ==================== 多频道聊天与跑马灯公告 (400~499) ====================
+  MsgChatSendReq = 401;    // 发送聊天消息请求
+  MsgChatSendResp = 402;   // 发送聊天消息响应
+  MsgChatHistoryReq = 403; // 获取频道聊天历史请求
+  MsgChatHistoryResp = 404;// 获取频道聊天历史响应
 
-  // ==================== 房间聊天系统 (400~499) ====================
-  MsgChatSendReq = 401;     // 发送房间聊天请求
-  MsgChatSendResp = 402;    // 发送房间聊天响应
-  MsgChatHistoryReq = 403;  // 获取房间聊天历史请求
-  MsgChatHistoryResp = 404; // 获取房间聊天历史响应
+  MsgChatMessagePush = 450;   // 新聊天消息推送
+  MsgSystemMarqueePush = 452; // 全服跑马灯系统公告推送
 
-  MsgChatMessagePush = 450; // 新房间聊天消息推送
+  // ==================== 跨服组队系统 (500~599) ====================
+  MsgTeamListReq = 501;           // 查询可加入队伍列表请求
+  MsgTeamListResp = 502;          // 查询可加入队伍列表响应
+  MsgTeamCreateReq = 503;         // 创建队伍请求
+  MsgTeamCreateResp = 504;        // 创建队伍响应
+  MsgTeamJoinReq = 505;           // 加入目标队伍请求
+  MsgTeamJoinResp = 506;          // 加入目标队伍响应
+  MsgTeamLeaveReq = 507;          // 退出当前队伍请求
+  MsgTeamLeaveResp = 508;         // 退出当前队伍响应
+  MsgTeamKickReq = 509;           // 队长踢出队员请求
+  MsgTeamKickResp = 510;          // 队长踢出队员响应
+  MsgTeamTransferLeaderReq = 511; // 队长转让队长职务请求
+  MsgTeamTransferLeaderResp = 512;// 队长转让队长职务响应
+  MsgTeamInviteReq = 513;         // 邀请玩家入队请求
+  MsgTeamInviteResp = 514;        // 邀请玩家入队响应
+  MsgTeamRespondInviteReq = 515;  // 回应入队邀请请求
+  MsgTeamRespondInviteResp = 516; // 回应入队邀请响应
+
+  MsgTeamUpdatePush = 550; // 队伍成员/队长变动实时推送
+  MsgTeamInvitePush = 552; // 收到入队邀请推送
+
+  // ==================== 任务、邮件、签到与称号 (600~699) ====================
+  MsgQuestClaimReq = 601;  // 领取已完成任务奖励请求
+  MsgQuestClaimResp = 602; // 领取已完成任务奖励响应
+  MsgMailListReq = 603;    // 获取邮件列表请求
+  MsgMailListResp = 604;   // 获取邮件列表响应
+  MsgMailClaimReq = 605;   // 领取邮件附件请求（支持一键领取）
+  MsgMailClaimResp = 606;  // 领取邮件附件响应
+  MsgMailDeleteReq = 607;  // 删除已读/已领邮件请求
+  MsgMailDeleteResp = 608; // 删除邮件响应
+  MsgSignInClaimReq = 609; // 每日签到领奖请求
+  MsgSignInClaimResp = 610;// 每日签到领奖响应
+  MsgTitleEquipReq = 611;  // 佩戴或隐藏称号请求
+  MsgTitleEquipResp = 612; // 佩戴或隐藏称号响应
+
+  MsgQuestUpdatePush = 650; // 任务进度变动推送
+  MsgMailNewPush = 652;     // 收到新系统/奖励邮件推送
 
   // ==================== 排行榜系统 (700~799) ====================
-  MsgRankListReq = 701;  // 获取排行榜请求
-  MsgRankListResp = 702; // 获取排行榜响应
-
-  // ==================== 五子棋对局历史与回放 (900~999) ====================
-  MsgGomokuReplayListReq = 901;  // 五子棋历史列表请求
-  MsgGomokuReplayListResp = 902; // 五子棋历史列表响应
-  MsgGomokuReplayPlayReq = 903;  // 五子棋完整棋谱请求
-  MsgGomokuReplayPlayResp = 904; // 五子棋完整棋谱响应
+  MsgRankListReq = 701;  // 获取本服排行榜请求
+  MsgRankListResp = 702; // 获取本服排行榜响应
 }

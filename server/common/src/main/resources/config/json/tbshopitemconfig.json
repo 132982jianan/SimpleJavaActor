@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1001,
+    "shopId": 1,
+    "itemId": 1601,
+    "gold": 15
+  },
+  {
+    "id": 1002,
+    "shopId": 1,
+    "itemId": 1602,
+    "gold": 30
+  },
+  {
+    "id": 1003,
+    "shopId": 1,
+    "itemId": 1701,
+    "gold": 15
+  },
+  {
+    "id": 2001,
+    "shopId": 2,
+    "itemId": 1101,
+    "gold": 20
+  },
+  {
+    "id": 2002,
+    "shopId": 2,
+    "itemId": 1102,
+    "gold": 40
+  },
+  {
+    "id": 2003,
+    "shopId": 2,
+    "itemId": 1103,
+    "gold": 65
+  },
+  {
+    "id": 2004,
+    "shopId": 2,
+    "itemId": 1104,
+    "gold": 100
+  },
+  {
+    "id": 2005,
+    "shopId": 2,
+    "itemId": 1105,
+    "gold": 180
+  },
+  {
+    "id": 2006,
+    "shopId": 2,
+    "itemId": 1106,
+    "gold": 350
+  },
+  {
+    "id": 2007,
+    "shopId": 2,
+    "itemId": 1107,
+    "gold": 800
+  },
+  {
+    "id": 2008,
+    "shopId": 2,
+    "itemId": 1201,
+    "gold": 25
+  },
+  {
+    "id": 2009,
+    "shopId": 2,
+    "itemId": 1202,
+    "gold": 45
+  },
+  {
+    "id": 2010,
+    "shopId": 2,
+    "itemId": 1203,
+    "gold": 90
+  },
+  {
+    "id": 2011,
+    "shopId": 2,
+    "itemId": 1204,
+    "gold": 220
+  },
+  {
+    "id": 2012,
+    "shopId": 2,
+    "itemId": 1301,
+    "gold": 40
+  },
+  {
+    "id": 2013,
+    "shopId": 2,
+    "itemId": 1302,
+    "gold": 100
+  },
+  {
+    "id": 2014,
+    "shopId": 2,
+    "itemId": 1303,
+    "gold": 240
+  },
+  {
+    "id": 2015,
+    "shopId": 2,
+    "itemId": 1401,
+    "gold": 45
+  },
+  {
+    "id": 2016,
+    "shopId": 2,
+    "itemId": 1402,
+    "gold": 95
+  },
+  {
+    "id": 2017,
+    "shopId": 2,
+    "itemId": 1403,
+    "gold": 220
+  },
+  {
+    "id": 2018,
+    "shopId": 2,
+    "itemId": 1501,
+    "gold": 45
+  },
+  {
+    "id": 2019,
+    "shopId": 2,
+    "itemId": 1502,
+    "gold": 95
+  },
+  {
+    "id": 2020,
+    "shopId": 2,
+    "itemId": 1503,
+    "gold": 220
+  },
+  {
+    "id": 3001,
+    "shopId": 3,
+    "itemId": 1602,
+    "gold": 35
+  },
+  {
+    "id": 3002,
+    "shopId": 3,
+    "itemId": 1701,
+    "gold": 20
+  },
+  {
+    "id": 3003,
+    "shopId": 3,
+    "itemId": 1103,
+    "gold": 75
+  },
+  {
+    "id": 3004,
+    "shopId": 3,
+    "itemId": 1202,
+    "gold": 55
+  },
+  {
+    "id": 3005,
+    "shopId": 3,
+    "itemId": 1402,
+    "gold": 110
+  }
+]

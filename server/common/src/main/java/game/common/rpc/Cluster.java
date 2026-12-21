@@ -11,7 +11,7 @@ import game.common.nacos.NodeSubscriber;
 import game.rpc.proto.CenterRpcServiceGrpc;
 import game.rpc.proto.DaemonRpcServiceGrpc;
 import game.rpc.proto.GameRpcServiceGrpc;
-import game.rpc.proto.GomokuRoomRpcServiceGrpc;
+import game.rpc.proto.MapRpcServiceGrpc;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -338,8 +338,8 @@ public final class Cluster {
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
-    private static GomokuRoomRpcServiceGrpc.GomokuRoomRpcServiceBlockingStub gomokuRoomStub(RpcClient client) {
-        return GomokuRoomRpcServiceGrpc.newBlockingStub(client.getChannel())
+    private static MapRpcServiceGrpc.MapRpcServiceBlockingStub mapStub(RpcClient client) {
+        return MapRpcServiceGrpc.newBlockingStub(client.getChannel())
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
@@ -376,18 +376,18 @@ public final class Cluster {
         post(NodeKind.center, centerNode.nodeId(), Cluster::centerStub, block);
     }
 
-    public static <R> R callGomokuRoom(
-            NodeId roomNodeId,
-            Function<GomokuRoomRpcServiceGrpc.GomokuRoomRpcServiceBlockingStub, R> block
+    public static <R> R callMap(
+            NodeId mapNodeId,
+            Function<MapRpcServiceGrpc.MapRpcServiceBlockingStub, R> block
     ) {
-        return call(NodeKind.room, roomNodeId, Cluster::gomokuRoomStub, block);
+        return call(NodeKind.map, mapNodeId, Cluster::mapStub, block);
     }
 
-    public static void postGomokuRoom(
-            NodeId roomNodeId,
-            Consumer<GomokuRoomRpcServiceGrpc.GomokuRoomRpcServiceBlockingStub> block
+    public static void postMap(
+            NodeId mapNodeId,
+            Consumer<MapRpcServiceGrpc.MapRpcServiceBlockingStub> block
     ) {
-        post(NodeKind.room, roomNodeId, Cluster::gomokuRoomStub, block);
+        post(NodeKind.map, mapNodeId, Cluster::mapStub, block);
     }
 
     public static <R> Map<NodeId, RpcResult<R>> callAllDaemon(

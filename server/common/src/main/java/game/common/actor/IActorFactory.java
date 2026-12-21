@@ -1,7 +1,7 @@
 package game.common.actor;
 
 /*
- 功能：Actor 实例工厂函数接口，支持为每个业务领域构造强类型子类（如 GomokuRoomActor / PlayerActor）。
+ 功能：Actor 实例工厂函数接口，支持为每个业务领域构造强类型子类（如 LocalMapActor / PlayerActor）。
  */
 @FunctionalInterface
 public interface IActorFactory<

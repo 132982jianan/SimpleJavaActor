@@ -2,7 +2,7 @@ package game.game.modules.player.manager;
 
 import game.common.actor.ActorManagerService;
 import game.common.constant.GameConstants;
-import game.common.db.DbPlayer;
+import game.common.db.DbRole;
 import game.common.log.CallOrigin;
 import game.common.modules.event.EventService;
 import game.common.modules.gameTime.GameTimeService;
@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：上海逻辑零点跨天调度管理器；每个 Game 节点仅运行一条虚拟线程，定时或 GM 调时仅广播消息不直接访问玩家状态。
+ 功能：上海逻辑零点跨天调度管理器；定时或 GM 调时广播在线 PlayerActor 检查业务日并刷新每日签到状态。
  */
 public final class PlayerDailyResetManager implements IService, IGameTimeListener {
     private static final Logger logger = LoggerFactory.getLogger(PlayerDailyResetManager.class);
@@ -64,9 +64,6 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         this.dailyResetThread = worker;
     }
 
-    /*
-     功能：分布式逻辑时钟变化时唤醒跨天检查虚拟线程。
-     */
     @Override
     public void onGameTimeChanged(long previousOffsetMillis, long newOffsetMillis, boolean forceReset) {
         clockChangeQueue.offer(SIGNAL);
@@ -91,13 +88,10 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         }
     }
 
-    /*
-     功能：在 PlayerActor 邮箱内同步玩家业务日期；登录总是同步，在线检查仅在业务日期变化时执行。
-     */
     public void synchronize(Player player, boolean login) {
         long now = GameClock.nowMillis();
         LocalDate day = Instant.ofEpochMilli(now).atZone(GameConstants.GAME_ZONE).toLocalDate();
-        LocalDate previousSyncDay = player.getDbPlayer().getLastModuleSyncDay();
+        LocalDate previousSyncDay = player.getDbRole().getLastModuleSyncDay();
         boolean newDay = previousSyncDay == null || day.isAfter(previousSyncDay);
         if (!login && day.equals(previousSyncDay)) {
             return;
@@ -106,7 +100,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         BiConsumer<Class<?>, Exception> onListenerFailure = login
                 ? null
                 : (listenerClass, ex) -> logger.error(
-                        "在线跨天事件监听异常: playerId={}, listener={}",
+                        "在线跨天事件监听异常: roleId={}, listener={}",
                         player.getPlayerId(),
                         listenerClass.getName(),
                         ex
@@ -115,9 +109,9 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         eventService.sendEventData(new PlayerSyncModuleDataEventData(player, login, day), onListenerFailure);
         eventService.sendEventData(new PlayerLoginAfterSyncEventData(player, login), onListenerFailure);
 
-        DbPlayer updated = player.getDbPlayer().copy();
+        DbRole updated = player.getDbRole().copy();
         updated.setLastModuleSyncDay(day);
-        player.setDbPlayer(updated);
+        player.setDbRole(updated);
     }
 
     private void runDailyLoop() {

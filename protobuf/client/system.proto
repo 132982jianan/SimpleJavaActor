@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+
+// 领取已完成任务奖励
+message QuestClaimReq {
+  int32 questId = 1; // 任务配置 ID
+}
+message QuestClaimResp {
+  ErrorCode code = 1; // 错误码
+  int32 questId = 2;  // 已领奖的任务 ID
+}
+
+// 拉取邮件列表
+message MailListReq {
+}
+message MailListResp {
+  ErrorCode code = 1;         // 错误码
+  repeated MailInfo mails = 2;// 邮件列表（按时间降序）
+}
+
+// 领取邮件附件（支持单封或一键领取全部）
+message MailClaimReq {
+  int64 mailId = 1;  // 指定邮件 ID（claimAll=true 时可为 0）
+  bool claimAll = 2; // true=一键领取全部未领附件
+}
+message MailClaimResp {
+  ErrorCode code = 1;        // 错误码
+  repeated int64 claimedIds = 2;// 本次成功领取的邮件 ID 列表
+}
+
+// 删除已读/已领邮件
+message MailDeleteReq {
+  int64 mailId = 1; // 待删除邮件 ID
+}
+message MailDeleteResp {
+  ErrorCode code = 1; // 错误码
+  int64 mailId = 2;   // 已删除邮件 ID
+}
+
+// 每日签到领奖（受分布式逻辑时钟跨日控制）
+message SignInClaimReq {
+}
+message SignInClaimResp {
+  ErrorCode code = 1;      // 错误码
+  int32 rewardDay = 2;     // 本次领取的累计天数（1~7）
+  SignInStatus signIn = 3; // 最新签到状态
+}
+
+// 佩戴或隐藏称号
+message TitleEquipReq {
+  int32 titleId = 1; // 目标称号 ID（0 表示隐藏称号）
+}
+message TitleEquipResp {
+  ErrorCode code = 1; // 错误码
+  int32 titleId = 2;  // 当前生效的称号 ID
+}
+
+// 任务进度更新推送
+message QuestUpdatePush {
+  repeated QuestProgress quests = 1; // 最新任务进度列表
+}
+
+// 新邮件到达推送
+message MailNewPush {
+  MailInfo mail = 1; // 新收到的系统/奖励邮件
+}

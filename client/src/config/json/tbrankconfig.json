@@ -1,16 +1,23 @@
 [
   {
     "rankId": 1,
-    "name": "积分榜",
+    "name": "战力榜",
     "defaultLimit": 50,
     "maxLimit": 100,
-    "desc": "按当前积分降序，同分按先达成优先"
+    "desc": "按当前综合战力降序，同战力先达成优先"
   },
   {
     "rankId": 2,
-    "name": "豆子榜",
+    "name": "等级榜",
     "defaultLimit": 50,
     "maxLimit": 100,
-    "desc": "按当前豆子降序，同豆按先达成优先"
+    "desc": "按当前角色等级降序，同级先达成优先"
+  },
+  {
+    "rankId": 3,
+    "name": "财富榜",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "desc": "按当前持有金币降序，同金币先达成优先"
   }
 ]

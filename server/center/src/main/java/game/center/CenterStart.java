@@ -1,5 +1,6 @@
 package game.center;
 
+import game.center.modules.crossmatch.CrossMatchService;
 import game.center.rpc.CenterRpcImpl;
 import game.common.CommonStart;
 import game.common.constant.PackageConstant;
@@ -13,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：Center 中心服唯一启动类，承载五子棋 FIFO 匹配、纯内存房间路由、在线索引与过期棋谱定时清理。
+ 功能：Center 中心服启动入口（托管跨服组队/换队长、跨服副本匹配与跨服公共大地图路由调度）。
  */
 public final class CenterStart implements IServerStart {
     public static final CenterStart INSTANCE = new CenterStart();
@@ -31,30 +32,31 @@ public final class CenterStart implements IServerStart {
 
     @Override
     public void start(NodeId nodeId) {
-        NodeInfo nodeInfo = CommonStart.start(NodeKind.center, nodeId, PackageConstant.CENTER_SERVICES);
-        CenterRpcImpl centerRpcImpl = CenterRpcImpl.getIns();
-
-        RpcServer rpc = new RpcServer(nodeInfo.privateRpcPort(), centerRpcImpl);
-        rpc.start();
-        this.rpcServer = rpc;
-
-        rpc.markReady();
-        NacosClient.registerCurrentNode(nodeInfo);
-
-        logger.info("Center 节点启动完成: process={}, rpcPort={}", nodeInfo.processName(), nodeInfo.privateRpcPort());
+        NodeInfo localNodeInfo = CommonStart.start(NodeKind.center, nodeId, PackageConstant.CENTER_SERVICES);
+        CrossMatchService.getIns().startMatchTicker();
+        RpcServer startedRpcServer = new RpcServer(
+                localNodeInfo.privateRpcPort(),
+                CenterRpcImpl.getIns()
+        );
+        startedRpcServer.start();
+        this.rpcServer = startedRpcServer;
+        startedRpcServer.markReady();
+        NacosClient.registerCurrentNode(localNodeInfo);
+        logger.info("Center 中心服启动完成: process={}, rpcPort={}", localNodeInfo.processName(), localNodeInfo.privateRpcPort());
     }
 
     @Override
     public void stop() {
         try {
             NacosClient.deregisterCurrentNode();
-            if (rpcServer != null) {
-                rpcServer.stop();
-                rpcServer = null;
+            CrossMatchService.getIns().stopMatchTicker();
+            RpcServer currentRpc = this.rpcServer;
+            this.rpcServer = null;
+            if (currentRpc != null) {
+                currentRpc.stop();
             }
         } finally {
             CommonStart.stop();
         }
-        logger.info("Center 节点已停止");
     }
 }

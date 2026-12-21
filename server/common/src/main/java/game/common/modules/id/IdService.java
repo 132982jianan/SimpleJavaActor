@@ -13,7 +13,7 @@ import game.common.service.SingletonFactory;
 import java.util.concurrent.locks.ReentrantLock;
 
 /*
- 功能：全局业务发号服务（玩家 ID / 五子棋房间 ID / 棋谱 ID 走 MongoDB 原子序号；聊天 ID 走节点内 IdGroup）。
+ 功能：全服与单服发号服务（角色 ID 结合区服编号全局唯一；邮件 ID 本服唯一；跨服队伍与副本 ID 走全局库原子自增；聊天 ID 走进程内 IdGroup）。
  */
 public final class IdService implements IService {
     private final ReentrantLock chatIdLock = new ReentrantLock();
@@ -51,31 +51,40 @@ public final class IdService implements IService {
     }
 
     /*
-     功能：从本节点的发号器生成房间聊天消息 ID。
+     功能：从本节点的发号器生成聊天消息 ID。
      */
     public long newChatId() {
         return ensureChatIdGroup().genId();
     }
 
     /*
-     功能：分配数据库序列并按区码生成全局唯一玩家 ID。
+     功能：分配本服角色序列并结合区服号生成跨服不冲突的全局唯一角色 ID。
      */
-    public PlayerId newPlayerId() {
-        long seq = Db.dbGlobal.inc(DbGlobal.ID, "seq", SeqType.Player.name(), 1L);
-        return PlayerId.genPlayerId(seq, GlobalDb.getCode());
+    public PlayerId newRoleId(int sectorId) {
+        long seq = Db.dbGlobal.inc(DbGlobal.ID, "seq", SeqType.Role.name(), 1L);
+        int partitionCode = sectorId > 0 ? sectorId : GlobalDb.getCode();
+        return PlayerId.genPlayerId(seq, partitionCode);
     }
 
     /*
-     功能：原子递增五子棋房间序列，返回新五子棋房间 ID。
+     功能：原子递增本服邮件序列，返回新邮件 ID。
      */
-    public long newGomokuRoomId() {
-        return Db.dbGlobal.inc(DbGlobal.ID, "seq", SeqType.GomokuRoom.name(), 1L);
+    public long newMailId() {
+        return Db.dbGlobal.inc(DbGlobal.ID, "seq", SeqType.Mail.name(), 1L);
     }
 
     /*
-     功能：原子递增五子棋终局棋谱独立序号（删除过期棋谱不回收编号）。
+     功能：原子递增全局跨服队伍 ID。
      */
-    public long newGomokuReplayId() {
-        return Db.dbGlobal.inc(DbGlobal.ID, "seq", SeqType.GomokuReplay.name(), 1L);
+    public long newTeamId() {
+        return Db.dbClusterGlobal.inc(DbGlobal.ID, "seq", SeqType.Team.name(), 1L);
+    }
+
+    /*
+     功能：原子递增全局跨服副本实例 ID（起始值避开 1~999 常驻大地图编号）。
+     */
+    public long newCrossMapIndex() {
+        long seq = Db.dbClusterGlobal.inc(DbGlobal.ID, "seq", SeqType.CrossMap.name(), 1L);
+        return 10_000L + seq;
     }
 }

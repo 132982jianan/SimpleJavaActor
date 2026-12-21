@@ -40,7 +40,7 @@ public final class RankConfig extends AbstractBean {
      */
     public final String name;
     /**
-     * Redis ZSet 键名
+     * Redis ZSet 键前缀
      */
     public final String redisKey;
     /**

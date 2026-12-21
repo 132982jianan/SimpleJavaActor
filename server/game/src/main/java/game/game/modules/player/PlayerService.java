@@ -2,61 +2,41 @@ package game.game.modules.player;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Message;
-import game.common.db.DbPlayer;
-import game.common.modules.event.EventService;
-import game.common.proto.ClientMsgProtocol;
+import game.common.db.DbRole;
+import game.common.db.model.MailDoc;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
-import game.common.time.GameClock;
-import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.clientMessage.registry.PlayerRequestRegistry;
-import game.game.modules.event.model.PlayerMinuteHeartbeatEventData;
-import game.game.modules.gomoku.GomokuService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.manager.PlayerActorManager;
-import game.game.modules.player.manager.PlayerDailyResetManager;
-import game.game.modules.player.manager.PlayerSaveManager;
+import game.game.modules.player.manager.PlayerProtoManager;
 import game.game.modules.player.manager.PlayerSyncManager;
 import game.game.modules.player.model.Player;
-import game.proto.ClientMsg;
 import game.proto.MsgId;
+import game.proto.PlayerDetail;
 import game.rpc.proto.GameBroadcastAnswer;
 import game.rpc.proto.GameBroadcastAsk;
-import game.rpc.proto.GameGomokuMatchSuccessAnswer;
-import game.rpc.proto.GameGomokuMatchSuccessAsk;
-import game.rpc.proto.GameGomokuSettleAnswer;
-import game.rpc.proto.GameGomokuSettleAsk;
+import game.rpc.proto.GameMapCallbackAnswer;
+import game.rpc.proto.GameMapCallbackAsk;
 import game.rpc.proto.GamePushPlayerAnswer;
 import game.rpc.proto.GamePushPlayerAsk;
+import game.rpc.proto.GameTeamOrMatchNotifyAnswer;
+import game.rpc.proto.GameTeamOrMatchNotifyAsk;
+import game.rpc.proto.MapPlayerInit;
 import game.rpc.proto.PlayerClientMsgAsk;
 import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
-import game.rpc.proto.PlayerLogoutAnswer;
 import game.rpc.proto.PlayerLogoutAsk;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /*
- 功能：Game 玩家领域唯一对外服务入口，全部跨模块调用使用 Protobuf 消息通信。
+ 功能：传奇角色领域服务唯一入口，对外封装 PlayerActor 调度、档案同步、经验/背包/邮件/任务/称号操作原语。
  */
 public final class PlayerService implements IService {
-    private static final Logger logger = LoggerFactory.getLogger(PlayerService.class);
-    private static final long MINUTE_HEARTBEAT_INTERVAL_MILLIS = 60_000L;
-
-    // 在玩家心跳达到分钟间隔时发布 PlayerMinuteHeartbeatEventData 领域事件
-    private EventService eventService;
-    // 按上行消息号查找 Player 阶段的强类型客户端请求处理器
-    private PlayerRequestRegistry playerRequestRegistry;
-    // 执行登录及自然零点/GM 调时后的玩家业务日三阶段同步检查
-    private PlayerDailyResetManager playerDailyResetManager;
-    // 执行玩家主档 5 分钟定时脏存盘检查
-    private PlayerSaveManager playerSaveManager;
-    // 负责向客户端推送消息字节、同步玩家资料与向 Center 同步在线档案摘要
-    private PlayerSyncManager playerSyncManager;
-    // 管理 PlayerActor 邮箱投递、角色上线重连恢复与下线退队落库
+    // 托管 PlayerActor 生命周期、战斗回调结算与通用角色变更原语
     private PlayerActorManager playerActorManager;
-    // 玩家不在线时兜底执行五子棋终局离线结算入账
-    private GomokuService gomokuService;
+    // 组装全量角色档案 PlayerDetail 与地图实体快照 MapPlayerInit
+    private PlayerProtoManager playerProtoManager;
+    // 下发客户端推送、刷新分服排行榜与同步当前场景实体属性
+    private PlayerSyncManager playerSyncManager;
 
     public static PlayerService getIns() {
         return SingletonFactory.getInst(PlayerService.class);
@@ -64,181 +44,220 @@ public final class PlayerService implements IService {
 
     @Override
     public void onInit() {
-        eventService = EventService.getIns();
-        playerRequestRegistry = PlayerRequestRegistry.getIns();
-        playerDailyResetManager = SingletonFactory.getInst(PlayerDailyResetManager.class);
-        playerSaveManager = SingletonFactory.getInst(PlayerSaveManager.class);
-        playerSyncManager = SingletonFactory.getInst(PlayerSyncManager.class);
         playerActorManager = SingletonFactory.getInst(PlayerActorManager.class);
-        gomokuService = GomokuService.getIns();
+        playerProtoManager = SingletonFactory.getInst(PlayerProtoManager.class);
+        playerSyncManager = SingletonFactory.getInst(PlayerSyncManager.class);
     }
 
     /*
-     功能：受理玩家上线登录请求。
+     功能：触发指定角色的 PlayerActor 登录初始化。
      */
-    public PlayerLoginAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
-        return playerActorManager.callPlayerActorLogin(playerId, request);
+    public PlayerLoginAnswer callPlayerActorLogin(long roleId, PlayerLoginAsk ask) {
+        return playerActorManager.callPlayerActorLogin(roleId, ask);
     }
 
     /*
-     功能：受理玩家登出下线请求。
+     功能：同步执行角色离图、下线通知与强制落库。
      */
-    public PlayerLogoutAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
-        return playerActorManager.callPlayerActorLogout(playerId, request);
+    public void callPlayerActorLogout(long roleId, PlayerLogoutAsk ask) {
+        playerActorManager.callPlayerActorLogout(roleId, ask);
     }
 
     /*
-     功能：受理玩家客户端上行业务消息。
+     功能：异步转发客户端上行业务消息至 PlayerActor。
      */
-    public boolean postPlayerActorClientMsg(long playerId, PlayerClientMsgAsk request) {
-        return playerActorManager.postPlayerActorClientMsg(playerId, request);
+    public void postPlayerActorClientMsg(long roleId, PlayerClientMsgAsk ask) {
+        playerActorManager.postPlayerActorClientMsg(roleId, ask);
     }
 
     /*
-     功能：异步投递玩家心跳至 PlayerActor。
+     功能：异步投递分钟心跳至 PlayerActor。
      */
-    public boolean postPlayerActorHeartbeat(long playerId) {
-        return playerActorManager.postPlayerActorHeartbeat(playerId);
+    public void postPlayerActorHeartbeat(long roleId) {
+        playerActorManager.postPlayerActorHeartbeat(roleId);
     }
 
     /*
-     功能：向指定在线玩家推送下行消息。
+     功能：向在线玩家异步推送客户端下行消息。
      */
-    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk request) {
-        return playerActorManager.postPlayerActorPush(request);
+    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk ask) {
+        return playerActorManager.postPlayerActorPush(ask);
     }
 
     /*
-     功能：向本 Game 全部在线玩家广播消息。
+     功能：向本服全部在线玩家广播消息。
      */
-    public GameBroadcastAnswer postAllPlayerActorBroadcast(GameBroadcastAsk request) {
-        return playerActorManager.postAllPlayerActorBroadcast(request);
+    public GameBroadcastAnswer broadcastOnlinePlayers(GameBroadcastAsk ask) {
+        return playerActorManager.broadcastOnlinePlayers(ask);
     }
 
     /*
-     功能：通知在线玩家五子棋匹配成功并绑定房间。
+     功能：向在线 PlayerActor 投递来自本地或跨服地图的结算回调。
      */
-    public GameGomokuMatchSuccessAnswer callPlayerActorGomokuMatchSuccess(GameGomokuMatchSuccessAsk request) {
-        return playerActorManager.callPlayerActorGomokuMatchSuccess(request);
+    public GameMapCallbackAnswer postPlayerActorMapCallback(GameMapCallbackAsk ask) {
+        return playerActorManager.postPlayerActorMapCallback(ask);
     }
 
     /*
-     功能：尝试向在线 PlayerActor 投递五子棋对局结算（不在线返回 null）。
+     功能：向在线 PlayerActor 投递来自 Center 的队伍或跨服副本匹配通知。
      */
-    public GameGomokuSettleAnswer callPlayerActorGomokuGameSettle(GameGomokuSettleAsk request) {
-        return playerActorManager.callPlayerActorGomokuGameSettle(request);
+    public GameTeamOrMatchNotifyAnswer postPlayerActorTeamOrMatchNotify(GameTeamOrMatchNotifyAsk ask) {
+        return playerActorManager.postPlayerActorTeamOrMatchNotify(ask);
     }
 
     /*
-     功能：处理玩家五子棋对局结算（在线走 PlayerActor 串行处理，离线走 GomokuService 兜底落库）。
+     功能：PlayerActor 邮箱内执行角色登录上线。
      */
-    public GameGomokuSettleAnswer callPlayerActorOrOfflineGomokuGameSettle(GameGomokuSettleAsk request) {
-        GameGomokuSettleAnswer onlineResp = playerActorManager.callPlayerActorGomokuGameSettle(request);
-        if (onlineResp != null) {
-            return onlineResp;
-        }
-        return gomokuService.applyOfflineGomokuSettlement(request);
+    public PlayerLoginAnswer handlePlayerLogin(PlayerActor actor, PlayerLoginAsk ask) {
+        return playerActorManager.handleLogin(actor, ask);
     }
 
     /*
-     功能：将玩家简要资料和在线状态同步给 Center。
+     功能：PlayerActor 邮箱内执行角色下线清理。
      */
-    public void postCenterUpdatePlayerBrief(DbPlayer dbPlayer, boolean online) {
-        playerSyncManager.postCenterUpdatePlayerBrief(dbPlayer, online);
+    public void handlePlayerLogout(PlayerActor actor, PlayerLogoutAsk ask) {
+        playerActorManager.handleLogout(actor, ask);
     }
 
     /*
-     功能：向当前客户端推送最新的玩家资料与资产。
+     功能：PlayerActor 邮箱内分发客户端请求。
      */
-    public void postPlayerInfoSync(Player player) {
-        playerSyncManager.postPlayerInfoSync(player);
+    public void handlePlayerClientMsg(PlayerActor actor, PlayerClientMsgAsk ask) {
+        playerActorManager.handleClientMsg(actor, ask);
     }
 
     /*
-     功能：将业务响应或推送发送给玩家当前绑定的客户端连接。
+     功能：PlayerActor 邮箱内处理心跳事件。
+     */
+    public void handlePlayerHeartbeat(PlayerActor actor) {
+        playerActorManager.handleHeartbeat(actor);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内检查业务日期跨天。
+     */
+    public void handlePlayerCheckDay(PlayerActor actor) {
+        playerActorManager.handleCheckDay(actor);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内定时脏存盘检查。
+     */
+    public void handlePlayerSaveProfile(PlayerActor actor) {
+        playerActorManager.handleSaveProfile(actor);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内转发下行推送字节。
+     */
+    public void handlePlayerPush(PlayerActor actor, GamePushPlayerAsk ask) {
+        playerActorManager.handlePushToPlayer(actor, ask);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内接收全服广播消息。
+     */
+    public void handlePlayerBroadcast(PlayerActor actor, GameBroadcastAsk ask) {
+        playerActorManager.handleBroadcastOnline(actor, ask);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内结算地图回调。
+     */
+    public void handlePlayerMapCallback(PlayerActor actor, GameMapCallbackAsk ask) {
+        playerActorManager.handleMapCallback(actor, ask);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内受理队伍/副本匹配通知。
+     */
+    public void handlePlayerTeamOrMatchNotify(PlayerActor actor, GameTeamOrMatchNotifyAsk ask) {
+        playerActorManager.handleTeamOrMatchNotify(actor, ask);
+    }
+
+    // ==================== 供其他业务领域在 PlayerActor 邮箱内调用的安全服务方法 ====================
+
+    /*
+     功能：向指定在线玩家推送 Protobuf 响应或通知。
      */
     public void postToClient(Player player, Message message) {
         playerSyncManager.postToClient(player, message);
     }
 
     /*
-     功能：将已编码的跨节点消息按原协议号转发给客户端。
+     功能：按协议号直接推送字节载荷给指定在线玩家。
      */
     public void postBytesToClient(Player player, MsgId msgId, ByteString body) {
         playerSyncManager.postBytesToClient(player, msgId, body);
     }
 
     /*
-     功能：加载或创建角色，绑定会话并检查是否需要恢复未结束的对局。
+     功能：推送最新全量角色数据并同步排行榜、Center 与当前场景实体。
      */
-    public void handlePlayerLogin(PlayerActor actor, PlayerLoginAsk req, boolean spawning) {
-        playerActorManager.handleLogin(actor, req, spawning);
+    public void syncFullPlayerState(Player player, boolean syncMapEntity) {
+        playerSyncManager.syncFullPlayerState(player, syncMapEntity);
     }
 
     /*
-     功能：处理玩家下线，等待最终主档写入后关闭玩家 Actor。
+     功能：构建最新 PlayerDetail 快照。
      */
-    public void saveAndLogoutPlayer(PlayerActor actor) {
-        playerActorManager.handleLogout(actor);
+    public PlayerDetail buildPlayerDetail(Player player) {
+        return playerProtoManager.buildPlayerDetail(player);
     }
 
     /*
-     功能：检查自然零点或 GM 调时后的玩家业务日期，跨天时同步并推送客户端。
+     功能：构建最新 MapPlayerInit 战斗快照。
      */
-    public void checkPlayerDay(Player player) {
-        playerDailyResetManager.synchronize(player, false);
+    public MapPlayerInit buildMapPlayerInit(Player player) {
+        return playerProtoManager.buildMapPlayerInit(player);
     }
 
     /*
-     功能：在玩家邮箱内执行心跳检测，按 60 秒节流发布 PlayerMinuteHeartbeatEventData。
+     功能：使玩家安全离开当前所在本地或跨服地图。
      */
-    public void handlePlayerHeartbeat(Player player) {
-        long nowMillis = GameClock.nowMillis();
-        long lastBeat = player.getLastMinuteHeartbeatMillis();
-        boolean due = lastBeat <= 0L
-                || nowMillis < lastBeat
-                || (nowMillis - lastBeat) >= MINUTE_HEARTBEAT_INTERVAL_MILLIS;
-        if (!due) {
-            return;
-        }
-        player.setLastMinuteHeartbeatMillis(nowMillis);
-        eventService.sendEventData(
-                new PlayerMinuteHeartbeatEventData(player, nowMillis),
-                (listenerClass, ex) -> logger.error(
-                        "玩家分钟级心跳监听异常: playerId={}, listener={}",
-                        player.getPlayerId(),
-                        listenerClass.getName(),
-                        ex
-                )
-        );
+    public void leaveCurrentMap(Player player) {
+        playerActorManager.leaveCurrentMap(player);
     }
 
     /*
-     功能：按协议号查找注册的 Player 级 Handler，在当前玩家邮箱内串行执行。
+     功能：为角色增加经验并自动升级回满血蓝。
      */
-    public void dispatchPlayerRequest(PlayerActor actor, PlayerClientMsgAsk req) {
-        if (!actor.hasState()) {
-            return;
-        }
-        Player player = actor.getState().getPlayer();
-        AbsPlayerRequestHandler<Player, ?> handler = playerRequestRegistry.find(req.getMsgId(), Player.class);
-        if (handler == null) {
-            logger.warn("未注册的玩家请求: playerId={}, msgId={}", player.getPlayerId(), req.getMsgIdValue());
-            return;
-        }
-        if (!handler.dispatchPlayerRequest(player, req.getBody(), player.getAccountId(), player.getPlayerId())) {
-            ClientMsg reply = ClientMsgProtocol.buildInvalidRequestReply(
-                    req.getMsgId(),
-                    player.getDbPlayer().getBeans()
-            );
-            postBytesToClient(player, reply.getMsgId(), reply.getBody());
-        }
+    public boolean addExp(Player player, int delta) {
+        return playerActorManager.addExp(player, delta);
     }
 
     /*
-     功能：在玩家邮箱内检查主档变更并执行定时脏存盘。
+     功能：向背包发放道具或金币；背包已满时自动转为系统邮件补发。
      */
-    public void saveChangedProfile(Player player) {
-        playerSaveManager.saveChangedProfile(player);
+    public boolean addItemOrDeliverMail(Player player, int itemId, int num, String mailFallbackReason) {
+        return playerActorManager.addItemOrDeliverMail(player, itemId, num, mailFallbackReason);
+    }
+
+    /*
+     功能：查找背包首个空闲格位（满则返回 -1）。
+     */
+    public int findFreeBagIndex(DbRole role) {
+        return playerActorManager.findFreeBagIndex(role);
+    }
+
+    /*
+     功能：向角色投递一封系统/奖励邮件并推送红点通知。
+     */
+    public MailDoc deliverMail(Player player, String title, String content, long gold, int itemId, int itemNum) {
+        return playerActorManager.deliverMail(player, title, content, gold, itemId, itemNum);
+    }
+
+    /*
+     功能：推进指定目标类型的任务进度。
+     */
+    public void recordQuestProgress(Player player, int goalType, int targetId, int amountOrLevel) {
+        playerActorManager.recordQuestProgress(player, goalType, targetId, amountOrLevel);
+    }
+
+    /*
+     功能：解锁指定称号（若当前未佩戴称号则自动佩戴）。
+     */
+    public void unlockTitle(Player player, int titleId) {
+        playerActorManager.unlockTitle(player, titleId);
     }
 }

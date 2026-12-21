@@ -8,6 +8,10 @@ export default defineConfig({
     port: 5180,
     strictPort: true,
     proxy: {
+      '/servers': {
+        target: 'http://127.0.0.1:20000',
+        changeOrigin: true,
+      },
       '/game': {
         target: 'http://127.0.0.1:20000',
         changeOrigin: true,

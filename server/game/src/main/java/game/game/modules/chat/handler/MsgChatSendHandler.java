@@ -2,14 +2,14 @@ package game.game.modules.chat.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
 import game.game.modules.chat.ChatService;
-import game.game.modules.player.model.Player;
+import game.game.modules.player.actor.PlayerActor;
 import game.proto.ChatSendReq;
 
 /*
- 功能：处理客户端发送房间聊天消息请求（MsgChatSendReq）。
+ 功能：多频道聊天发送请求处理器（Owner=PlayerActor）。
  */
-public final class MsgChatSendHandler extends AbsPlayerRequestHandler<Player, ChatSendReq> {
-    // 校验 ChatRoom 频道并向当前五子棋房间发送聊天消息
+public final class MsgChatSendHandler extends AbsPlayerRequestHandler<PlayerActor, ChatSendReq> {
+    // 校验发言并广播至世界、地图或跨服队伍频道
     private ChatService chatService;
 
     @Override
@@ -18,7 +18,7 @@ public final class MsgChatSendHandler extends AbsPlayerRequestHandler<Player, Ch
     }
 
     @Override
-    public void handlePlayerRequest(Player player, ChatSendReq request) {
-        chatService.handleChatSend(player, request);
+    public void handlePlayerRequest(PlayerActor actor, ChatSendReq request) {
+        chatService.handleChatSend(actor, request);
     }
 }

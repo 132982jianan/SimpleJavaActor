@@ -1,11 +1,10 @@
-# SimpleJavaActor 五子棋分布式游戏服架构与开发规范（AGENTS.md）
+# SimpleJavaActor 传奇 MMORPG 10 服分布式游戏服架构与开发规范（AGENTS.md）
 
-本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 25 虚拟线程 Actor 并发模型、协议、五子棋业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
+本文档记录 `SimpleJavaActor` 已达成共识的完整架构、Java 25 虚拟线程 Actor 并发模型、协议、**10 服一服一进程热血传奇 MMORPG（含独立跨服 Map 与 Center 跨服组队/副本匹配）**业务规则、基础设施、配置表、运维工具、部署方案与代码规范。**所有编码与重构必须严格遵循本规范。**
 
-> **项目定位与参考基线**：
-> - 参考项目：`E:\03_github\SimpleKtActor`（Kotlin 协程 + `Channel` 实现的分布式 Actor 框架）。
-> - 核心原则：**只保留经典五子棋子项目及其完整底座——Kotlin 版本在基础设施与五子棋子项目中具备的全部模块、节点、机制、测试与文档，Java 版本都要 1:1 对标实现**；裁剪其余子游戏（斗地主/麻将/捕鱼/MOBA/球球/SLG）与大厅重社交/商业化系统（好友/公会/世界与私聊聊天/邮件/背包/商城/任务/活动/拍卖行）。
-> - 核心目标：以纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 彻底修复 `synchronized` Pinning 缺陷）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 完整复刻 Kotlin 协程 + `Channel` + `suspend` 全链路，直观对比两种并发范式的工程体验。
+> **项目定位与架构演进**：
+> - 底座范式：纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 彻底修复 `synchronized` Pinning 缺陷）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 的分布式 Actor 框架。
+> - 业务形态：**10 服一服一进程（`1服`~`10服`）暗黑鎏金传奇 MMORPG**，复用与深化经典 MMO 地图战斗引擎（A* 寻路 + 灯塔 AOI + 战法道 12 技能 + 暴击/闪避/吸血/护盾/毒雾破甲 + 世界 Boss + 屠龙宝刀死亡爆装）与商业级外围系统（跨服组队/换队长、跨服秘境与魔龙副本、任务、邮件、7 日签到、称号、三榜排行、多频道聊天与跑马灯）。
 
 ---
 
@@ -13,19 +12,19 @@
 
 | 维度 | 选型与版本（零 Kotlin、零 Lombok、零预览特性） |
 |---|---|
-| 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + `protobufjs`（精简为五子棋专用版，静态导出协议代码，独立本地运行，不打入 Docker） |
-| 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（精简为五子棋底座运维版：分布式逻辑时间调整、全集群节点状态巡检、Luban 策划表全服热重载） |
+| 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + 原生 HTML5 Canvas 2D + `protobufjs`（暗黑鎏金传奇客户端，支持 1~10 服选服、创角、实时战斗、自动挂机、跨服组队与换队长） |
+| 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（分布式逻辑时间调整、全集群 16 容器状态巡检、Luban 策划表全服热重载） |
 | 服务端构建 | **Gradle `9.2.0`** + **Java `25` LTS**（纯 `java-library` 多模块聚合，腾讯云 Gradle 镜像 + Docker `eclipse-temurin:25-jdk-noble` 容器内构建与测试，**宿主机无需本地安装 JDK**） |
 | 并发模型 | **组合式虚拟线程 Actor 框架**：每个 Actor 独占 1 条 Java 25 虚拟线程 + `BlockingQueue` 邮箱 + `CompletableFuture` 回包；单线程串行仲裁，**严禁在业务中使用 Redis 分布式锁**（`RedisManager.tryLock` 仅限分布式逻辑时间偏移等极少数系统元数据场景） |
 | 核心库版本 | Netty `4.1.112.Final`、Protobuf `4.33.0`（plugin `0.9.5`）、`grpc-java 1.68.1`（BlockingStub + 虚拟线程服务端执行器）、MongoDB `5.5.1`（`mongodb-driver-sync` + POJO Codec）、Lettuce `6.4.0.RELEASE`（同步 `RedisCommands`）、Nacos `3.1.0`（`pure`）、Jackson `2.18.x`（YAML/JSON）、Reflections、Gson `2.11.0`（供 Luban 生成代码）、SLF4J `2.0.16` + Log4j2 `2.24.1`、JUnit 5 |
 | 进程间与 Actor 通信 | **显式 Protobuf gRPC（`grpc-java` BlockingStub）** + **`Cluster.call` / `Cluster.post` 门面**；Actor 间通信一等公民支持 Protobuf（`callProto` / `postProto`），`XxxRpcImpl` 零 Bean 转换直接透传 Protobuf |
 | 客户端网络 | Netty WebSocket（`/ws`），完整保留 varint32 黏包/拆包编解码 + `CryptServerCodec`（RSA 交换 128 位 AES 密钥）+ `ClientMsg` Protobuf |
 | HTTP 服务框架 | `game.common.http` 类型化 HTTP 契约框架（底层 JDK 25 `com.sun.net.httpserver.HttpServer` + `Executors.newVirtualThreadPerTaskExecutor()` + Jackson JSON），服务 `portal` 与 `insight`；支持 `@HttpEndpoint`、`@HttpPath`、`IResourceHandler`、自动 CORS / `OPTIONS`、重复路由启动校验与 `[HTTP]`/`[HTTP-ERR]` 结构化日志 |
-| 策划配置表 | `excel/` 精简保留 Luban 4.11.0（`.NET 8`），保留 `GlobalConfig.xlsx`（竖表全局常量）与 `RankConfig.xlsx`，通过 `excel/导出配置.bat` 导出 JSON 与前后端代码（Luban 原生生成 Java `game.common.xls` 代码），支持全集群热重载与失败回滚 |
+| 策划配置表 | `excel/` 使用 Luban 4.11.0（`.NET 8`），包含 15 张传奇配置表（`GlobalConfig`/`RankConfig`/`HeroConfig`/`HeroLvConfig`/`ItemConfig`/`MapConfig`/`MapDoorConfig`/`MonsterConfig`/`MapMonsterConfig`/`ShopConfig`/`ShopItemConfig`/`SkillConfig`/`QuestConfig`/`TitleConfig`/`SignInConfig`），通过 `excel/导出配置.bat` 导出 JSON 与前后端代码，支持全集群热重载与失败回滚 |
 | 服务发现与配置 | Nacos 3.1.0 做进程级节点注册发现（`NodeKind + NodeId`）；分层配置 `ConfigLoader`（`conf/{mongo,nacos,net,redis}.yml` 随包内置 + Nacos 配置优先 + 环境变量覆盖） |
-| 数据库与缓存 | MongoDB `5.0.14-focal`（集合封装 `DbCollection`、`GlobalDb`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，用于积分榜/豆子榜 ZSet、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
-| 压测工具 | `server/robot/` 独立加密 WebSocket 五子棋压测 CLI（实现客户端侧 `CryptClientCodec`，基于 Java 25 虚拟线程并发模拟大量玩家登录、匹配、对弈、聊天与断线重连并输出延迟统计，不打入生产部署包） |
-| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 直接在容器内挂载 Docker 命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist` 打包（**宿主机零 JDK 依赖**），再按依赖顺序启停全集群；默认端口与 `SimpleKtActor` 一致，全部由 `deploy/.env` 集中管理 |
+| 数据库与缓存 | MongoDB `5.0.14-focal`（全局账号库 `mmo_global` + 10 服物理隔离库 `mmo_s1`~`mmo_s10`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，分服隔离 ZSet 战力/等级/财富榜、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
+| 压测工具 | `server/robot/` 独立加密 WebSocket 10 服传奇 MMO 压测 CLI（拉取 `/servers` 均匀分发至 `1服`~`10服` 登录、创角、进图、移动、施法、聊天与重连，不打入生产部署包） |
+| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 在容器内挂载命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist`，按依赖顺序启停 16 容器全集群（`portal` + `game1`~`game10` + `center` + `map1` + `insight` + `nacos/redis/mongodb`），全部端口由 `deploy/.env` 集中管理 |
 
 ---
 
@@ -130,11 +129,11 @@ SimpleJavaActor/
 
 | NodeKind | 实例数 | 对外基准端口 | RPC 基准端口 | 核心职责 | 承载 Actor |
 |---|---|---|---|---|---|
-| `portal` | 唯一（1） | HTTP `20000` | `21000` | Game、Center、Room 就绪后，按节点编号轮询返回 Game 的 IP 和 WebSocket 端口（`GET /game`、`GET /health`） | 无业务 Actor |
-| `game` | N（默认 2） | WS `20100+` | `21200+` | 账号原子占位与跨服互踢、1 服选服、玩家主档/豆子/积分与 5 分钟脏存盘、上海逻辑零点跨天广播、积分榜与豆子榜（Redis ZSet）、五子棋匹配/对局/回放/房内聊天会话枢纽 | `SessionActor`、`AccountActor`、`PlayerActor` |
-| `center` | 唯一（1） | — | `21300` | 五子棋 FIFO 双人匹配、纯内存房间路由维护、玩家在线索引与资料缓存（`CenterPlayerService`）、过期 72 小时棋谱定时清理（`ReplayCleanupService`） | `GomokuMatchActor`、`GomokuRoomMgrActor` |
-| `room` | N（默认 2） | — | `21400+` | 纯内存五子棋对局（`GomokuRoomRpcService`）、15×15 棋盘状态机、房间聊天、终局棋谱归档 `DbGomokuReplay` 与双方结算回调 | `GomokuRoomActor` |
-| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群节点状态采集（逻辑时钟/偏移量/JVM 堆内存/CPU 核数）、全集群 Luban 配置表热重载 | 无业务 Actor |
+| `portal` | 唯一（1） | HTTP `20000` | `21000` | 聚合 Nacos 返回 `1服`~`10服` 区服列表与在线/维护状态（`GET /servers`、`GET /game`、`GET /health`） | 无业务 Actor |
+| `game` | 10（`game1`~`game10`，一服一进程） | WS `20100~20109` | `21200~21209` | 账号原子占位与跨服互踢、单服最多 3 角色管理、本服常驻地图（`map1` 比奇主城安全区 / `map2` 盟重荒野与赤月恶魔）、背包/装备/技能/商店/任务/邮件/7日签到/称号/GM、5 分钟脏存盘、上海逻辑零点跨天广播、本服 Redis 三榜、跨服地图与组队代理 | `SessionActor`、`AccountActor`、`PlayerActor`、`LocalMapActor` |
+| `center` | 唯一（1） | — | `21300` | 1~10 服在线索引与跨服路由（`CenterPlayerService`）、跨服组队与换队长/队聊（`TeamActor`）、跨服魔龙副本匹配（`CrossMatchActor`） | `TeamActor`、`CrossMatchActor` |
+| `map` | N（默认 1：`map1`） | — | `21400+` | 独立跨服地图服：承载常驻跨服公共大世界 `map4`（沙巴克跨服秘境 + 暗之魔龙教主）与动态跨服副本 `map3`（魔龙巢穴），复用 `game.common.mapengine` 200ms 实时战斗引擎 | `CrossMapActor` |
+| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群 16 节点状态采集、全集群 Luban 配置表热重载 | 无业务 Actor |
 
 ### 4.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf 通信
 
@@ -153,7 +152,7 @@ SimpleJavaActor/
 
 ## 5. 依赖注入、生命周期与领域分层规范
 
-- **模块根目录唯一入口**：每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`RoomStart`、`InsightStart`、`Application`）。
+- **模块根目录唯一入口**：每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`MapStart`、`InsightStart`、`Application`）。
 - **业务领域组织**：业务功能统一按领域组织在 `modules/<领域>/` 下：
   - 领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；
   - 子功能实现为 `XxxManager` 放入 `manager/`（协议组装统一放 `manager/XxxProtoManager`）；

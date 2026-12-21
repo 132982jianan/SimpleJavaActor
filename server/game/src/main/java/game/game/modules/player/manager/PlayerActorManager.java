@@ -1,324 +1,549 @@
 package game.game.modules.player.manager;
 
 import game.common.actor.ActorManagerService;
-import game.common.context.NodeContext;
-import game.common.db.DbPlayer;
-import game.common.db.model.GomokuPlayerStats;
-import game.common.modules.gomoku.config.GomokuConfigModule;
+import game.common.db.DbRole;
+import game.common.db.model.BagItemDoc;
+import game.common.db.model.MailDoc;
+import game.common.db.model.QuestProgressDoc;
+import game.common.mapengine.MapWorldEngine;
+import game.common.modules.event.EventService;
+import game.common.modules.id.IdService;
+import game.common.modules.legend.config.LegendConfigModule;
 import game.common.modules.player.PlayerOnlineService;
 import game.common.modules.player.config.PlayerConfigModule;
 import game.common.mongo.Db;
 import game.common.nacos.NodeId;
+import game.common.proto.ClientMsgProtocol;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
 import game.common.time.GameClock;
+import game.common.xls.GlobalConfig;
+import game.common.xls.HeroLvConfig;
+import game.common.xls.ItemConfig;
+import game.common.xls.MapConfig;
+import game.common.xls.QuestConfig;
+import game.game.clientMessage.handler.AbsPlayerRequestHandler;
+import game.game.clientMessage.registry.PlayerRequestRegistry;
+import game.game.modules.event.model.PlayerMinuteHeartbeatEventData;
+import game.game.modules.localmap.LocalMapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.actor.PlayerActorId;
 import game.game.modules.player.actor.PlayerActorState;
 import game.game.modules.player.model.Player;
-import game.game.modules.rank.RankService;
+import game.proto.ClientMsg;
 import game.proto.ErrorCode;
-import game.proto.GameType;
-import game.proto.PlayerBrief;
+import game.proto.MailNewPush;
+import game.proto.MapCopyMatchSuccessPush;
+import game.proto.MapSwitchPush;
 import game.proto.PlayerLoginFinishPush;
 import game.proto.PlayerLoginResp;
-import game.rpc.proto.CenterPlayerOfflineAnswer;
+import game.proto.QuestUpdatePush;
 import game.rpc.proto.CenterPlayerOfflineAsk;
 import game.rpc.proto.CenterPlayerOnlineAnswer;
 import game.rpc.proto.CenterPlayerOnlineAsk;
 import game.rpc.proto.GameBroadcastAnswer;
 import game.rpc.proto.GameBroadcastAsk;
-import game.rpc.proto.GameGomokuMatchSuccessAnswer;
-import game.rpc.proto.GameGomokuMatchSuccessAsk;
-import game.rpc.proto.GameGomokuSettleAnswer;
-import game.rpc.proto.GameGomokuSettleAsk;
+import game.rpc.proto.GameMapCallbackAnswer;
+import game.rpc.proto.GameMapCallbackAsk;
 import game.rpc.proto.GamePushPlayerAnswer;
 import game.rpc.proto.GamePushPlayerAsk;
-import game.rpc.proto.GomokuRoomPlayerOfflineAsk;
-import game.rpc.proto.GomokuRoomPlayerReconnectAnswer;
-import game.rpc.proto.GomokuRoomPlayerReconnectAsk;
+import game.rpc.proto.GameTeamOrMatchNotifyAnswer;
+import game.rpc.proto.GameTeamOrMatchNotifyAsk;
+import game.rpc.proto.MapActorLeaveAsk;
 import game.rpc.proto.PlayerClientMsgAsk;
-import game.rpc.proto.PlayerHeartbeatAsk;
 import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
-import game.rpc.proto.PlayerLogoutAnswer;
 import game.rpc.proto.PlayerLogoutAsk;
-import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：PlayerActor 生命周期管理、上线建角/重连恢复、下线退队退款强落库与全 Protobuf 邮箱投递管理器。
+ 功能：PlayerActor 核心生命周期、上线/下线、地图回调结算、经验升级、背包/邮件/任务/称号共通变更与跨服通知管理器。
  */
 public final class PlayerActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(PlayerActorManager.class);
+    private static final long MINUTE_HEARTBEAT_INTERVAL_MILLIS = 60_000L;
 
-    // 向 PlayerActor 邮箱投递登录、登出、客户端上行、心跳、下行推送、广播与结算消息
+    // 投递与广播 PlayerActor 邮箱消息
     private ActorManagerService actorManagerService;
-    // 玩家上线登录时执行首次业务日跨天同步流程
-    private PlayerDailyResetManager playerDailyResetManager;
-    // 玩家上线时启动 5 分钟脏存盘调度，下线时执行重试强落库
-    private PlayerSaveManager playerSaveManager;
-    // 向客户端推送登录响应/资料同步并向 Center 同步玩家简要资料
-    private PlayerSyncManager playerSyncManager;
-    // 在 Redis 维护玩家上线所在 Game 节点快照并在下线时清除
+    // 查找并分发角色阶段客户端上行协议处理器
+    private PlayerRequestRegistry playerRequestRegistry;
+    // 发布分钟心跳领域事件
+    private EventService eventService;
+    // 读写在线玩家 Redis 快照
     private PlayerOnlineService playerOnlineService;
-    // 玩家上线建角及下线退匹配退款后同步刷新积分榜与豆子榜
-    private RankService rankService;
+    // 分配邮件唯一 ID
+    private IdService idService;
+    // 组装角色协议快照
+    private PlayerProtoManager playerProtoManager;
+    // 调度与执行 5 分钟脏存盘及下线重试存盘
+    private PlayerSaveManager playerSaveManager;
+    // 执行登录/跨天三阶段同步
+    private PlayerDailyResetManager playerDailyResetManager;
+    // 推送客户端档案变动、刷新排行榜与同步场景实体
+    private PlayerSyncManager playerSyncManager;
+    // 离图清理本服地图上的玩家实体
+    private LocalMapService localMapService;
 
     @Override
     public void onInit() {
         actorManagerService = ActorManagerService.getIns();
-        playerDailyResetManager = SingletonFactory.getInst(PlayerDailyResetManager.class);
-        playerSaveManager = SingletonFactory.getInst(PlayerSaveManager.class);
-        playerSyncManager = SingletonFactory.getInst(PlayerSyncManager.class);
+        playerRequestRegistry = PlayerRequestRegistry.getIns();
+        eventService = EventService.getIns();
         playerOnlineService = PlayerOnlineService.getIns();
-        rankService = RankService.getIns();
+        idService = IdService.getIns();
+        playerProtoManager = SingletonFactory.getInst(PlayerProtoManager.class);
+        playerSaveManager = SingletonFactory.getInst(PlayerSaveManager.class);
+        playerDailyResetManager = SingletonFactory.getInst(PlayerDailyResetManager.class);
+        playerSyncManager = SingletonFactory.getInst(PlayerSyncManager.class);
+        localMapService = LocalMapService.getIns();
     }
 
-    /*
-     功能：使用 Protobuf 触发玩家登录上线。
-     */
-    public PlayerLoginAnswer callPlayerActorLogin(long playerId, PlayerLoginAsk request) {
-        PlayerLoginAnswer answer = actorManagerService.callProto(new PlayerActorId(playerId), request);
+    public PlayerLoginAnswer callPlayerActorLogin(long roleId, PlayerLoginAsk ask) {
+        PlayerLoginAnswer answer = actorManagerService.callProto(new PlayerActorId(roleId), ask);
         return answer != null ? answer : PlayerLoginAnswer.newBuilder().setOk(false).build();
     }
 
-    /*
-     功能：使用 Protobuf 触发玩家登出下线。
-     */
-    public PlayerLogoutAnswer callPlayerActorLogout(long playerId, PlayerLogoutAsk request) {
-        PlayerLogoutAnswer answer = actorManagerService.callProto(new PlayerActorId(playerId), request);
-        return answer != null ? answer : PlayerLogoutAnswer.newBuilder().setOk(false).build();
+    public void callPlayerActorLogout(long roleId, PlayerLogoutAsk ask) {
+        actorManagerService.callProto(new PlayerActorId(roleId), ask);
     }
 
-    /*
-     功能：使用 Protobuf 异步投递客户端上行业务消息至 PlayerActor。
-     */
-    public boolean postPlayerActorClientMsg(long playerId, PlayerClientMsgAsk request) {
-        return actorManagerService.postProto(new PlayerActorId(playerId), request);
+    public void postPlayerActorClientMsg(long roleId, PlayerClientMsgAsk ask) {
+        actorManagerService.postProto(new PlayerActorId(roleId), ask);
     }
 
-    /*
-     功能：使用 Protobuf 异步投递玩家心跳至 PlayerActor。
-     */
-    public boolean postPlayerActorHeartbeat(long playerId) {
-        return actorManagerService.postProto(new PlayerActorId(playerId), PlayerHeartbeatAsk.getDefaultInstance());
+    public void postPlayerActorHeartbeat(long roleId) {
+        actorManagerService.postProto(new PlayerActorId(roleId), game.rpc.proto.PlayerHeartbeatAsk.getDefaultInstance());
     }
 
-    /*
-     功能：直接透传 GamePushPlayerAsk Protobuf 向指定在线玩家推送下行消息。
-     */
-    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk request) {
-        boolean ok = actorManagerService.postProto(new PlayerActorId(request.getPlayerId()), request);
+    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk ask) {
+        boolean ok = actorManagerService.postProto(new PlayerActorId(ask.getRoleId()), ask);
         return GamePushPlayerAnswer.newBuilder().setOk(ok).build();
     }
 
-    /*
-     功能：向本 Game 全部在线玩家广播下行消息。
-     */
-    public GameBroadcastAnswer postAllPlayerActorBroadcast(GameBroadcastAsk request) {
-        GamePushPlayerAsk pushAsk = GamePushPlayerAsk.newBuilder()
-                .setMsgId(request.getMsgId())
-                .setBody(request.getBody())
-                .build();
-        int count = actorManagerService.broadcastProto(PlayerActorId.class, pushAsk);
-        return GameBroadcastAnswer.newBuilder().setDeliveredCount(count).build();
+    public GameBroadcastAnswer broadcastOnlinePlayers(GameBroadcastAsk ask) {
+        int delivered = actorManagerService.broadcastProto(PlayerActorId.class, ask);
+        return GameBroadcastAnswer.newBuilder().setDeliveredCount(delivered).build();
     }
 
-    /*
-     功能：透传 GameGomokuMatchSuccessAsk 绑定五子棋对局房间。
-     */
-    public GameGomokuMatchSuccessAnswer callPlayerActorGomokuMatchSuccess(GameGomokuMatchSuccessAsk request) {
-        GameGomokuMatchSuccessAnswer answer = actorManagerService.callProto(
-                new PlayerActorId(request.getPlayerId()),
-                request
-        );
-        return answer != null ? answer : GameGomokuMatchSuccessAnswer.newBuilder().setOk(false).build();
+    public GameMapCallbackAnswer postPlayerActorMapCallback(GameMapCallbackAsk ask) {
+        boolean ok = actorManagerService.postProto(new PlayerActorId(ask.getRoleId()), ask);
+        return GameMapCallbackAnswer.newBuilder().setOk(ok).build();
     }
 
-    /*
-     功能：尝试向在线 PlayerActor 投递五子棋对局结算 Protobuf（不在线返回 null 交由离线兜底）。
-     */
-    public GameGomokuSettleAnswer callPlayerActorGomokuGameSettle(GameGomokuSettleAsk request) {
-        return actorManagerService.callProto(new PlayerActorId(request.getPlayerId()), request);
+    public GameTeamOrMatchNotifyAnswer postPlayerActorTeamOrMatchNotify(GameTeamOrMatchNotifyAsk ask) {
+        boolean ok = actorManagerService.postProto(new PlayerActorId(ask.getRoleId()), ask);
+        return GameTeamOrMatchNotifyAnswer.newBuilder().setOk(ok).build();
     }
 
-    /*
-     功能：加载或创建玩家主档，同步上线状态与排行榜，执行登录事件同步并恢复未结束的五子棋对局。
-     */
-    public void handleLogin(PlayerActor actor, PlayerLoginAsk req, boolean spawning) {
-        long playerId = actor.getActorId().playerId();
-        Instant now = GameClock.now();
-        if (spawning || !actor.hasState()) {
-            DbPlayer storedPlayer = Db.dbPlayer.findOne(playerId);
-            DbPlayer dbPlayer;
-            if (storedPlayer != null) {
-                dbPlayer = storedPlayer.copy();
-                dbPlayer.setLastLoginAt(now);
-            } else {
-                dbPlayer = new DbPlayer(
-                        playerId,
-                        req.getAccountId(),
-                        req.getSectorId(),
-                        req.getLoginName(),
-                        PlayerConfigModule.getInitScore(),
-                        PlayerConfigModule.getInitBeans(),
-                        new GomokuPlayerStats(),
-                        1,
-                        1,
-                        null,
-                        now,
-                        now
-                );
-            }
-            Player player = new Player(dbPlayer, req.getSessionId(), storedPlayer);
-            actor.setState(new PlayerActorState(player));
-            if (storedPlayer == null) {
-                playerSaveManager.saveChangedProfile(player);
-            }
-            playerSaveManager.scheduleProfileSave(actor);
-        } else {
-            Player existing = actor.getState().getPlayer();
-            DbPlayer updated = existing.getDbPlayer().copy();
-            updated.setLastLoginAt(now);
-            existing.setDbPlayer(updated);
-            existing.setSessionId(req.getSessionId());
+    // ==================== PlayerActor 邮箱内串行处理 ====================
+
+    public PlayerLoginAnswer handleLogin(PlayerActor actor, PlayerLoginAsk ask) {
+        long roleId = ask.getRoleId();
+        DbRole dbRole = Db.dbRole.findOne(roleId);
+        if (dbRole == null || dbRole.isDeleted()) {
+            actor.close();
+            return PlayerLoginAnswer.newBuilder().setOk(false).build();
         }
+        // 确保配置表中新增任务已补齐到老角色存档
+        ensureAllQuestsInitialized(dbRole);
 
-        Player state = actor.getState().getPlayer();
-        int selfGameId = NodeContext.getNodeId().id();
+        // 若上次停留在动态副本或跨服图，安全回迁至比奇主城安全区
+        MapConfig savedMapCfg = LegendConfigModule.getMap(dbRole.getMapId());
+        if (savedMapCfg == null || savedMapCfg.isCopy == 1 || savedMapCfg.isCross == 1) {
+            GlobalConfig global = LegendConfigModule.getGlobal();
+            dbRole.setMapId(global.safeZoneMapId);
+            dbRole.setX(global.safeZoneCenterX);
+            dbRole.setY(global.safeZoneCenterY);
+        }
+        if (dbRole.getHp() <= 0) {
+            LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(dbRole);
+            dbRole.setHp(stats.hpMax());
+            dbRole.setMp(stats.mpMax());
+        }
+        dbRole.setLastLoginAt(GameClock.now());
 
-        playerOnlineService.setPlayerOnline(state.getPlayerId(), selfGameId);
-        rankService.syncPlayerRank(state.getDbPlayer());
+        Player player = new Player(dbRole, ask.getSessionId(), dbRole);
+        player.bindLocalMap(dbRole.getMapId(), dbRole.getX(), dbRole.getY());
+        actor.setState(new PlayerActorState(player));
+        playerSaveManager.scheduleProfileSave(actor);
 
-        boolean inRoom = false;
-        long roomId = 0L;
-        NodeId roomNodeId = null;
-        GameType activeGameType = GameType.GameUnknown;
-
-        CenterPlayerOnlineAnswer onlineResp = Cluster.callCenter(stub -> stub.playerOnline(
+        // 登记 Redis 在线与 Center 全区服索引（自动恢复队伍归属）
+        playerOnlineService.setPlayerOnline(roleId, ask.getSectorId());
+        CenterPlayerOnlineAnswer centerOnline = Cluster.callCenter(stub -> stub.playerOnline(
                 CenterPlayerOnlineAsk.newBuilder()
-                        .setBrief(state.getDbPlayer().toBrief(true))
-                        .setGameNodeId(selfGameId)
+                        .setRoleId(roleId)
+                        .setSectorId(ask.getSectorId())
+                        .setNickname(dbRole.getNickname())
+                        .setHeroId(dbRole.getHeroId())
+                        .setLevel(dbRole.getLevel())
+                        .setPower(dbRole.getPower())
+                        .setMapId(dbRole.getMapId())
                         .build()
         ));
-        if (onlineResp != null && onlineResp.getInRoom() && onlineResp.getRoomId() != 0L && onlineResp.getRoomNodeId() > 0) {
-            inRoom = true;
-            roomId = onlineResp.getRoomId();
-            roomNodeId = new NodeId(onlineResp.getRoomNodeId());
-            activeGameType = onlineResp.getGameType() != GameType.GameUnknown
-                    ? onlineResp.getGameType()
-                    : GameType.GameGomoku;
-            state.setRoomId(roomId);
-            state.setRoomNodeId(roomNodeId);
-            state.setActiveGameType(activeGameType);
-            state.setMatchingGameType(GameType.GameUnknown);
+        if (centerOnline != null && centerOnline.getTeamId() > 0) {
+            player.setTeamId(centerOnline.getTeamId());
         }
 
-        playerDailyResetManager.synchronize(state, true);
-        PlayerBrief brief = state.getDbPlayer().toBrief(true);
-        playerSyncManager.postToClient(
-                state,
-                PlayerLoginResp.newBuilder()
-                        .setCode(ErrorCode.ErrOk)
-                        .setPlayer(brief)
-                        .setSectorId(state.getDbPlayer().getSectorId())
-                        .setServerTime(GameClock.nowMillis())
-                        .build()
-        );
-        playerSyncManager.postToClient(
-                state,
-                PlayerLoginFinishPush.newBuilder()
-                        .setPlayerId(state.getPlayerId())
-                        .setInRoom(inRoom)
-                        .setRoomId(roomId)
-                        .setGameType(activeGameType)
-                        .build()
-        );
+        // 执行登录跨天同步
+        playerDailyResetManager.synchronize(player, true);
+        playerSaveManager.saveChangedProfile(player);
 
-        if (inRoom && roomNodeId != null) {
-            long targetRoomId = roomId;
-            GomokuRoomPlayerReconnectAnswer reconnectResp = Cluster.callGomokuRoom(
-                    roomNodeId,
-                    stub -> stub.playerReconnect(
-                            GomokuRoomPlayerReconnectAsk.newBuilder()
-                                    .setRoomId(targetRoomId)
-                                    .setPlayerId(state.getPlayerId())
-                                    .setNewGameNodeId(selfGameId)
-                                    .setLatestBrief(brief)
-                                    .build()
-                    )
-            );
-            if (reconnectResp == null || !reconnectResp.getOk()) {
-                state.setRoomId(null);
-                state.setRoomNodeId(null);
-                state.setActiveGameType(GameType.GameUnknown);
-            } else if (reconnectResp.hasSnapshot()) {
-                playerSyncManager.postToClient(state, reconnectResp.getSnapshot());
-            }
-        }
-        logger.info(
-                "PlayerActor 登录完成: playerId={}, inRoom={}, gameType={}, roomId={}",
-                state.getPlayerId(),
-                inRoom,
-                activeGameType,
-                roomId
-        );
+        // 同步排行榜并推送 PlayerLoginResp -> PlayerLoginFinishPush
+        var detail = playerProtoManager.buildPlayerDetail(player);
+        playerSyncManager.postToClient(player, PlayerLoginResp.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setPlayer(detail)
+                .setSectorId(ask.getSectorId())
+                .setServerTime(GameClock.nowMillis())
+                .build());
+        playerSyncManager.postToClient(player, PlayerLoginFinishPush.newBuilder()
+                .setRoleId(roleId)
+                .setMapId(dbRole.getMapId())
+                .setMapIndex(player.getCurrentMapIndex())
+                .setIsCrossMap(player.isCurrentCrossMap())
+                .build());
+        playerSyncManager.syncFullPlayerState(player, false);
+
+        logger.info("传奇角色上线成功: roleId={}, nickname={}, sector={}服, mapId={}",
+                roleId, dbRole.getNickname(), ask.getSectorId(), dbRole.getMapId());
+        return PlayerLoginAnswer.newBuilder().setOk(true).build();
     }
 
-    /*
-     功能：处理玩家下线，通知 Center/Room 离线、自动退队退款、强制保存最终主档并关闭 PlayerActor。
-     */
-    public void handleLogout(PlayerActor actor) {
+    public void handleLogout(PlayerActor actor, PlayerLogoutAsk ask) {
         if (!actor.hasState()) {
             actor.close();
             return;
         }
-        Player state = actor.getState().getPlayer();
-        long playerId = state.getPlayerId();
-        int selfGameId = NodeContext.getNodeId().id();
-
-        CenterPlayerOfflineAnswer offlineResp = Cluster.callCenter(stub -> stub.playerOffline(
-                CenterPlayerOfflineAsk.newBuilder()
-                        .setPlayerId(playerId)
-                        .setGameNodeId(selfGameId)
-                        .build()
-        ));
-
-        if (offlineResp != null && offlineResp.getRemovedFromGomokuMatch()) {
-            long entryFee = GomokuConfigModule.getMatchEntryFee();
-            DbPlayer updated = state.getDbPlayer().copy();
-            updated.setBeans(updated.getBeans() + entryFee);
-            state.setDbPlayer(updated);
-            rankService.syncPlayerRank(updated);
-            logger.info("玩家下线时自动退出五子棋匹配队列并退还 {} 豆: playerId={}", entryFee, playerId);
+        Player player = actor.getState().getPlayer();
+        if (ask.getSessionId() > 0 && player.getSessionId() != ask.getSessionId()) {
+            return;
         }
-        state.setMatchingGameType(GameType.GameUnknown);
-
-        Long activeRoomId = state.getRoomId();
-        NodeId activeRoomNode = state.getRoomNodeId();
-        if (activeRoomId != null && activeRoomNode != null) {
-            Cluster.postGomokuRoom(
-                    activeRoomNode,
-                    stub -> stub.playerOffline(
-                            GomokuRoomPlayerOfflineAsk.newBuilder()
-                                    .setRoomId(activeRoomId)
-                                    .setPlayerId(playerId)
-                                    .build()
-                    )
-            );
-        }
-
-        boolean saved = playerSaveManager.saveProfileOnLogout(state);
-        playerOnlineService.removePlayerOnline(playerId);
+        // 1. 离开当前所在地图（本服或跨服 Map 节点）
+        leaveCurrentMap(player);
+        // 2. 通知 Center 下线与清理 Redis 在线快照
+        Cluster.postCenter(stub -> stub.playerOffline(CenterPlayerOfflineAsk.newBuilder()
+                .setRoleId(player.getPlayerId())
+                .setSectorId(player.getSectorId())
+                .build()));
+        playerOnlineService.removePlayerOnline(player.getPlayerId());
+        // 3. 强制重试存盘
+        playerSaveManager.saveProfileOnLogout(player);
         actor.close();
+    }
 
-        if (saved) {
-            logger.info("PlayerActor 下线保存完成: playerId={}", playerId);
+    public void handleClientMsg(PlayerActor actor, PlayerClientMsgAsk ask) {
+        if (!actor.hasState()) {
+            return;
+        }
+        Player player = actor.getState().getPlayer();
+        if (player.getSessionId() != ask.getSessionId()) {
+            return;
+        }
+        AbsPlayerRequestHandler<PlayerActor, ?> handler = playerRequestRegistry.find(ask.getMsgId(), PlayerActor.class);
+        if (handler == null) {
+            logger.warn("未找到 PlayerActor 客户端协议处理器: roleId={}, msgId={}", player.getPlayerId(), ask.getMsgId());
+            return;
+        }
+        boolean ok = handler.dispatchPlayerRequest(actor, ask.getBody(), player.getAccountId(), player.getPlayerId());
+        if (!ok) {
+            ClientMsg invalidReply = ClientMsgProtocol.buildInvalidRequestReply(ask.getMsgId());
+            playerSyncManager.postBytesToClient(player, invalidReply.getMsgId(), invalidReply.getBody());
+        }
+    }
+
+    public void handleHeartbeat(PlayerActor actor) {
+        if (!actor.hasState()) {
+            return;
+        }
+        Player player = actor.getState().getPlayer();
+        long now = GameClock.nowMillis();
+        if (now - player.getLastMinuteHeartbeatMillis() >= MINUTE_HEARTBEAT_INTERVAL_MILLIS) {
+            player.setLastMinuteHeartbeatMillis(now);
+            eventService.sendEventData(new PlayerMinuteHeartbeatEventData(player, now));
+        }
+    }
+
+    public void handleCheckDay(PlayerActor actor) {
+        if (actor.hasState()) {
+            playerDailyResetManager.synchronize(actor.getState().getPlayer(), false);
+        }
+    }
+
+    public void handleSaveProfile(PlayerActor actor) {
+        if (actor.hasState()) {
+            playerSaveManager.saveChangedProfile(actor.getState().getPlayer());
+        }
+    }
+
+    public void handlePushToPlayer(PlayerActor actor, GamePushPlayerAsk ask) {
+        if (actor.hasState()) {
+            playerSyncManager.postBytesToClient(actor.getState().getPlayer(), ask.getMsgId(), ask.getBody());
+        }
+    }
+
+    public void handleBroadcastOnline(PlayerActor actor, GameBroadcastAsk ask) {
+        if (actor.hasState()) {
+            playerSyncManager.postBytesToClient(actor.getState().getPlayer(), ask.getMsgId(), ask.getBody());
+        }
+    }
+
+    /*
+     功能：在 PlayerActor 邮箱内串行处理来自本服或跨服 MapActor 的战斗结算回调。
+     */
+    public void handleMapCallback(PlayerActor actor, GameMapCallbackAsk ask) {
+        if (!actor.hasState()) {
+            return;
+        }
+        Player player = actor.getState().getPlayer();
+        DbRole role = player.getDbRole();
+        switch (ask.getCallbackType()) {
+            case MapWorldEngine.CALLBACK_SYNC_STATE -> {
+                if (role.getMapId() == ask.getMapId()) {
+                    role.setX(ask.getX());
+                    role.setY(ask.getY());
+                    role.setHp(ask.getHp());
+                    role.setMp(ask.getMp());
+                }
+            }
+            case MapWorldEngine.CALLBACK_EXP_AND_KILL -> {
+                boolean leveledUp = addExp(player, ask.getExpDelta());
+                recordQuestProgress(player, 1, ask.getMonsterId(), 1);
+                if (ask.getIsBossKill()) {
+                    recordQuestProgress(player, 6, ask.getMonsterId(), 1);
+                }
+                playerSyncManager.syncFullPlayerState(player, leveledUp);
+            }
+            case MapWorldEngine.CALLBACK_PICK_ITEM -> {
+                addItemOrDeliverMail(player, ask.getItemId(), ask.getItemNum(), "背包已满掉落补发");
+                playerSyncManager.syncFullPlayerState(player, false);
+            }
+            case MapWorldEngine.CALLBACK_CLEAR_EQUIP -> {
+                role.getEquip().setByType(ask.getEquipTypeToClear(), 0);
+                playerSyncManager.syncFullPlayerState(player, true);
+            }
+            case MapWorldEngine.CALLBACK_BOSS_REWARD_MAIL -> {
+                deliverMail(player, ask.getMailTitle(), ask.getMailContent(),
+                        ask.getMailGold(), ask.getItemId(), ask.getItemNum());
+                recordQuestProgress(player, 6, ask.getMonsterId(), 1);
+                playerSyncManager.syncFullPlayerState(player, false);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /*
+     功能：处理来自 Center 的队伍变更或跨服副本匹配成功通知。
+     */
+    public void handleTeamOrMatchNotify(PlayerActor actor, GameTeamOrMatchNotifyAsk ask) {
+        if (!actor.hasState()) {
+            return;
+        }
+        Player player = actor.getState().getPlayer();
+        if (ask.getNotifyType() == 1) {
+            player.setTeamId(ask.getTeamId());
+            playerSyncManager.syncFullPlayerState(player, true);
+        } else if (ask.getNotifyType() == 2) {
+            leaveCurrentMap(player);
+            player.setMatchingCopyDoorId(0);
+            player.bindCrossMap(ask.getMapId(), ask.getMapIndex(), ask.getMapNodeId(), ask.getSpawnX(), ask.getSpawnY());
+            recordQuestProgress(player, 5, ask.getMapId(), 1);
+            playerSyncManager.postToClient(player, MapCopyMatchSuccessPush.newBuilder()
+                    .setDoorId(ask.getDoorId())
+                    .setMapId(ask.getMapId())
+                    .setMapIndex(ask.getMapIndex())
+                    .build());
+            playerSyncManager.postToClient(player, MapSwitchPush.newBuilder()
+                    .setMapId(ask.getMapId())
+                    .setMapIndex(ask.getMapIndex())
+                    .setIsCross(true)
+                    .setReason("跨服副本匹配成功，传送进入【魔龙巢穴】！")
+                    .build());
+            playerSyncManager.syncFullPlayerState(player, false);
+        }
+    }
+
+    // ==================== 供同进程各领域 Service 复用的角色核心变更原语 ====================
+
+    public void leaveCurrentMap(Player player) {
+        if (!player.isEnteredMap()) {
+            return;
+        }
+        MapActorLeaveAsk leaveAsk = MapActorLeaveAsk.newBuilder()
+                .setMapIndex(player.getCurrentMapIndex())
+                .setRoleId(player.getPlayerId())
+                .build();
+        if (player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0) {
+            Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.leaveMap(leaveAsk));
         } else {
-            logger.error("PlayerActor 下线保存失败，已释放玩家状态: playerId={}", playerId);
+            localMapService.leaveMap(leaveAsk);
+        }
+        player.setEnteredMap(false);
+    }
+
+    public boolean addExp(Player player, int delta) {
+        if (delta <= 0) {
+            return false;
+        }
+        DbRole role = player.getDbRole();
+        int oldLv = role.getLevel();
+        int remaining = delta;
+        while (remaining > 0) {
+            HeroLvConfig lvCfg = LegendConfigModule.getHeroLv(role.getHeroId(), role.getLevel());
+            if (lvCfg == null || lvCfg.exp <= 0) {
+                break;
+            }
+            if (role.getExp() + remaining >= lvCfg.exp) {
+                remaining -= (lvCfg.exp - role.getExp());
+                role.setLevel(role.getLevel() + 1);
+                role.setExp(0);
+            } else {
+                role.setExp(role.getExp() + remaining);
+                remaining = 0;
+            }
+        }
+        boolean leveledUp = role.getLevel() > oldLv;
+        if (leveledUp) {
+            LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(role);
+            role.setHp(stats.hpMax());
+            role.setMp(stats.mpMax());
+            recordQuestProgress(player, 2, 0, role.getLevel());
+        }
+        return leveledUp;
+    }
+
+    public boolean addItemOrDeliverMail(Player player, int itemId, int num, String mailFallbackReason) {
+        if (itemId <= 0 || num <= 0) {
+            return false;
+        }
+        ItemConfig cfg = LegendConfigModule.getItem(itemId);
+        if (cfg == null) {
+            return false;
+        }
+        DbRole role = player.getDbRole();
+        if (cfg.type == 0) {
+            role.setGold(role.getGold() + (long) num * cfg.num);
+            return true;
+        }
+        for (BagItemDoc slot : role.getBag()) {
+            if (slot.getItemId() == itemId) {
+                slot.setNum(slot.getNum() + num);
+                return true;
+            }
+        }
+        int freeIndex = findFreeBagIndex(role);
+        if (freeIndex >= 0) {
+            role.getBag().add(new BagItemDoc(freeIndex, itemId, num));
+            return true;
+        }
+        deliverMail(
+                player,
+                mailFallbackReason != null ? mailFallbackReason : "背包已满补发",
+                "因背包空间不足，道具【" + cfg.name + "】x" + num + " 已通过邮件为您保留，请清理背包后领取。",
+                0L,
+                itemId,
+                num
+        );
+        return false;
+    }
+
+    public int findFreeBagIndex(DbRole role) {
+        int cap = PlayerConfigModule.getBagCapacity();
+        for (int i = 0; i < cap; i++) {
+            boolean used = false;
+            for (BagItemDoc slot : role.getBag()) {
+                if (slot.getIndex() == i) {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public MailDoc deliverMail(Player player, String title, String content, long gold, int itemId, int itemNum) {
+        DbRole role = player.getDbRole();
+        MailDoc mail = new MailDoc(
+                idService.newMailId(),
+                title,
+                content,
+                Math.max(0L, gold),
+                itemId,
+                itemNum,
+                false,
+                GameClock.nowMillis()
+        );
+        role.getMails().add(0, mail);
+        if (role.getMails().size() > 50) {
+            role.getMails().remove(role.getMails().size() - 1);
+        }
+        playerSyncManager.postToClient(player, MailNewPush.newBuilder().setMail(mail.toProto()).build());
+        return mail;
+    }
+
+    public void recordQuestProgress(Player player, int goalType, int targetId, int amountOrLevel) {
+        DbRole role = player.getDbRole();
+        boolean changed = false;
+        for (QuestProgressDoc progress : role.getQuests()) {
+            if (progress.getState() != 0) {
+                continue;
+            }
+            QuestConfig cfg = LegendConfigModule.getQuest(progress.getQuestId());
+            if (cfg == null || cfg.goalType != goalType) {
+                continue;
+            }
+            if (cfg.targetId != 0 && cfg.targetId != targetId) {
+                continue;
+            }
+            int updatedVal = (goalType == 2)
+                    ? Math.max(progress.getProgress(), amountOrLevel)
+                    : (progress.getProgress() + amountOrLevel);
+            if (updatedVal >= cfg.targetCount) {
+                progress.setProgress(cfg.targetCount);
+                progress.setState(1);
+            } else {
+                progress.setProgress(updatedVal);
+            }
+            changed = true;
+        }
+        if (changed) {
+            QuestUpdatePush.Builder push = QuestUpdatePush.newBuilder();
+            for (QuestProgressDoc q : role.getQuests()) {
+                push.addQuests(q.toProto());
+            }
+            playerSyncManager.postToClient(player, push.build());
+        }
+    }
+
+    public void unlockTitle(Player player, int titleId) {
+        if (titleId <= 0 || LegendConfigModule.getTitle(titleId) == null) {
+            return;
+        }
+        DbRole role = player.getDbRole();
+        if (!role.getUnlockedTitles().contains(titleId)) {
+            role.getUnlockedTitles().add(titleId);
+            if (role.getEquippedTitleId() == 0) {
+                role.setEquippedTitleId(titleId);
+            }
+        }
+    }
+
+    private void ensureAllQuestsInitialized(DbRole role) {
+        List<Integer> existingIds = new ArrayList<>();
+        for (QuestProgressDoc q : role.getQuests()) {
+            existingIds.add(q.getQuestId());
+        }
+        for (QuestConfig cfg : LegendConfigModule.getOrderedQuests()) {
+            if (!existingIds.contains(cfg.id)) {
+                role.getQuests().add(new QuestProgressDoc(cfg.id, 0, 0));
+            }
         }
     }
 }

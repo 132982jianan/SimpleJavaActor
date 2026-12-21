@@ -29,10 +29,88 @@ public final class Tables
      */
     private final game.common.xls.TbRankConfig _tbrankconfig;
     public game.common.xls.TbRankConfig getTbRankConfig() { return _tbrankconfig; }
+    /**
+     * 战法道职业配置表
+     */
+    private final game.common.xls.TbHeroConfig _tbheroconfig;
+    public game.common.xls.TbHeroConfig getTbHeroConfig() { return _tbheroconfig; }
+    /**
+     * 职业等级成长表
+     */
+    private final game.common.xls.TbHeroLvConfig _tbherolvconfig;
+    public game.common.xls.TbHeroLvConfig getTbHeroLvConfig() { return _tbherolvconfig; }
+    /**
+     * 传奇道具装备配置表
+     */
+    private final game.common.xls.TbItemConfig _tbitemconfig;
+    public game.common.xls.TbItemConfig getTbItemConfig() { return _tbitemconfig; }
+    /**
+     * 地图与跨服场景配置表
+     */
+    private final game.common.xls.TbMapConfig _tbmapconfig;
+    public game.common.xls.TbMapConfig getTbMapConfig() { return _tbmapconfig; }
+    /**
+     * 地图传送阵配置表
+     */
+    private final game.common.xls.TbMapDoorConfig _tbmapdoorconfig;
+    public game.common.xls.TbMapDoorConfig getTbMapDoorConfig() { return _tbmapdoorconfig; }
+    /**
+     * 怪物与世界Boss配置表
+     */
+    private final game.common.xls.TbMonsterConfig _tbmonsterconfig;
+    public game.common.xls.TbMonsterConfig getTbMonsterConfig() { return _tbmonsterconfig; }
+    /**
+     * 地图刷怪点配置表
+     */
+    private final game.common.xls.TbMapMonsterConfig _tbmapmonsterconfig;
+    public game.common.xls.TbMapMonsterConfig getTbMapMonsterConfig() { return _tbmapmonsterconfig; }
+    /**
+     * NPC商店配置表
+     */
+    private final game.common.xls.TbShopConfig _tbshopconfig;
+    public game.common.xls.TbShopConfig getTbShopConfig() { return _tbshopconfig; }
+    /**
+     * 商店商品配置表
+     */
+    private final game.common.xls.TbShopItemConfig _tbshopitemconfig;
+    public game.common.xls.TbShopItemConfig getTbShopItemConfig() { return _tbshopitemconfig; }
+    /**
+     * 战法道技能配置表
+     */
+    private final game.common.xls.TbSkillConfig _tbskillconfig;
+    public game.common.xls.TbSkillConfig getTbSkillConfig() { return _tbskillconfig; }
+    /**
+     * 主线与日常任务配置表
+     */
+    private final game.common.xls.TbQuestConfig _tbquestconfig;
+    public game.common.xls.TbQuestConfig getTbQuestConfig() { return _tbquestconfig; }
+    /**
+     * 称号与战力加成配置表
+     */
+    private final game.common.xls.TbTitleConfig _tbtitleconfig;
+    public game.common.xls.TbTitleConfig getTbTitleConfig() { return _tbtitleconfig; }
+    /**
+     * 七日签到奖励配置表
+     */
+    private final game.common.xls.TbSignInConfig _tbsigninconfig;
+    public game.common.xls.TbSignInConfig getTbSignInConfig() { return _tbsigninconfig; }
 
     public Tables(IJsonLoader loader) throws java.io.IOException {
         _tbglobalconfig = new game.common.xls.TbGlobalConfig(loader.load("tbglobalconfig")); 
         _tbrankconfig = new game.common.xls.TbRankConfig(loader.load("tbrankconfig")); 
+        _tbheroconfig = new game.common.xls.TbHeroConfig(loader.load("tbheroconfig")); 
+        _tbherolvconfig = new game.common.xls.TbHeroLvConfig(loader.load("tbherolvconfig")); 
+        _tbitemconfig = new game.common.xls.TbItemConfig(loader.load("tbitemconfig")); 
+        _tbmapconfig = new game.common.xls.TbMapConfig(loader.load("tbmapconfig")); 
+        _tbmapdoorconfig = new game.common.xls.TbMapDoorConfig(loader.load("tbmapdoorconfig")); 
+        _tbmonsterconfig = new game.common.xls.TbMonsterConfig(loader.load("tbmonsterconfig")); 
+        _tbmapmonsterconfig = new game.common.xls.TbMapMonsterConfig(loader.load("tbmapmonsterconfig")); 
+        _tbshopconfig = new game.common.xls.TbShopConfig(loader.load("tbshopconfig")); 
+        _tbshopitemconfig = new game.common.xls.TbShopItemConfig(loader.load("tbshopitemconfig")); 
+        _tbskillconfig = new game.common.xls.TbSkillConfig(loader.load("tbskillconfig")); 
+        _tbquestconfig = new game.common.xls.TbQuestConfig(loader.load("tbquestconfig")); 
+        _tbtitleconfig = new game.common.xls.TbTitleConfig(loader.load("tbtitleconfig")); 
+        _tbsigninconfig = new game.common.xls.TbSignInConfig(loader.load("tbsigninconfig")); 
     }
 }
 

@@ -10,8 +10,8 @@
 
 业务层不直接操作 `ManagedChannel` 或手动构造 Stub，统一通过 `Cluster` 门面发起远程调用：
 
-- **同步等待返回**：`Cluster.callCenter(stub -> stub.joinGomokuMatch(ask))`、`Cluster.callGomokuRoom(roomNodeId, stub -> ...)`、`Cluster.callGame(gameNodeId, stub -> ...)`（自动附加默认 Deadline 超时）。
-- **异步投递（不阻塞当前 Actor）**：`Cluster.postCenter(...)`、`Cluster.postGomokuRoom(...)`、`Cluster.postGame(...)`（通过虚拟线程执行器异步发出并透传调用源 `CallOrigin`）。
+- **同步等待返回**：`Cluster.callCenter(stub -> stub.teamAction(ask))`、`Cluster.callMap(mapNodeId, stub -> ...)`、`Cluster.callGame(gameNodeId, stub -> ...)`（自动附加默认 Deadline 超时）。
+- **异步投递（不阻塞当前 Actor）**：`Cluster.postCenter(...)`、`Cluster.postMap(...)`、`Cluster.postGame(...)`（通过虚拟线程执行器异步发出并透传调用源 `CallOrigin`）。
 - **全集群广播**：`Cluster.callAllDaemon(...)` 供 `Insight` 并行采集节点状态、广播逻辑时钟同步与 Luban 配置热重载。
 
 ## 3. 零 `StreamObserver` 样板的一元同步实现：`RpcUnary.reply`
@@ -20,7 +20,7 @@
 
 ```java
 @Override
-public void gomokuResign(GomokuRoomResignAsk request, StreamObserver<GomokuRoomResignAnswer> responseObserver) {
-    RpcUnary.reply(responseObserver, () -> gomokuRoomService().callGomokuRoomActorResign(request));
+public void useSkill(MapActorUseSkillAsk request, StreamObserver<MapActorUseSkillAnswer> responseObserver) {
+    RpcUnary.reply(responseObserver, () -> crossMapService.useSkill(request));
 }
 ```

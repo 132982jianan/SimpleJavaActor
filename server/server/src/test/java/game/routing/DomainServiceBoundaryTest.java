@@ -78,7 +78,7 @@ class DomainServiceBoundaryTest {
     void domainManagersAreDependenciesOnlyOfOwnServiceAndSiblingManagersAndNeverCallBackOwnService() throws IOException {
         List<String> violations = new ArrayList<>();
         Set<String> managedServiceNames = new HashSet<>();
-        for (String node : List.of("common", "portal", "game", "center", "room", "insight")) {
+        for (String node : List.of("common", "portal", "game", "center", "map", "insight")) {
             for (IService component : ServiceRegistry.scan("game." + node)) {
                 Class<?> owner = component.getClass();
                 managedServiceNames.add(owner.getName());
@@ -146,7 +146,7 @@ class DomainServiceBoundaryTest {
 
     private void checkSourceLevelBoundaries(Set<String> managedServiceNames, List<String> violations) throws IOException {
         Path serverRoot = resolveServerRoot();
-        for (String module : List.of("common", "portal", "game", "center", "room", "insight")) {
+        for (String module : List.of("common", "portal", "game", "center", "map", "insight")) {
             Path srcMainJava = serverRoot.resolve(module).resolve("src/main/java");
             if (!Files.isDirectory(srcMainJava)) {
                 continue;

@@ -6,10 +6,10 @@ import game.game.modules.account.actor.AccountActor;
 import game.proto.PlayerLoginReq;
 
 /*
- 功能：客户端选服进入游戏请求处理器（Owner=AccountActor）。
+ 功能：客户端选定角色进入玛法大陆请求处理器（Owner=AccountActor）。
  */
 public final class MsgPlayerLoginHandler extends AbsPlayerRequestHandler<AccountActor, PlayerLoginReq> {
-    // 执行选服校验、自动建角或加载主档并启动 PlayerActor
+    // 校验目标角色归属并触发 PlayerActor 登录上线
     private AccountService accountService;
 
     @Override

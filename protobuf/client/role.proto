@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package proto;
+
+option java_package = "game.proto";
+option java_multiple_files = true;
+
+import "error.proto";
+
+// 背包格位交换
+message BagSwapPosReq {
+  int32 index1 = 1; // 起始格位（0~15）
+  int32 index2 = 2; // 目标格位（0~15）
+}
+message BagSwapPosResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 穿戴装备或装载红蓝药快捷栏
+message BagEquipItemReq {
+  int32 index = 1;    // 背包格位索引
+  int32 itemType = 2; // 期望的道具类型（1~7）
+}
+message BagEquipItemResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 销毁背包格位道具
+message BagDeleteItemReq {
+  int32 index = 1; // 背包格位索引
+}
+message BagDeleteItemResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 将背包道具丢弃至当前地图地面
+message BagDropItemReq {
+  int32 index = 1; // 背包格位索引
+}
+message BagDropItemResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// 快捷使用红/蓝药水
+message UsePotionReq {
+  bool isHp = 1; // true=红药 false=蓝药
+}
+message UsePotionResp {
+  ErrorCode code = 1; // 错误码
+  int32 recover = 2;  // 恢复的血量或蓝量
+}
+
+// 学习职业技能
+message SkillLearnReq {
+  int32 skillId = 1; // 技能配置 ID
+}
+message SkillLearnResp {
+  ErrorCode code = 1; // 错误码
+  int32 skillId = 2;  // 学习成功的技能 ID
+}
+
+// 装配已学技能到快捷技能栏（0~3）
+message SkillEquipReq {
+  int32 skillId = 1;   // 技能配置 ID
+  int32 slotIndex = 2; // 快捷栏槽位（0~3）
+}
+message SkillEquipResp {
+  ErrorCode code = 1; // 错误码
+}
+
+// NPC 商店购买物品
+message ShopBuyReq {
+  int32 shopItemId = 1; // 商店商品配置 ID
+  int32 count = 2;      // 购买数量（默认 1）
+}
+message ShopBuyResp {
+  ErrorCode code = 1; // 错误码
+  int64 goldLeft = 2; // 购买后剩余金币
+}
+
+// GM 调试指令（addgold / addexp / additem / spawnboss / mail）
+message GmCommandReq {
+  string command = 1; // GM 指令文本
+}
+message GmCommandResp {
+  ErrorCode code = 1; // 错误码
+  string output = 2;  // 指令执行结果反馈
+}

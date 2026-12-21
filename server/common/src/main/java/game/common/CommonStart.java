@@ -77,9 +77,9 @@ public final class CommonStart {
         NodeInfo localNodeInfo = NodeInfo.createLocal(kind, nodeId, netConfig);
         NodeContext.initNodeInfo(localNodeInfo);
 
-        // step5: 初始化 MongoDB 客户端与业务集合
+        // step5: 初始化 MongoDB 客户端与业务集合（game 按 mmo_sN 独立分库，账号全局共享）
         Mongo.init();
-        Db.start();
+        Db.start(kind, nodeId);
 
         // step6: 初始化 Redis 连接并恢复分布式逻辑时钟偏移
         RedisManager redisManager = RedisManager.getIns();

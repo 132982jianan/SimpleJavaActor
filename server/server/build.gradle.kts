@@ -8,7 +8,7 @@ dependencies {
     implementation(project(":portal"))
     implementation(project(":game"))
     implementation(project(":center"))
-    implementation(project(":room"))
+    implementation(project(":map"))
     implementation(project(":insight"))
 
     testImplementation(libs.junit.jupiter)

@@ -2,9 +2,9 @@
 
 ## 1. 统一启动入口与节点生命周期
 
-全集群 5 类节点共享单一可执行包（`server/server` 模块产出的 `server.jar`），由 `game.Application` 按 `--kind=<portal|game|center|room|insight> --id=<N>` 分发至唯一启动类：
+全集群 5 类节点共享单一可执行包（`server/server` 模块产出的 `server.jar`），由 `game.Application` 按 `--kind=<portal|game|center|map|insight> --id=<N>` 分发至唯一启动类：
 
-- `PortalStart`、`GameStart`、`CenterStart`、`RoomStart`、`InsightStart`
+- `PortalStart`、`GameStart`、`CenterStart`、`MapStart`、`InsightStart`
 - 统一底层基础设施初始化入口为 `CommonStart.start(kind, nodeId, servicePackages...)`：
   1. 初始化 `NodeContext`（节点类型、编号与进程名）
   2. 加载分层配置 `ConfigLoader`（内置 YAML -> Nacos 配置中心 -> 环境变量覆盖）
@@ -19,37 +19,37 @@
 
 - **领域根 `XxxService` 与公共底座**提供一行静态入口 `getIns()`；**禁止业务 `manager/` 暴露 `public static getIns()`**：
   ```java
-  public final class GomokuService implements IService {
-      private GomokuMatchManager gomokuMatchManager;
+  public final class TeamProxyService implements IService {
+      private TeamProxyManager teamProxyManager;
 
-      public static GomokuService getIns() {
-          return SingletonFactory.getInst(GomokuService.class);
+      public static TeamProxyService getIns() {
+          return SingletonFactory.getInst(TeamProxyService.class);
       }
 
       @Override
       public void onInit() {
-          gomokuMatchManager = SingletonFactory.getInst(GomokuMatchManager.class);
+          teamProxyManager = SingletonFactory.getInst(TeamProxyManager.class);
       }
 
-      public void handleGomokuMatchStart(Player player) {
-          gomokuMatchManager.handleGomokuMatchStart(player);
+      public void handleTeamCreate(Player player, TeamCreateReq req) {
+          teamProxyManager.handleTeamCreate(player, req);
       }
   }
   ```
 - **所有托管业务组件完全统一（`Service` / `Manager` / `MsgXxxHandler` / `XxxController` / `XxxActorHandler` / `XxxRpcImpl`）**：一律在类顶部声明依赖字段（每条注入字段上方必须用 `// ...` 注释说明为何引入及用到了什么功能）、在 `onInit()` 中一次性绑定，业务方法体内只通过字段调用，禁止在 `onInit()` 之外散落调用 `.getIns()`：
   ```java
-  public final class MsgGomokuMatchStartHandler extends AbsPlayerRequestHandler<Player, GomokuMatchStartReq> {
-      // 校验玩家状态、预扣入场费并加入五子棋快速匹配队列
-      private GomokuService gomokuService;
+  public final class MsgTeamCreateHandler extends AbsPlayerRequestHandler<Player, TeamCreateReq> {
+      // 转发跨服建队请求至 Center.TeamActor 并回发结果
+      private TeamProxyService teamProxyService;
 
       @Override
       public void onInit() {
-          gomokuService = GomokuService.getIns();
+          teamProxyService = TeamProxyService.getIns();
       }
 
       @Override
-      public void handlePlayerRequest(Player player, GomokuMatchStartReq request) {
-          gomokuService.handleGomokuMatchStart(player);
+      public void handlePlayerRequest(Player player, TeamCreateReq request) {
+          teamProxyService.handleTeamCreate(player, request);
       }
   }
   ```

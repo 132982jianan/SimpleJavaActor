@@ -17,13 +17,13 @@ import java.util.List;
 import java.util.Map;
 
 /*
- 功能：排行榜 Redis 存储管理器，负责积分榜与豆子榜 ZSet 排名读写及玩家展示元数据 Hash 维护。
+ 功能：分服排行榜 Redis 存储管理器，按 sectorId 隔离 1~10 服的战力/等级/财富 ZSet 与元数据 Hash。
  */
 public final class RankRedisManager implements IService {
     private static final long RANK_TIME_UPPER_BOUND_MILLIS = Instant.parse("2100-01-01T00:00:00Z").toEpochMilli();
     private static final ObjectMapper RANK_META_JSON = HttpHandlerRegistry.HTTP_JSON;
 
-    // 执行 Redis ZSet/Hash 命令与服务端时钟读取，维护排行榜分数与玩家元数据
+    // 执行 Redis ZSet/Hash 命令与服务端时钟读取，维护各区服排行榜分数与角色元数据
     private RedisManager redisManager;
 
     @Override
@@ -49,37 +49,51 @@ public final class RankRedisManager implements IService {
     }
 
     /*
-     功能：更新指定榜单 ZSet；若玩家当前整数分值未变化则保留原达成顺序。
+     功能：拼接区服维度排行榜 ZSet 键。
      */
-    public void updateRankScore(String rankKey, long playerId, long value, Long epochMillis) {
+    public String buildSectorRankKey(String baseRedisKey, int sectorId) {
+        return baseRedisKey + ":s" + Math.max(1, sectorId);
+    }
+
+    /*
+     功能：拼接区服维度排行榜玩家元数据 Hash 键。
+     */
+    public String buildSectorMetaKey(int sectorId) {
+        return RedisKeyEnum.RANK_PLAYER_META_HASH.buildKey("s" + Math.max(1, sectorId));
+    }
+
+    /*
+     功能：更新指定区服榜单 ZSet；若角色当前整数分值未变化则保留原达成顺序。
+     */
+    public void updateRankScore(String rankKey, long roleId, long value, Long epochMillis) {
         RedisCommands<String, String> commands = redisManager.getRedisCommands();
-        String playerIdText = String.valueOf(playerId);
-        Double currentScore = commands.zscore(rankKey, playerIdText);
+        String roleIdText = String.valueOf(roleId);
+        Double currentScore = commands.zscore(rankKey, roleIdText);
         if (currentScore != null && currentScore.longValue() == value) {
             return;
         }
         long actualEpochMillis = epochMillis != null ? epochMillis : redisManager.currentRedisTimeMillis();
-        commands.zadd(rankKey, encodeRankScore(value, actualEpochMillis), playerIdText);
+        commands.zadd(rankKey, encodeRankScore(value, actualEpochMillis), roleIdText);
     }
 
     /*
-     功能：写入或刷新玩家的排行榜展示元数据 Hash。
+     功能：写入或刷新指定区服角色的排行榜展示元数据 Hash。
      */
-    public void updateRankPlayerMeta(RankPlayerMeta meta) {
+    public void updateRankPlayerMeta(int sectorId, RankPlayerMeta meta) {
         try {
             String json = RANK_META_JSON.writeValueAsString(meta);
             redisManager.getRedisCommands().hset(
-                    RedisKeyEnum.RANK_PLAYER_META_HASH.getKey(),
-                    String.valueOf(meta.playerId()),
+                    buildSectorMetaKey(sectorId),
+                    String.valueOf(meta.roleId()),
                     json
             );
         } catch (Exception ex) {
-            throw new IllegalStateException("序列化排行榜玩家元数据失败: playerId=" + meta.playerId(), ex);
+            throw new IllegalStateException("序列化排行榜角色元数据失败: roleId=" + meta.roleId(), ex);
         }
     }
 
     /*
-     功能：获取指定榜单前 N 名（按对应数值降序，同值按先达成优先）。
+     功能：获取指定区服榜单前 N 名。
      */
     public List<RankStanding> getTopRank(String rankKey, int limit) {
         int safeLimit = Math.max(1, limit);
@@ -95,10 +109,10 @@ public final class RankRedisManager implements IService {
     }
 
     /*
-     功能：查询玩家在指定榜单中的名次（从 1 开始；未上榜返回 0）。
+     功能：查询角色在指定区服榜单中的名次（从 1 开始；未上榜返回 0）。
      */
-    public int getPlayerRank(String rankKey, long playerId) {
-        Long rankIndex = redisManager.getRedisCommands().zrevrank(rankKey, String.valueOf(playerId));
+    public int getPlayerRank(String rankKey, long roleId) {
+        Long rankIndex = redisManager.getRedisCommands().zrevrank(rankKey, String.valueOf(roleId));
         if (rankIndex == null) {
             return 0;
         }
@@ -106,30 +120,30 @@ public final class RankRedisManager implements IService {
     }
 
     /*
-     功能：批量读取排行榜玩家展示快照。
+     功能：批量读取指定区服的排行榜角色展示快照。
      */
-    public Map<Long, RankPlayerMeta> getRankMetas(List<Long> playerIds) {
-        if (playerIds == null || playerIds.isEmpty()) {
+    public Map<Long, RankPlayerMeta> getRankMetas(int sectorId, List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
             return Map.of();
         }
-        String[] fields = new String[playerIds.size()];
-        for (int i = 0; i < playerIds.size(); i++) {
-            fields[i] = String.valueOf(playerIds.get(i));
+        String[] fields = new String[roleIds.size()];
+        for (int i = 0; i < roleIds.size(); i++) {
+            fields[i] = String.valueOf(roleIds.get(i));
         }
         List<KeyValue<String, String>> hashEntries = redisManager.getRedisCommands()
-                .hmget(RedisKeyEnum.RANK_PLAYER_META_HASH.getKey(), fields);
-        Map<Long, RankPlayerMeta> playerId2RankPlayerMetaMap = new LinkedHashMap<>();
+                .hmget(buildSectorMetaKey(sectorId), fields);
+        Map<Long, RankPlayerMeta> roleId2RankPlayerMetaMap = new LinkedHashMap<>();
         for (KeyValue<String, String> entry : hashEntries) {
             if (entry.hasValue()) {
                 try {
-                    long playerId = Long.parseLong(entry.getKey());
+                    long roleId = Long.parseLong(entry.getKey());
                     RankPlayerMeta meta = RANK_META_JSON.readValue(entry.getValue(), RankPlayerMeta.class);
-                    playerId2RankPlayerMetaMap.put(playerId, meta);
+                    roleId2RankPlayerMetaMap.put(roleId, meta);
                 } catch (Exception ignored) {
                     // 忽略损坏快照条目
                 }
             }
         }
-        return playerId2RankPlayerMetaMap;
+        return roleId2RankPlayerMetaMap;
     }
 }

@@ -1,55 +1,90 @@
 import { proto } from '../proto/game_proto'
 
-/**
- * 五子棋业务错误码中文提示映射。
- */
 export function errorCodeText(code: number | null | undefined): string {
   const E = proto.ErrorCode
   switch (code) {
     case E.ErrOk:
       return '成功'
     case E.ErrInvalidParam:
-      return '参数不合法'
+      return '请求参数不合法'
     case E.ErrNotLoggedIn:
-      return '尚未登录'
+      return '请先登录账号'
     case E.ErrServerBusy:
-      return '服务器繁忙，请稍后重试'
+      return '服务器繁忙或跨服节点尚未就绪，请稍后重试'
     case E.LoginAlreadyLogin:
-      return '账号已在其他设备登录，已将旧连接踢下线，请重新点击登录'
+      return '账号已在其他区服/设备在线，已将旧连接踢下线，请再次点击登录'
     case E.LoginInvalidAccount:
-      return '账号名不合法'
+      return '登录账号名不合法'
     case E.LoginSectorNotFound:
       return '目标区服不存在'
-    case E.BeanNotEnough:
-      return '豆子余额不足'
-    case E.MatchAlreadyInQueue:
-      return '您已在匹配队列中'
-    case E.MatchNotInQueue:
-      return '当前不在匹配队列中'
-    case E.MatchAlreadyInRoom:
-      return '您正在对局房间中'
-    case E.GomokuRoomNotFound:
-      return '五子棋房间不存在或已结束'
-    case E.GomokuNotYourTurn:
-      return '当前尚未轮到您落子'
-    case E.GomokuCellOccupied:
-      return '该位置已有棋子'
-    case E.GomokuOutOfBounds:
-      return '落子坐标超出棋盘范围'
-    case E.GomokuAlreadyFinished:
-      return '对局已经结束'
-    case E.GomokuDrawAlreadyPending:
-      return '已有待处理的求和申请'
-    case E.GomokuDrawNoPending:
-      return '当前无待处理的求和申请'
+    case E.RoleLimitReached:
+      return '本服角色数量已达上限（最多 3 个角色）'
+    case E.RoleNameInvalid:
+      return '角色昵称需为 2~12 个字符且不可包含敏感词'
+    case E.RoleNameDuplicate:
+      return '该角色昵称在本服已被使用，请换一个'
+    case E.RoleNotFound:
+      return '目标角色不存在'
+    case E.MapNotFound:
+      return '目标地图或副本不存在'
+    case E.MapDoorTooFar:
+      return '距离目标过远，请先走近一些'
+    case E.MapSafeZoneNoPk:
+      return '比奇城安全区内禁止玩家互相 PK！'
+    case E.MapSkillOnCooldown:
+      return '技能正在冷却中'
+    case E.MapMpNotEnough:
+      return '魔法值不足，请喝蓝药补充！'
+    case E.MapSkillOutOfRange:
+      return '目标超出施法距离'
+    case E.MapRoleDead:
+      return '角色已阵亡，请先选择复活'
+    case E.MapRoleStunned:
+      return '处于眩晕控制中，暂时无法行动'
+    case E.MapCopyAlreadyMatch:
+      return '已经在跨服副本匹配队列中'
+    case E.MapRespawnCooldown:
+      return '免费回城复活倒计时尚未结束'
+    case E.GoldNotEnough:
+      return '金币不足'
+    case E.BagFull:
+      return '背包空间已满，请先清理背包'
+    case E.ItemNotFound:
+      return '未找到对应道具或药水已用尽'
+    case E.SkillNotUnlocked:
+      return '等级不足或尚未学习该技能'
+    case E.ShopNotInSameMap:
+      return '请前往商店所在地图后再购买'
     case E.ChatEmptyContent:
       return '聊天内容不能为空'
     case E.ChatTooLong:
       return '聊天内容超过长度限制'
-    case E.ChatNotInRoom:
-      return '当前不在对局房间中'
-    case E.GomokuReplayUnavailable:
-      return '这盘棋谱已过期或不可查看'
+    case E.ChatRateLimited:
+      return '发言过于频繁，请稍后再试'
+    case E.ChatNotInTeam:
+      return '您当前不在队伍中，无法在队伍频道发言'
+    case E.TeamAlreadyIn:
+      return '已在队伍中，请先退出当前队伍'
+    case E.TeamNotIn:
+      return '当前未加入任何队伍'
+    case E.TeamNotFound:
+      return '队伍不存在或已解散'
+    case E.TeamFull:
+      return '目标队伍人数已满'
+    case E.TeamNotLeader:
+      return '只有队长才能执行此操作'
+    case E.TeamMemberNotFound:
+      return '目标队员不在当前队伍中'
+    case E.TeamTargetOffline:
+      return '目标玩家当前不在线'
+    case E.QuestNotCompleted:
+      return '任务尚未达成或已领取奖励'
+    case E.MailNotFound:
+      return '没有可领取或可删除的邮件'
+    case E.SignInAlreadyDone:
+      return '今日已完成签到，请明日再来'
+    case E.TitleNotUnlocked:
+      return '尚未解锁该称号'
     default:
       return `操作失败 (code=${code ?? -1})`
   }

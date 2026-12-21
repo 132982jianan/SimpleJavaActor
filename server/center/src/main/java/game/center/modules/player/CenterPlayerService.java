@@ -1,17 +1,15 @@
 package game.center.modules.player;
 
 import game.center.modules.player.manager.CenterPlayerManager;
-import game.center.modules.player.model.CenterOnlineSession;
-import game.common.nacos.NodeId;
+import game.center.modules.player.model.CenterOnlinePlayer;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
-import game.proto.PlayerBrief;
 
 /*
- 功能：Center 玩家在线索引与资料缓存领域服务唯一入口。
+ 功能：Center 全区服在线玩家索引领域服务唯一入口。
  */
 public final class CenterPlayerService implements IService {
-    // 维护 Center 内存中的玩家在线节点映射与最新档案摘要缓存
+    // 维护 1~10 服在线玩家实时快照（供跨服组队邀请与跨服匹配查询）
     private CenterPlayerManager centerPlayerManager;
 
     public static CenterPlayerService getIns() {
@@ -24,37 +22,30 @@ public final class CenterPlayerService implements IService {
     }
 
     /*
-     功能：登记玩家上线。
+     功能：登记在线玩家快照。
      */
-    public void onPlayerOnline(PlayerBrief brief, NodeId gameNodeId) {
-        centerPlayerManager.onPlayerOnline(brief, gameNodeId);
+    public void onPlayerOnline(CenterOnlinePlayer player) {
+        centerPlayerManager.putOnline(player);
     }
 
     /*
-     功能：登记玩家下线。
+     功能：注销下线玩家快照。
      */
-    public void onPlayerOffline(long playerId, NodeId gameNodeId) {
-        centerPlayerManager.onPlayerOffline(playerId, gameNodeId);
+    public void onPlayerOffline(long roleId) {
+        centerPlayerManager.removeOffline(roleId);
     }
 
     /*
-     功能：更新玩家最新档案摘要。
+     功能：更新在线玩家等级/战力/所在地图。
      */
-    public void updatePlayerBrief(PlayerBrief brief) {
-        centerPlayerManager.updatePlayerBrief(brief);
+    public void onPlayerUpdate(long roleId, int level, int power, int mapId) {
+        centerPlayerManager.updateStats(roleId, level, power, mapId);
     }
 
     /*
-     功能：查询玩家在线会话。
+     功能：查询指定在线玩家快照（不在线返回 null）。
      */
-    public CenterOnlineSession getOnlineSession(long playerId) {
-        return centerPlayerManager.getOnlineSession(playerId);
-    }
-
-    /*
-     功能：读取玩家缓存档案摘要。
-     */
-    public PlayerBrief getCachedBrief(long playerId) {
-        return centerPlayerManager.getCachedBrief(playerId);
+    public CenterOnlinePlayer getOnline(long roleId) {
+        return centerPlayerManager.getOnline(roleId);
     }
 }

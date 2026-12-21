@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package rpc;
+
+option java_package = "game.rpc.proto";
+option java_multiple_files = true;
+
+import "common.proto";
+import "error.proto";
+import "map.proto";
+import "chat.proto";
+
+// 独立跨服 Map 节点内部 gRPC 服务（承载跨服公共大地图 map4 与跨服动态副本 map3）
+service MapRpcService {
+  // Center 指令创建动态跨服副本实例（map3 魔龙巢穴）
+  rpc CreateCopyMap(MapCreateCopyAsk) returns (MapCreateCopyAnswer);
+  // 校验玩家是否合法归属某张跨服地图实例
+  rpc CheckMapValid(MapCheckValidAsk) returns (MapCheckValidAnswer);
+  // 玩家进入跨服地图（拉取首帧 AOI 快照）
+  rpc EnterMap(MapActorEnterAsk) returns (MapActorEnterAnswer);
+  // 玩家离开跨服地图（切图或下线）
+  rpc LeaveMap(MapActorLeaveAsk) returns (MapActorLeaveAnswer);
+  // 玩家在跨服地图内移动
+  rpc Move(MapActorMoveAsk) returns (MapActorMoveAnswer);
+  // 玩家在跨服地图内释放技能
+  rpc UseSkill(MapActorUseSkillAsk) returns (MapActorUseSkillAnswer);
+  // 玩家拾取跨服地图地面道具
+  rpc PickItem(MapActorPickItemAsk) returns (MapActorPickItemAnswer);
+  // 玩家丢弃道具至跨服地图地面
+  rpc DropItem(MapActorDropItemAsk) returns (MapActorDropItemAnswer);
+  // 玩家使用快捷药水
+  rpc UsePotion(MapActorUsePotionAsk) returns (MapActorUsePotionAnswer);
+  // 同步角色属性/装备/称号/队伍变化到跨服地图实体
+  rpc SyncPlayerSnapshot(MapActorSyncPlayerAsk) returns (MapActorSyncPlayerAnswer);
+  // 查看跨服地图中目标玩家详情
+  rpc InspectPlayer(MapActorInspectAsk) returns (MapActorInspectAnswer);
+  // 跨服地图频道聊天
+  rpc MapChat(MapActorChatAsk) returns (MapActorChatAnswer);
+  // 跨服地图内复活（原地复活或回城）
+  rpc Respawn(MapActorRespawnAsk) returns (MapActorRespawnAnswer);
+  // GM 立即刷新本图 Boss
+  rpc GmSpawnBoss(MapActorGmSpawnBossAsk) returns (MapActorGmSpawnBossAnswer);
+}
+
+// ==================== 地图通用玩家快照与内部消息（本服 LocalMapActor 与跨服 CrossMapActor 100% 复用！） ====================
+
+// 进入地图时携带的完整战斗属性快照
+message MapPlayerInit {
+  int64 roleId = 1;            // 角色 ID
+  int32 sectorId = 2;          // 所属区服（Game 节点 ID）
+  string nickname = 3;         // 昵称
+  int32 heroId = 4;            // 职业 ID（1战 2法 3道）
+  int32 level = 5;             // 等级
+  int32 power = 6;             // 综合战力
+  int32 x = 7;                 // 初始坐标 X
+  int32 y = 8;                 // 初始坐标 Y
+  int32 hp = 9;                // 当前血量
+  int32 hpMax = 10;            // 最大血量
+  int32 mp = 11;               // 当前蓝量
+  int32 mpMax = 12;            // 最大蓝量
+  int32 attack = 13;           // 总攻击力
+  int32 armorP = 14;           // 物抗百分比
+  int32 armorM = 15;           // 魔抗百分比
+  repeated int32 skillSlots = 16;// 快捷技能栏
+  proto.EquipSlots equip = 17; // 装备详情
+  int32 equippedTitleId = 18;  // 佩戴称号 ID
+  int64 teamId = 19;           // 当前队伍 ID
+}
+
+message MapCreateCopyAsk {
+  int32 mapId = 1;                // 副本地图配置 ID（3）
+  int64 mapIndex = 2;             // 分配的副本实例 ID
+  repeated int64 allowedRoleIds = 3;// 允许进入该副本的角色 ID 列表
+}
+message MapCreateCopyAnswer {
+  bool ok = 1; // 是否创建成功
+}
+
+message MapCheckValidAsk {
+  int32 mapId = 1;    // 地图配置 ID
+  int64 mapIndex = 2; // 地图实例 ID
+  int64 roleId = 3;   // 角色 ID
+}
+message MapCheckValidAnswer {
+  bool valid = 1; // 实例是否有效且允许进入
+}
+
+message MapActorEnterAsk {
+  int32 mapId = 1;          // 地图 ID
+  int64 mapIndex = 2;       // 地图实例 ID
+  MapPlayerInit player = 3; // 玩家初始化战斗快照
+}
+message MapActorEnterAnswer {
+  proto.MapEnterResp resp = 1; // 进入地图响应（含首帧实体与 Boss 状态）
+}
+
+message MapActorLeaveAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 离开的角色 ID
+}
+message MapActorLeaveAnswer {
+  bool ok = 1; // 是否成功离图
+}
+
+message MapActorMoveAsk {
+  int64 mapIndex = 1;             // 地图实例 ID
+  int64 roleId = 2;               // 角色 ID
+  int32 x = 3;                    // 起点 X
+  int32 y = 4;                    // 起点 Y
+  repeated proto.MapPoint path = 5;// 路径点列表
+}
+message MapActorMoveAnswer {
+  proto.ErrorCode code = 1; // 错误码
+}
+
+message MapActorUseSkillAsk {
+  int64 mapIndex = 1;       // 地图实例 ID
+  int64 roleId = 2;         // 施法角色 ID
+  int32 skillId = 3;        // 技能 ID
+  int32 targetEntityId = 4; // 目标实体 ID
+  int32 x = 5;              // 地面目标 X
+  int32 y = 6;              // 地面目标 Y
+}
+message MapActorUseSkillAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int64 cdEndMillis = 2;    // 技能冷却结束时间戳
+}
+
+message MapActorPickItemAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 拾取角色 ID
+  int32 entityId = 3; // 掉落物实体 ID
+}
+message MapActorPickItemAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 itemId = 2;         // 拾取到的道具 ID
+  int32 num = 3;            // 数量
+}
+
+message MapActorDropItemAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 丢弃角色 ID
+  int32 itemId = 3;   // 道具 ID
+  int32 num = 4;      // 数量
+}
+message MapActorDropItemAnswer {
+  bool ok = 1; // 是否成功生成地面掉落
+}
+
+message MapActorUsePotionAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 角色 ID
+  int32 itemId = 3;   // 药水道具 ID
+}
+message MapActorUsePotionAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 recover = 2;        // 实际恢复量
+}
+
+message MapActorSyncPlayerAsk {
+  int64 mapIndex = 1;       // 地图实例 ID
+  MapPlayerInit player = 2; // 最新角色战斗快照
+}
+message MapActorSyncPlayerAnswer {
+  bool ok = 1; // 是否同步成功
+}
+
+message MapActorInspectAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int32 entityId = 2; // 目标实体 ID
+}
+message MapActorInspectAnswer {
+  proto.MapInspectPlayerResp resp = 1; // 目标玩家信息
+}
+
+message MapActorChatAsk {
+  int64 mapIndex = 1;       // 地图实例 ID
+  int64 roleId = 2;         // 发送者角色 ID
+  proto.ChatMessage msg = 3;// 已构建的聊天消息
+}
+message MapActorChatAnswer {
+  proto.ErrorCode code = 1; // 错误码
+}
+
+message MapActorRespawnAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 角色 ID
+  bool inPlace = 3;   // true=原地满血复活 false=离图回主城安全区
+}
+message MapActorRespawnAnswer {
+  proto.ErrorCode code = 1; // 错误码
+  int32 x = 2;              // 复活后 X
+  int32 y = 3;              // 复活后 Y
+  int32 hp = 4;             // 复活后血量
+  int32 mp = 5;             // 复活后蓝量
+}
+
+message MapActorGmSpawnBossAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+}
+message MapActorGmSpawnBossAnswer {
+  bool ok = 1;       // 是否召唤成功
+  string message = 2;// 反馈信息
+}

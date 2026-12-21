@@ -1,17 +1,26 @@
 [
   {
-    "initBeans": 1000,
-    "initScore": 1000,
-    "matchEntryFee": 50,
-    "winRewardBeans": 0,
-    "drawRefundBeans": 0,
-    "scoreWinDelta": 10,
-    "scoreLoseDelta": -10,
-    "scoreDrawDelta": 0,
-    "boardSize": 15,
-    "chatHistoryLimit": 50,
-    "chatMaxContentLen": 200,
+    "serverCount": 10,
     "defaultSectorId": 1,
-    "defaultSectorName": "1服"
+    "defaultSectorName": "1服",
+    "maxRolesPerAccount": 3,
+    "initGold": 200,
+    "bagCapacity": 16,
+    "respawnCooldownSec": 5,
+    "respawnInPlaceGold": 50,
+    "safeZoneMapId": 1,
+    "safeZoneCenterX": 1280,
+    "safeZoneCenterY": 1856,
+    "safeZoneRadius": 420,
+    "dropWeaponOnDeathItemId": 1107,
+    "copyMatchTimeoutSec": 6,
+    "worldBossMapId": 2,
+    "worldBossMonsterId": 4,
+    "worldBossRespawnSec": 300,
+    "crossBossMapId": 4,
+    "crossBossMonsterId": 5,
+    "teamMaxMembers": 4,
+    "chatHistoryLimit": 50,
+    "chatMaxContentLen": 200
   }
 ]

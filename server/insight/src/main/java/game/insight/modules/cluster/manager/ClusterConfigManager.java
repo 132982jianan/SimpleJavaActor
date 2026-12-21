@@ -21,24 +21,31 @@ import java.util.Map;
  */
 public final class ClusterConfigManager implements IService {
     /*
-     功能：获取本节点当前生效的全局配置快照映射。
+     功能：获取本节点当前生效的传奇全局配置快照映射。
      */
     public Map<String, Object> getGlobalConfigSnapshot() {
         GlobalConfig global = GlobalConfigModule.getGlobal();
         Map<String, Object> fieldName2ValueMap = new LinkedHashMap<>();
-        fieldName2ValueMap.put("initBeans", global.initBeans);
-        fieldName2ValueMap.put("initScore", global.initScore);
-        fieldName2ValueMap.put("matchEntryFee", global.matchEntryFee);
-        fieldName2ValueMap.put("winRewardBeans", global.winRewardBeans);
-        fieldName2ValueMap.put("drawRefundBeans", global.drawRefundBeans);
-        fieldName2ValueMap.put("scoreWinDelta", global.scoreWinDelta);
-        fieldName2ValueMap.put("scoreLoseDelta", global.scoreLoseDelta);
-        fieldName2ValueMap.put("scoreDrawDelta", global.scoreDrawDelta);
-        fieldName2ValueMap.put("boardSize", global.boardSize);
-        fieldName2ValueMap.put("chatHistoryLimit", global.chatHistoryLimit);
-        fieldName2ValueMap.put("chatMaxContentLen", global.chatMaxContentLen);
+        fieldName2ValueMap.put("serverCount", global.serverCount);
         fieldName2ValueMap.put("defaultSectorId", global.defaultSectorId);
         fieldName2ValueMap.put("defaultSectorName", global.defaultSectorName);
+        fieldName2ValueMap.put("maxRolesPerAccount", global.maxRolesPerAccount);
+        fieldName2ValueMap.put("initGold", global.initGold);
+        fieldName2ValueMap.put("bagCapacity", global.bagCapacity);
+        fieldName2ValueMap.put("respawnCooldownSec", global.respawnCooldownSec);
+        fieldName2ValueMap.put("respawnInPlaceGold", global.respawnInPlaceGold);
+        fieldName2ValueMap.put("safeZoneMapId", global.safeZoneMapId);
+        fieldName2ValueMap.put("safeZoneRadius", global.safeZoneRadius);
+        fieldName2ValueMap.put("dropWeaponOnDeathItemId", global.dropWeaponOnDeathItemId);
+        fieldName2ValueMap.put("copyMatchTimeoutSec", global.copyMatchTimeoutSec);
+        fieldName2ValueMap.put("worldBossMapId", global.worldBossMapId);
+        fieldName2ValueMap.put("worldBossMonsterId", global.worldBossMonsterId);
+        fieldName2ValueMap.put("worldBossRespawnSec", global.worldBossRespawnSec);
+        fieldName2ValueMap.put("crossBossMapId", global.crossBossMapId);
+        fieldName2ValueMap.put("crossBossMonsterId", global.crossBossMonsterId);
+        fieldName2ValueMap.put("teamMaxMembers", global.teamMaxMembers);
+        fieldName2ValueMap.put("chatHistoryLimit", global.chatHistoryLimit);
+        fieldName2ValueMap.put("chatMaxContentLen", global.chatMaxContentLen);
         return fieldName2ValueMap;
     }
 

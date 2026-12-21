@@ -1,6 +1,5 @@
 package game.common.modules.gameTime.manager;
 
-import game.common.modules.gomoku.GomokuReplayArchiveService;
 import game.common.redis.RedisKeyEnum;
 import game.common.redis.RedisManager;
 import game.common.service.IService;
@@ -23,14 +22,11 @@ public final class GameTimeOffsetManager implements IService {
 
     private final ReentrantLock timeOffsetLock = new ReentrantLock();
 
-    // 重置逻辑时钟前清理按旧逻辑时间已满 72 小时的五子棋棋谱，防止回拨复活
-    private GomokuReplayArchiveService gomokuReplayArchiveService;
     // 持久化逻辑时间偏移量并提供时间修改期间的 Redis 互斥锁
     private RedisManager redisManager;
 
     @Override
     public void onInit() {
-        gomokuReplayArchiveService = GomokuReplayArchiveService.getIns();
         redisManager = RedisManager.getIns();
     }
 
@@ -66,13 +62,10 @@ public final class GameTimeOffsetManager implements IService {
     }
 
     /*
-     功能：在清零偏移前同步按旧逻辑时间清理已过期五子棋棋谱防止复活，再重置集群时钟为物理时间。
+     功能：清零集群时间偏移量，恢复为物理系统时间。
      */
     public long resetToZero() {
         return withTimeOffsetLock(() -> {
-            long previousOffsetMillis = readPersistedOffsetMillis();
-            long previousLogicalNowMillis = GameClock.systemNowMillis() + previousOffsetMillis;
-            gomokuReplayArchiveService.deleteExpiredAt(previousLogicalNowMillis);
             writePersistedOffsetMillis(0L);
             GameClock.gmUpdateServerTimeOffset(0L, true);
             return 0L;

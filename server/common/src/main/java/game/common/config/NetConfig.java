@@ -23,7 +23,7 @@ public class NetConfig {
     private int gameWsBasePort = 20100;
     private int gameRpcBasePort = 21200;
     private int centerRpcBasePort = 21300;
-    private int roomRpcBasePort = 21400;
+    private int mapRpcBasePort = 21400;
     private int insightHttpBasePort = 20900;
     private int insightRpcBasePort = 21500;
 
@@ -94,12 +94,12 @@ public class NetConfig {
         this.centerRpcBasePort = centerRpcBasePort;
     }
 
-    public int getRoomRpcBasePort() {
-        return roomRpcBasePort;
+    public int getMapRpcBasePort() {
+        return mapRpcBasePort;
     }
 
-    public void setRoomRpcBasePort(int roomRpcBasePort) {
-        this.roomRpcBasePort = roomRpcBasePort;
+    public void setMapRpcBasePort(int mapRpcBasePort) {
+        this.mapRpcBasePort = mapRpcBasePort;
     }
 
     public int getInsightHttpBasePort() {
@@ -152,7 +152,7 @@ public class NetConfig {
             case portal -> portalRpcBasePort;
             case game -> gameRpcBasePort;
             case center -> centerRpcBasePort;
-            case room -> roomRpcBasePort;
+            case map -> mapRpcBasePort;
             case insight -> insightRpcBasePort;
         };
         return base + nodeId.id() - 1;

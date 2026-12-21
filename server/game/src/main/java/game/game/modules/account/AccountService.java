@@ -3,10 +3,12 @@ package game.game.modules.account;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
 import game.game.modules.account.actor.AccountActor;
-import game.game.modules.account.actor.AccountActorState;
 import game.game.modules.account.manager.AccountActorManager;
 import game.proto.LogoutReason;
 import game.proto.PlayerLoginReq;
+import game.proto.RoleCreateReq;
+import game.proto.RoleDeleteReq;
+import game.proto.RoleRandomNameReq;
 import game.rpc.proto.AccountHeartbeatAsk;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
@@ -18,10 +20,10 @@ import game.rpc.proto.GameKickAccountAnswer;
 import game.rpc.proto.GameKickAccountAsk;
 
 /*
- 功能：Game 账号领域服务唯一入口，负责账号登录占位、互踢、选服与消息转发。
+ 功能：账号与本服角色选择领域服务唯一入口。
  */
 public final class AccountService implements IService {
-    // 负责 AccountActor 路由投递、账号原子占位互踢、选服与角色登录业务
+    // 托管 AccountActor 跨服原子占位互踢、本服 3 角色管理与选角登录
     private AccountActorManager accountActorManager;
 
     public static AccountService getIns() {
@@ -34,91 +36,105 @@ public final class AccountService implements IService {
     }
 
     /*
-     功能：向目标 AccountActor 发起登录占位请求。
+     功能：执行账号登录原子占位。
      */
     public GameAccountLoginAnswer callAccountActorLogin(GameAccountLoginAsk request) {
         return accountActorManager.callAccountActorLogin(request);
     }
 
     /*
-     功能：向目标 AccountActor 发起登出清理请求。
+     功能：执行账号登出清理。
      */
     public GameAccountLogoutAnswer callAccountActorLogout(GameAccountLogoutAsk request) {
         return accountActorManager.callAccountActorLogout(request);
     }
 
     /*
-     功能：向目标 AccountActor 异步投递客户端上行业务消息。
+     功能：异步转发客户端上行消息至 AccountActor。
      */
     public GameClientMsgAnswer postAccountActorClientMsg(GameClientMsgAsk request) {
         return accountActorManager.postAccountActorClientMsg(request);
     }
 
     /*
-     功能：向目标 AccountActor 发起互踢请求。
+     功能：触发跨服或同服顶号踢出旧连接。
      */
     public GameKickAccountAnswer callAccountActorKick(GameKickAccountAsk request) {
         return accountActorManager.callAccountActorKick(request);
     }
 
     /*
-     功能：向目标 AccountActor 异步投递已登录连接心跳。
+     功能：投递已登录会话的心跳至 AccountActor。
      */
     public void postAccountActorHeartbeat(String accountId, long sessionId) {
         accountActorManager.postAccountActorHeartbeat(accountId, sessionId);
     }
 
     /*
-     功能：停服时优雅登出本节点所有在线账号并释放占位。
+     功能：停服时优雅关闭本服全部在线 AccountActor。
      */
     public void callAllAccountActorShutdown() {
         accountActorManager.callAllAccountActorShutdown();
     }
 
     /*
-     功能：在 AccountActor 邮箱内处理账号登录占位与重入互踢。
+     功能：AccountActor 邮箱内处理账号登录占位。
      */
     public GameAccountLoginAnswer handleAccountLogin(AccountActor actor, GameAccountLoginAsk req, boolean spawning) {
         return accountActorManager.handleLogin(actor, req, spawning);
     }
 
     /*
-     功能：在 AccountActor 邮箱内分发客户端选服/角色请求。
-     */
-    public void handleAccountClientMsg(AccountActor actor, GameClientMsgAsk req) {
-        accountActorManager.handleClientMsg(actor, req);
-    }
-
-    /*
-     功能：在 AccountActor 邮箱内处理心跳并转发至 PlayerActor。
-     */
-    public void handleAccountHeartbeat(AccountActor actor, AccountHeartbeatAsk req) {
-        accountActorManager.handleHeartbeat(actor, req);
-    }
-
-    /*
-     功能：在 AccountActor 邮箱内处理会话断开并释放账号占位。
+     功能：AccountActor 邮箱内处理断线登出。
      */
     public void handleAccountLogout(AccountActor actor, GameAccountLogoutAsk req) {
         accountActorManager.handleLogout(actor, req);
     }
 
     /*
-     功能：在 AccountActor 邮箱内执行强制登出与踢下旧连接。
+     功能：AccountActor 邮箱内执行强制踢出与占位释放。
      */
     public void handleAccountKick(AccountActor actor, LogoutReason reason, String message, boolean kickClient) {
         accountActorManager.performAccountLogout(actor, reason, message, kickClient);
     }
 
     /*
-     功能：在 AccountActor 邮箱内响应区服列表查询（固定返回 1 服）。
+     功能：AccountActor 邮箱内转发心跳至 PlayerActor。
      */
-    public void handleSectorList(AccountActorState state) {
-        accountActorManager.handleSectorList(state);
+    public void handleAccountHeartbeat(AccountActor actor, AccountHeartbeatAsk req) {
+        accountActorManager.handleHeartbeat(actor, req);
     }
 
     /*
-     功能：在 AccountActor 邮箱内处理玩家选服建角/进入游戏请求。
+     功能：AccountActor 邮箱内分发客户端协议至账号阶段处理器或 PlayerActor。
+     */
+    public void handleAccountClientMsg(AccountActor actor, GameClientMsgAsk req) {
+        accountActorManager.handleClientMsg(actor, req);
+    }
+
+    /*
+     功能：AccountActor 邮箱内处理创建传奇角色请求。
+     */
+    public void handleRoleCreate(AccountActor actor, RoleCreateReq request) {
+        accountActorManager.handleRoleCreate(actor, request);
+    }
+
+    /*
+     功能：AccountActor 邮箱内处理删除传奇角色请求。
+     */
+    public void handleRoleDelete(AccountActor actor, RoleDeleteReq request) {
+        accountActorManager.handleRoleDelete(actor, request);
+    }
+
+    /*
+     功能：AccountActor 邮箱内处理随机传奇昵称请求。
+     */
+    public void handleRoleRandomName(AccountActor actor, RoleRandomNameReq request) {
+        accountActorManager.handleRoleRandomName(actor, request);
+    }
+
+    /*
+     功能：AccountActor 邮箱内处理选定角色登录进入游戏请求。
      */
     public void handlePlayerLogin(AccountActor actor, PlayerLoginReq request) {
         accountActorManager.handlePlayerLogin(actor, request);

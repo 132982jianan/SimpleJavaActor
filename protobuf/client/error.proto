@@ -15,31 +15,52 @@ enum ErrorCode {
   ErrNotLoggedIn = 3;  // 玩家尚未登录
   ErrServerBusy = 4;   // 服务繁忙或节点不可用
 
-  // ==================== 登录相关 (100~199) ====================
+  // ==================== 登录与角色 (100~199) ====================
   LoginAlreadyLogin = 100;   // 账号已在其他设备登录（已触发旧连接互踢，请重新登录）
   LoginInvalidAccount = 101; // 登录账号名不合法
   LoginSectorNotFound = 102; // 目标区服不存在
+  RoleLimitReached = 103;    // 当前区服角色数量已达上限（最多 3 个）
+  RoleNameInvalid = 104;     // 角色昵称长度不合法或包含敏感词
+  RoleNameDuplicate = 105;   // 当前区服角色昵称已存在
+  RoleNotFound = 106;        // 指定角色不存在或不属于当前账号
 
-  // ==================== 经济与匹配 (200~299) ====================
-  BeanNotEnough = 200;       // 豆子余额不足
-  MatchAlreadyInQueue = 201; // 玩家已在匹配队列中
-  MatchNotInQueue = 202;     // 玩家当前不在匹配队列中
-  MatchAlreadyInRoom = 203;  // 玩家当前正在对局房间中
+  // ==================== 场景、战斗与跨服匹配 (200~299) ====================
+  MapNotFound = 200;        // 目标地图或跨服副本不存在
+  MapDoorTooFar = 201;      // 距离传送阵过远，请先靠近传送阵
+  MapSafeZoneNoPk = 202;    // 比奇安全区内禁止玩家互相攻击
+  MapSkillOnCooldown = 203; // 技能冷却中
+  MapMpNotEnough = 204;     // 魔法值不足
+  MapSkillOutOfRange = 205; // 目标超出施法距离
+  MapRoleDead = 206;        // 角色已阵亡，请先复活
+  MapRoleStunned = 207;     // 处于眩晕状态无法行动
+  MapCopyAlreadyMatch = 208;// 已在跨服副本匹配队列中
+  MapRespawnCooldown = 209; // 安全区免费复活倒计时尚未结束
 
-  // ==================== 经典五子棋 (300~399) ====================
-  GomokuRoomNotFound = 300;       // 五子棋房间不存在或已结束
-  GomokuNotYourTurn = 301;        // 当前尚未轮到己方落子
-  GomokuCellOccupied = 302;       // 目标棋格已有棋子
-  GomokuOutOfBounds = 303;        // 落子坐标超出 0~14 棋盘范围
-  GomokuAlreadyFinished = 304;    // 对局已经结束
-  GomokuDrawAlreadyPending = 305; // 已有待处理的求和申请
-  GomokuDrawNoPending = 306;      // 当前没有待处理的求和申请
+  // ==================== 背包、装备、商店与经济 (300~399) ====================
+  GoldNotEnough = 300;      // 金币余额不足
+  BagFull = 301;            // 背包已满
+  ItemNotFound = 302;       // 背包格位道具不存在
+  SkillNotUnlocked = 303;   // 等级不足或技能未学习
+  ShopNotInSameMap = 304;   // 当前不在该商店所在地图
 
-  // ==================== 房间聊天 (400~499) ====================
+  // ==================== 聊天系统 (400~499) ====================
   ChatEmptyContent = 400; // 聊天内容不能为空
   ChatTooLong = 401;      // 聊天内容超过长度限制
-  ChatNotInRoom = 403;    // 未在房间内无法在房间频道发言
+  ChatRateLimited = 402;  // 发言过于频繁，请稍后再试
+  ChatNotInTeam = 403;    // 当前不在队伍中，无法在队伍频道发言
 
-  // ==================== 五子棋对局回放 (900~999) ====================
-  GomokuReplayUnavailable = 900; // 棋谱已过期、不存在或当前玩家无权查看
+  // ==================== 跨服组队系统 (500~599) ====================
+  TeamAlreadyIn = 500;       // 已在队伍中，请先退出当前队伍
+  TeamNotIn = 501;           // 当前未加入任何队伍
+  TeamNotFound = 502;        // 目标队伍不存在或已解散
+  TeamFull = 503;            // 目标队伍人数已满
+  TeamNotLeader = 504;       // 只有队长才能执行此操作
+  TeamMemberNotFound = 505;  // 目标队员不在当前队伍中
+  TeamTargetOffline = 506;   // 目标玩家不在线
+
+  // ==================== 任务、邮件、签到与称号 (600~699) ====================
+  QuestNotCompleted = 600; // 任务尚未达成或奖励已领取
+  MailNotFound = 601;      // 邮件不存在或附件已领取
+  SignInAlreadyDone = 602; // 今日已完成签到
+  TitleNotUnlocked = 603;  // 尚未解锁该称号
 }

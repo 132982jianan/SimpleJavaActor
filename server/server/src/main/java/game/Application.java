@@ -7,14 +7,14 @@ import game.common.nacos.NodeKind;
 import game.game.GameStart;
 import game.insight.InsightStart;
 import game.portal.PortalStart;
-import game.room.RoomStart;
+import game.map.MapStart;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：服务端统一启动入口，按 --kind=<portal|game|center|room|insight> 与 --id=<N> 启动对应节点并管理优雅停机钩子。
+ 功能：服务端统一启动入口，按 --kind=<portal|game|center|map|insight> 与 --id=<N> 启动对应节点并管理优雅停机钩子。
  */
 public final class Application {
     private static final Logger logger = LoggerFactory.getLogger(Application.class);
@@ -42,7 +42,7 @@ public final class Application {
             }
         }
         if (kindArg == null || kindArg.isBlank()) {
-            System.err.println("缺少必填启动参数: --kind=<portal|game|center|room|insight>");
+            System.err.println("缺少必填启动参数: --kind=<portal|game|center|map|insight>");
             printUsage();
             System.exit(1);
         }
@@ -61,7 +61,7 @@ public final class Application {
             case portal -> PortalStart.INSTANCE;
             case game -> GameStart.INSTANCE;
             case center -> CenterStart.INSTANCE;
-            case room -> RoomStart.INSTANCE;
+            case map -> MapStart.INSTANCE;
             case insight -> InsightStart.INSTANCE;
         };
 
@@ -112,6 +112,6 @@ public final class Application {
     }
 
     private static void printUsage() {
-        System.err.println("用法: java -jar server.jar --kind=<portal|game|center|room|insight> [--id=<N>]");
+        System.err.println("用法: java -jar server.jar --kind=<portal|game|center|map|insight> [--id=<N>]");
     }
 }

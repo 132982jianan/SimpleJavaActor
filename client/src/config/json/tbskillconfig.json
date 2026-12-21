@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1001,
+    "name": "基本剑术",
+    "cd": 1,
+    "damage": 5,
+    "targetType": 4,
+    "targetDistance": 200,
+    "mpCost": 1,
+    "range": 0,
+    "desc": "挥舞兵刃劈砍目标，造成物理伤害"
+  },
+  {
+    "id": 1002,
+    "name": "野蛮冲撞",
+    "cd": 3,
+    "damage": 28,
+    "targetType": 2,
+    "targetDistance": 380,
+    "mpCost": 5,
+    "range": 150,
+    "desc": "瞬移冲撞目标点，对周围敌人造成法伤并眩晕3秒"
+  },
+  {
+    "id": 1003,
+    "name": "金钟回血",
+    "cd": 6,
+    "damage": 50,
+    "targetType": 3,
+    "targetDistance": 200,
+    "mpCost": 6,
+    "range": 0,
+    "desc": "运功护体，为目标恢复生命值"
+  },
+  {
+    "id": 1004,
+    "name": "烈火旋风",
+    "cd": 9,
+    "damage": 24,
+    "targetType": 1,
+    "targetDistance": 0,
+    "mpCost": 10,
+    "range": 260,
+    "desc": "原地引动烈火旋风，持续3秒每0.5秒灼伤周围敌人"
+  },
+  {
+    "id": 1101,
+    "name": "雷电术",
+    "cd": 1,
+    "damage": 8,
+    "targetType": 4,
+    "targetDistance": 480,
+    "mpCost": 2,
+    "range": 0,
+    "desc": "召唤天雷劈击远方敌人"
+  },
+  {
+    "id": 1102,
+    "name": "生命魔链",
+    "cd": 4,
+    "damage": 42,
+    "targetType": 3,
+    "targetDistance": 260,
+    "mpCost": 6,
+    "range": 260,
+    "desc": "释放魔力治愈目标及其周围友军"
+  },
+  {
+    "id": 1103,
+    "name": "冰咆哮",
+    "cd": 6,
+    "damage": 40,
+    "targetType": 4,
+    "targetDistance": 360,
+    "mpCost": 8,
+    "range": 130,
+    "desc": "在目标处唤起暴风雪，造成范围法伤并冰冻眩晕3秒"
+  },
+  {
+    "id": 1104,
+    "name": "火墙术",
+    "cd": 9,
+    "damage": 30,
+    "targetType": 2,
+    "targetDistance": 420,
+    "mpCost": 10,
+    "range": 180,
+    "desc": "在目标区域燃起熊熊火海，持续3秒每0.5秒灼烧范围内敌人"
+  },
+  {
+    "id": 1201,
+    "name": "灵魂火符",
+    "cd": 1,
+    "damage": 6,
+    "targetType": 4,
+    "targetDistance": 440,
+    "mpCost": 2,
+    "range": 0,
+    "desc": "掷出附魔灵符，对远方目标造成道术伤害"
+  },
+  {
+    "id": 1202,
+    "name": "群体治愈术",
+    "cd": 4,
+    "damage": 55,
+    "targetType": 3,
+    "targetDistance": 280,
+    "mpCost": 6,
+    "range": 280,
+    "desc": "道家回春术，大范围恢复自己与友军生命"
+  },
+  {
+    "id": 1203,
+    "name": "困魔咒",
+    "cd": 6,
+    "damage": 25,
+    "targetType": 4,
+    "targetDistance": 380,
+    "mpCost": 7,
+    "range": 0,
+    "desc": "以玄门禁制困住单体目标，造成伤害并定身眩晕3秒"
+  },
+  {
+    "id": 1204,
+    "name": "群体施毒术",
+    "cd": 8,
+    "damage": 26,
+    "targetType": 2,
+    "targetDistance": 400,
+    "mpCost": 9,
+    "range": 190,
+    "desc": "在目标区域布下蚀骨毒雾，持续3秒每0.5秒毒伤敌军"
+  }
+]
