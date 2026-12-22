@@ -44,8 +44,8 @@ public final class GameWsServer {
     public GameWsServer(int port, SessionService sessionService) {
         this.port = port;
         this.sessionService = sessionService;
-        int group = NodeContext.isNodeInfoInitialized() ? NodeContext.getNodeId().id() : 1;
-        this.sessionIdGroup = new IdGroup(group);
+        int nodeGroupId = NodeContext.isNodeInfoInitialized() ? NodeContext.getNodeId().id() : 1;
+        this.sessionIdGroup = new IdGroup(nodeGroupId);
     }
 
     public void start() {
@@ -60,8 +60,8 @@ public final class GameWsServer {
                     .childOption(ChannelOption.SO_KEEPALIVE, true)
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
-                        protected void initChannel(SocketChannel ch) {
-                            ch.pipeline()
+                        protected void initChannel(SocketChannel socketChannel) {
+                            socketChannel.pipeline()
                                     .addLast(new HttpServerCodec())
                                     .addLast(new HttpObjectAggregator(65536))
                                     .addLast(new WebSocketServerProtocolHandler("/ws", null, true, 65536))
@@ -78,9 +78,9 @@ public final class GameWsServer {
                     });
             this.serverChannel = bootstrap.bind(port).sync().channel();
             logger.info("Game WebSocket Server 已启动监听端口: {}/ws", port);
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("启动 Game WebSocket Server 被中断", ex);
+            throw new IllegalStateException("启动 Game WebSocket Server 被中断", exception);
         }
     }
 

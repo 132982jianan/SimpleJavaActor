@@ -89,22 +89,22 @@ public final class TransferService implements IService {
     /*
      功能：跨服预接入成功后正式登记 CrossOutRecord 并切换至 IN_CROSS。
      */
-    public void commitTransferOut(CrossOutRecord record) {
-        transferManager.commitTransferOut(record);
+    public void commitTransferOut(CrossOutRecord crossOutRecord) {
+        transferManager.commitTransferOut(crossOutRecord);
     }
 
     /*
      功能：目标跨服受理 PrepareTransferIn RPC 并签发一次性 transferToken。
      */
-    public GameTransferInAnswer handlePrepareTransferIn(GameTransferInAsk ask) {
-        return transferManager.handlePrepareTransferIn(ask);
+    public GameTransferInAnswer handlePrepareTransferIn(GameTransferInAsk gameTransferInAsk) {
+        return transferManager.handlePrepareTransferIn(gameTransferInAsk);
     }
 
     /*
      功能：客户端凭 transferToken 登录目标服时原子消费待接入上下文。
      */
-    public PendingTransfer consumePendingTransfer(String token, long roleId) {
-        return transferManager.consumePendingTransfer(token, roleId);
+    public PendingTransfer consumePendingTransfer(String transferToken, long roleId) {
+        return transferManager.consumePendingTransfer(transferToken, roleId);
     }
 
     /*
@@ -117,39 +117,39 @@ public final class TransferService implements IService {
     /*
      功能：本服受理跨服定期/稀有事件快照回写 RPC。
      */
-    public GameSyncRoleSnapshotAnswer handleSyncCrossRoleSnapshot(GameSyncRoleSnapshotAsk ask) {
-        return transferManager.handleSyncCrossRoleSnapshot(ask);
+    public GameSyncRoleSnapshotAnswer handleSyncCrossRoleSnapshot(GameSyncRoleSnapshotAsk gameSyncRoleSnapshotAsk) {
+        return transferManager.handleSyncCrossRoleSnapshot(gameSyncRoleSnapshotAsk);
     }
 
     /*
      功能：本服受理跨服回传 RPC（主动回本服地图或跨服内登出）。
      */
-    public GameTransferBackAnswer handleCommitTransferBack(GameTransferBackAsk ask) {
-        return transferManager.handleCommitTransferBack(ask);
+    public GameTransferBackAnswer handleCommitTransferBack(GameTransferBackAsk gameTransferBackAsk) {
+        return transferManager.handleCommitTransferBack(gameTransferBackAsk);
     }
 
     /*
      功能：本服受理跨服超时中止回调。
      */
-    public GameAbortTransferOutAnswer handleAbortTransferOut(GameAbortTransferOutAsk ask) {
-        return transferManager.handleAbortTransferOut(ask);
+    public GameAbortTransferOutAnswer handleAbortTransferOut(GameAbortTransferOutAsk gameAbortTransferOutAsk) {
+        return transferManager.handleAbortTransferOut(gameAbortTransferOutAsk);
     }
 
     /*
-     功能：本服顶号时强踢跨服连接并回收落库最新角色快照。
+     功能：本服顶号时同步调用 CrossGame 强踢跨服连接并回收落库最新角色快照。
      */
-    public boolean kickCrossPlayerForRelogin(String accountId) {
-        return transferManager.kickCrossPlayerForRelogin(accountId);
+    public boolean callCrossGameKickPlayerForRelogin(String accountId) {
+        return transferManager.callCrossGameKickPlayerForRelogin(accountId);
     }
 
     /*
      功能：本服顶号时使用自定义远程踢人调用器执行跨服强踢回收（供单测使用）。
      */
-    public boolean kickCrossPlayerForRelogin(
+    public boolean callCrossGameKickPlayerForRelogin(
             String accountId,
             Function<CrossOutRecord, GameKickCrossPlayerAnswer> remoteKickInvoker
     ) {
-        return transferManager.kickCrossPlayerForRelogin(accountId, remoteKickInvoker);
+        return transferManager.callCrossGameKickPlayerForRelogin(accountId, remoteKickInvoker);
     }
 
     /*

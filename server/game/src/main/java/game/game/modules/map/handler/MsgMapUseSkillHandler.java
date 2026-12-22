@@ -18,7 +18,7 @@ public final class MsgMapUseSkillHandler extends AbsPlayerRequestHandler<PlayerA
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapUseSkillReq request) {
-        mapService.handleMapUseSkill(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapUseSkillReq mapUseSkillReq) {
+        mapService.handleMapUseSkill(playerActor, mapUseSkillReq);
     }
 }

@@ -18,7 +18,7 @@ public final class MsgTeamListHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamListReq request) {
-        teamProxyService.handleTeamList(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamListReq teamListReq) {
+        teamProxyService.handleTeamList(playerActor, teamListReq);
     }
 }

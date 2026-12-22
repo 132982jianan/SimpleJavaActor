@@ -18,7 +18,7 @@ public final class MsgTeamJoinHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamJoinReq request) {
-        teamProxyService.handleTeamJoin(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamJoinReq teamJoinReq) {
+        teamProxyService.handleTeamJoin(playerActor, teamJoinReq);
     }
 }

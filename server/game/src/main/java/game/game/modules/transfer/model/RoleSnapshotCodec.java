@@ -25,8 +25,8 @@ public final class RoleSnapshotCodec {
     public static byte[] encode(DbRole role) {
         try {
             return MAPPER.writeValueAsBytes(role);
-        } catch (Exception ex) {
-            throw new IllegalStateException("序列化 DbRole 跨服快照失败: roleId=" + (role != null ? role.getId() : null), ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("序列化 DbRole 跨服快照失败: roleId=" + (role != null ? role.getId() : null), exception);
         }
     }
 
@@ -36,8 +36,8 @@ public final class RoleSnapshotCodec {
         }
         try {
             return MAPPER.readValue(jsonBytes, DbRole.class);
-        } catch (Exception ex) {
-            throw new IllegalStateException("反序列化 DbRole 跨服快照失败", ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("反序列化 DbRole 跨服快照失败", exception);
         }
     }
 }

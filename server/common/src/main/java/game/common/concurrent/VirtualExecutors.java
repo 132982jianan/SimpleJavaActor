@@ -87,8 +87,8 @@ public final class VirtualExecutors {
     public static void shutdown() {
         try {
             schedulerExecutor.shutdownNow();
-        } catch (Exception ex) {
-            logger.warn("关闭定时调度线程池异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭定时调度线程池异常", exception);
         }
         shutdownExecutorGracefully(grpcVirtualExecutor, "gRPC 虚拟线程执行器");
         shutdownExecutorGracefully(virtualTaskExecutor, "虚拟线程任务执行器");
@@ -100,11 +100,11 @@ public final class VirtualExecutors {
             if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
                 executor.shutdownNow();
             }
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
             executor.shutdownNow();
-        } catch (Exception ex) {
-            logger.warn("关闭{}异常", name, ex);
+        } catch (Exception exception) {
+            logger.warn("关闭{}异常", name, exception);
         }
     }
 }

@@ -23,7 +23,7 @@ public final class MsgRoleDeleteHandler extends AbsPlayerRequestHandler<AccountA
     }
 
     @Override
-    public void handlePlayerRequest(AccountActor actor, RoleDeleteReq request) {
-        accountService.handleRoleDelete(actor, request);
+    public void handlePlayerRequest(AccountActor accountActor, RoleDeleteReq roleDeleteReq) {
+        accountService.handleRoleDelete(accountActor, roleDeleteReq);
     }
 }

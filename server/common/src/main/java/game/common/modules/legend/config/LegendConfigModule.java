@@ -57,8 +57,8 @@ public final class LegendConfigModule implements IConfigModule {
         return heroId2ConfigMap.get(heroId);
     }
 
-    public static HeroLvConfig getHeroLv(int heroId, int lv) {
-        return heroLvKey2ConfigMap.get(heroId * 100 + lv);
+    public static HeroLvConfig getHeroLv(int heroId, int level) {
+        return heroLvKey2ConfigMap.get(heroId * 100 + level);
     }
 
     public static ItemConfig getItem(int itemId) {
@@ -136,123 +136,123 @@ public final class LegendConfigModule implements IConfigModule {
     /*
      功能：将传送门配置中的 64px 格坐标换算为像素中心点坐标（供 Center 与 Game 共同计算出生点）。
      */
-    public static int doorCellCenter(int doorTileCoord) {
-        return doorTileCoord * 64 + 32;
+    public static int doorCellCenter(int doorTileCoordinate) {
+        return doorTileCoordinate * 64 + 32;
     }
 
     /*
      功能：校验坐标是否处于比奇主城中心安全区（安全区内禁止玩家间互相攻击）。
      */
     public static boolean isInSafeZone(int mapId, double x, double y) {
-        GlobalConfig global = globalSnapshot;
-        if (global == null || mapId != global.safeZoneMapId) {
+        GlobalConfig globalConfig = globalSnapshot;
+        if (globalConfig == null || mapId != globalConfig.safeZoneMapId) {
             return false;
         }
-        double dx = x - global.safeZoneCenterX;
-        double dy = y - global.safeZoneCenterY;
-        return dx * dx + dy * dy <= (double) global.safeZoneRadius * global.safeZoneRadius;
+        double dx = x - globalConfig.safeZoneCenterX;
+        double dy = y - globalConfig.safeZoneCenterY;
+        return dx * dx + dy * dy <= (double) globalConfig.safeZoneRadius * globalConfig.safeZoneRadius;
     }
 
     /*
      功能：综合职业等级基础属性、5 槽装备属性与佩戴称号属性，计算实时战斗面板与综合战力（参考 rj_server FightPowerHelper）。
      */
-    public static ComputedRoleStats computeRoleStats(DbRole role) {
-        HeroLvConfig lvCfg = getHeroLv(role.getHeroId(), role.getLevel());
-        int hpMax = lvCfg != null ? lvCfg.hp : 120;
-        int mpMax = lvCfg != null ? lvCfg.mp : 60;
-        int attack = lvCfg != null ? lvCfg.attack : 10;
-        int armorP = lvCfg != null ? lvCfg.armorP : 10;
-        int armorM = lvCfg != null ? lvCfg.armorM : 10;
+    public static ComputedRoleStats computeRoleStats(DbRole dbRole) {
+        HeroLvConfig heroLvConfig = getHeroLv(dbRole.getHeroId(), dbRole.getLevel());
+        int hpMax = heroLvConfig != null ? heroLvConfig.hp : 120;
+        int mpMax = heroLvConfig != null ? heroLvConfig.mp : 60;
+        int attack = heroLvConfig != null ? heroLvConfig.attack : 10;
+        int armorP = heroLvConfig != null ? heroLvConfig.armorP : 10;
+        int armorM = heroLvConfig != null ? heroLvConfig.armorM : 10;
 
-        EquipSlotsDoc equip = role.getEquip();
-        ItemConfig weaponCfg = getItem(equip.getWeapon());
-        if (weaponCfg != null) {
-            attack += weaponCfg.num;
+        EquipSlotsDoc equipSlots = dbRole.getEquip();
+        ItemConfig weaponItemConfig = getItem(equipSlots.getWeapon());
+        if (weaponItemConfig != null) {
+            attack += weaponItemConfig.num;
         }
-        ItemConfig armorPCfg = getItem(equip.getArmorPhysical());
-        if (armorPCfg != null) {
-            armorP = Math.min(85, armorP + armorPCfg.num);
+        ItemConfig physicalArmorItemConfig = getItem(equipSlots.getArmorPhysical());
+        if (physicalArmorItemConfig != null) {
+            armorP = Math.min(85, armorP + physicalArmorItemConfig.num);
         }
-        ItemConfig armorMCfg = getItem(equip.getArmorMagic());
-        if (armorMCfg != null) {
-            armorM = Math.min(85, armorM + armorMCfg.num);
+        ItemConfig magicArmorItemConfig = getItem(equipSlots.getArmorMagic());
+        if (magicArmorItemConfig != null) {
+            armorM = Math.min(85, armorM + magicArmorItemConfig.num);
         }
-        ItemConfig hpAddCfg = getItem(equip.getHpAdd());
-        if (hpAddCfg != null) {
-            hpMax += hpAddCfg.num;
+        ItemConfig hpBonusItemConfig = getItem(equipSlots.getHpAdd());
+        if (hpBonusItemConfig != null) {
+            hpMax += hpBonusItemConfig.num;
         }
-        ItemConfig mpAddCfg = getItem(equip.getMpAdd());
-        if (mpAddCfg != null) {
-            mpMax += mpAddCfg.num;
+        ItemConfig mpBonusItemConfig = getItem(equipSlots.getMpAdd());
+        if (mpBonusItemConfig != null) {
+            mpMax += mpBonusItemConfig.num;
         }
 
         int titlePowerBonus = 0;
-        TitleConfig titleCfg = getTitle(role.getEquippedTitleId());
-        if (titleCfg != null) {
-            attack += titleCfg.bonusAttack;
-            hpMax += titleCfg.bonusHp;
-            titlePowerBonus = titleCfg.bonusPower;
+        TitleConfig titleConfig = getTitle(dbRole.getEquippedTitleId());
+        if (titleConfig != null) {
+            attack += titleConfig.bonusAttack;
+            hpMax += titleConfig.bonusHp;
+            titlePowerBonus = titleConfig.bonusPower;
         }
 
-        int skillBonus = role.getLearnedSkills().size() * 25;
-        int power = attack * 12 + hpMax * 2 + mpMax + (armorP + armorM) * 8 + role.getLevel() * 40 + skillBonus + titlePowerBonus;
+        int skillBonus = dbRole.getLearnedSkills().size() * 25;
+        int power = attack * 12 + hpMax * 2 + mpMax + (armorP + armorM) * 8 + dbRole.getLevel() * 40 + skillBonus + titlePowerBonus;
         return new ComputedRoleStats(hpMax, mpMax, attack, armorP, armorM, power);
     }
 
     @Override
     public void loadConfig(Tables tables) {
-        GlobalConfig globalTmp = tables.getTbGlobalConfig().data();
-        Map<Integer, HeroConfig> heroTmp = new LinkedHashMap<>(tables.getTbHeroConfig().getDataMap());
-        Map<Integer, HeroLvConfig> heroLvTmp = new LinkedHashMap<>(tables.getTbHeroLvConfig().getDataMap());
-        Map<Integer, ItemConfig> itemTmp = new LinkedHashMap<>(tables.getTbItemConfig().getDataMap());
-        Map<Integer, MapConfig> mapTmp = new LinkedHashMap<>(tables.getTbMapConfig().getDataMap());
-        Map<Integer, MapDoorConfig> doorTmp = new LinkedHashMap<>(tables.getTbMapDoorConfig().getDataMap());
-        Map<Integer, MonsterConfig> monsterTmp = new LinkedHashMap<>(tables.getTbMonsterConfig().getDataMap());
-        Map<Integer, MapMonsterConfig> mapMonsterTmp = new LinkedHashMap<>(tables.getTbMapMonsterConfig().getDataMap());
-        Map<Integer, ShopConfig> shopTmp = new LinkedHashMap<>(tables.getTbShopConfig().getDataMap());
-        Map<Integer, ShopItemConfig> shopItemTmp = new LinkedHashMap<>(tables.getTbShopItemConfig().getDataMap());
-        Map<Integer, SkillConfig> skillTmp = new LinkedHashMap<>(tables.getTbSkillConfig().getDataMap());
-        Map<Integer, QuestConfig> questTmp = new LinkedHashMap<>(tables.getTbQuestConfig().getDataMap());
-        Map<Integer, TitleConfig> titleTmp = new LinkedHashMap<>(tables.getTbTitleConfig().getDataMap());
-        Map<Integer, SignInConfig> signInTmp = new LinkedHashMap<>(tables.getTbSignInConfig().getDataMap());
+        GlobalConfig loadedGlobalConfig = tables.getTbGlobalConfig().data();
+        Map<Integer, HeroConfig> loadedHeroMap = new LinkedHashMap<>(tables.getTbHeroConfig().getDataMap());
+        Map<Integer, HeroLvConfig> loadedHeroLvMap = new LinkedHashMap<>(tables.getTbHeroLvConfig().getDataMap());
+        Map<Integer, ItemConfig> loadedItemMap = new LinkedHashMap<>(tables.getTbItemConfig().getDataMap());
+        Map<Integer, MapConfig> loadedMapConfigMap = new LinkedHashMap<>(tables.getTbMapConfig().getDataMap());
+        Map<Integer, MapDoorConfig> loadedDoorMap = new LinkedHashMap<>(tables.getTbMapDoorConfig().getDataMap());
+        Map<Integer, MonsterConfig> loadedMonsterMap = new LinkedHashMap<>(tables.getTbMonsterConfig().getDataMap());
+        Map<Integer, MapMonsterConfig> loadedMapMonsterMap = new LinkedHashMap<>(tables.getTbMapMonsterConfig().getDataMap());
+        Map<Integer, ShopConfig> loadedShopMap = new LinkedHashMap<>(tables.getTbShopConfig().getDataMap());
+        Map<Integer, ShopItemConfig> loadedShopItemMap = new LinkedHashMap<>(tables.getTbShopItemConfig().getDataMap());
+        Map<Integer, SkillConfig> loadedSkillMap = new LinkedHashMap<>(tables.getTbSkillConfig().getDataMap());
+        Map<Integer, QuestConfig> loadedQuestMap = new LinkedHashMap<>(tables.getTbQuestConfig().getDataMap());
+        Map<Integer, TitleConfig> loadedTitleMap = new LinkedHashMap<>(tables.getTbTitleConfig().getDataMap());
+        Map<Integer, SignInConfig> loadedSignInMap = new LinkedHashMap<>(tables.getTbSignInConfig().getDataMap());
 
-        if (heroTmp.isEmpty() || mapTmp.isEmpty() || skillTmp.isEmpty() || itemTmp.isEmpty()) {
+        if (loadedHeroMap.isEmpty() || loadedMapConfigMap.isEmpty() || loadedSkillMap.isEmpty() || loadedItemMap.isEmpty()) {
             throw new IllegalArgumentException("LegendConfigModule 核心传奇配置表不能为空");
         }
 
-        Map<Integer, List<MapDoorConfig>> map2DoorsTmp = new LinkedHashMap<>();
-        for (MapDoorConfig door : doorTmp.values()) {
-            map2DoorsTmp.computeIfAbsent(door.mapId, ignored -> new ArrayList<>()).add(door);
+        Map<Integer, List<MapDoorConfig>> loadedMapId2DoorListMap = new LinkedHashMap<>();
+        for (MapDoorConfig mapDoorConfig : loadedDoorMap.values()) {
+            loadedMapId2DoorListMap.computeIfAbsent(mapDoorConfig.mapId, ignored -> new ArrayList<>()).add(mapDoorConfig);
         }
 
-        Map<Integer, List<MapMonsterConfig>> map2MonstersTmp = new LinkedHashMap<>();
-        for (MapMonsterConfig spawn : mapMonsterTmp.values()) {
-            map2MonstersTmp.computeIfAbsent(spawn.mapId, ignored -> new ArrayList<>()).add(spawn);
+        Map<Integer, List<MapMonsterConfig>> loadedMapId2MonsterListMap = new LinkedHashMap<>();
+        for (MapMonsterConfig mapMonsterConfig : loadedMapMonsterMap.values()) {
+            loadedMapId2MonsterListMap.computeIfAbsent(mapMonsterConfig.mapId, ignored -> new ArrayList<>()).add(mapMonsterConfig);
         }
 
-        Map<Integer, List<MonsterDropRule>> monster2DropsTmp = new LinkedHashMap<>();
-        for (MonsterConfig monster : monsterTmp.values()) {
-            monster2DropsTmp.put(monster.id, parseDrops(monster.dropSpec));
+        Map<Integer, List<MonsterDropRule>> loadedMonsterId2DropRulesMap = new LinkedHashMap<>();
+        for (MonsterConfig monsterConfig : loadedMonsterMap.values()) {
+            loadedMonsterId2DropRulesMap.put(monsterConfig.id, parseDrops(monsterConfig.dropSpec));
         }
 
-        globalSnapshot = globalTmp;
-        heroId2ConfigMap = Collections.unmodifiableMap(heroTmp);
-        heroLvKey2ConfigMap = Collections.unmodifiableMap(heroLvTmp);
-        itemId2ConfigMap = Collections.unmodifiableMap(itemTmp);
-        mapId2ConfigMap = Collections.unmodifiableMap(mapTmp);
-        doorId2ConfigMap = Collections.unmodifiableMap(doorTmp);
-        mapId2DoorListMap = Collections.unmodifiableMap(map2DoorsTmp);
-        monsterId2ConfigMap = Collections.unmodifiableMap(monsterTmp);
-        monsterId2DropRulesMap = Collections.unmodifiableMap(monster2DropsTmp);
-        spawnId2MapMonsterMap = Collections.unmodifiableMap(mapMonsterTmp);
-        mapId2MonsterListMap = Collections.unmodifiableMap(map2MonstersTmp);
-        shopId2ConfigMap = Collections.unmodifiableMap(shopTmp);
-        shopItemId2ConfigMap = Collections.unmodifiableMap(shopItemTmp);
-        skillId2ConfigMap = Collections.unmodifiableMap(skillTmp);
-        questId2ConfigMap = Collections.unmodifiableMap(questTmp);
-        orderedQuests = List.copyOf(questTmp.values());
-        titleId2ConfigMap = Collections.unmodifiableMap(titleTmp);
-        day2SignInConfigMap = Collections.unmodifiableMap(signInTmp);
+        globalSnapshot = loadedGlobalConfig;
+        heroId2ConfigMap = Collections.unmodifiableMap(loadedHeroMap);
+        heroLvKey2ConfigMap = Collections.unmodifiableMap(loadedHeroLvMap);
+        itemId2ConfigMap = Collections.unmodifiableMap(loadedItemMap);
+        mapId2ConfigMap = Collections.unmodifiableMap(loadedMapConfigMap);
+        doorId2ConfigMap = Collections.unmodifiableMap(loadedDoorMap);
+        mapId2DoorListMap = Collections.unmodifiableMap(loadedMapId2DoorListMap);
+        monsterId2ConfigMap = Collections.unmodifiableMap(loadedMonsterMap);
+        monsterId2DropRulesMap = Collections.unmodifiableMap(loadedMonsterId2DropRulesMap);
+        spawnId2MapMonsterMap = Collections.unmodifiableMap(loadedMapMonsterMap);
+        mapId2MonsterListMap = Collections.unmodifiableMap(loadedMapId2MonsterListMap);
+        shopId2ConfigMap = Collections.unmodifiableMap(loadedShopMap);
+        shopItemId2ConfigMap = Collections.unmodifiableMap(loadedShopItemMap);
+        skillId2ConfigMap = Collections.unmodifiableMap(loadedSkillMap);
+        questId2ConfigMap = Collections.unmodifiableMap(loadedQuestMap);
+        orderedQuests = List.copyOf(loadedQuestMap.values());
+        titleId2ConfigMap = Collections.unmodifiableMap(loadedTitleMap);
+        day2SignInConfigMap = Collections.unmodifiableMap(loadedSignInMap);
     }
 
     private static List<MonsterDropRule> parseDrops(String rawSpec) {
@@ -268,10 +268,10 @@ public final class LegendConfigModule implements IConfigModule {
             }
             String[] parts = trimmed.split(":");
             if (parts.length == 3) {
-                int prob = Integer.parseInt(parts[0].trim());
+                int probabilityPercent = Integer.parseInt(parts[0].trim());
                 int itemId = Integer.parseInt(parts[1].trim());
                 int count = Integer.parseInt(parts[2].trim());
-                rules.add(new MonsterDropRule(prob, itemId, count));
+                rules.add(new MonsterDropRule(probabilityPercent, itemId, count));
             }
         }
         return List.copyOf(rules);

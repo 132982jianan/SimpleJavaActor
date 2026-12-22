@@ -54,28 +54,35 @@ public final class NacosClient {
             try (Socket socket = new Socket()) {
                 socket.connect(new InetSocketAddress(config.getHost(), config.getPort()), CONNECT_TIMEOUT_MILLIS);
                 return Boolean.TRUE;
-            } catch (IOException ex) {
+            } catch (IOException ioException) {
                 return null;
             }
         });
 
-        Properties props = new Properties();
-        props.setProperty(PropertyKeyConst.SERVER_ADDR, config.serverAddr());
-        props.setProperty(PropertyKeyConst.NAMESPACE, config.getNamespace());
+        Properties properties = new Properties();
+        properties.setProperty(PropertyKeyConst.SERVER_ADDR, config.serverAddr());
+        properties.setProperty(PropertyKeyConst.NAMESPACE, config.getNamespace());
         if (config.getUsername() != null && !config.getUsername().isBlank()) {
-            props.setProperty(PropertyKeyConst.USERNAME, config.getUsername());
+            properties.setProperty(PropertyKeyConst.USERNAME, config.getUsername());
         }
         if (config.getPassword() != null && !config.getPassword().isBlank()) {
-            props.setProperty(PropertyKeyConst.PASSWORD, config.getPassword());
+            properties.setProperty(PropertyKeyConst.PASSWORD, config.getPassword());
         }
 
-        NamingService naming = awaitStartup("创建注册客户端", () -> NacosFactory.createNamingService(props));
-        namingService = naming;
-        ConfigService configs = awaitStartup("创建配置客户端", () -> NacosFactory.createConfigService(props));
-        configService = configs;
+        NamingService createdNamingService = awaitStartup(
+                "创建注册客户端",
+                () -> NacosFactory.createNamingService(properties)
+        );
+        namingService = createdNamingService;
+        ConfigService createdConfigService = awaitStartup(
+                "创建配置客户端",
+                () -> NacosFactory.createConfigService(properties)
+        );
+        configService = createdConfigService;
 
         awaitStartup("等待配置和注册服务", () -> {
-            if ("UP".equals(configs.getServerStatus()) && "UP".equals(naming.getServerStatus())) {
+            if ("UP".equals(createdConfigService.getServerStatus())
+                    && "UP".equals(createdNamingService.getServerStatus())) {
                 return Boolean.TRUE;
             }
             return null;
@@ -90,32 +97,32 @@ public final class NacosClient {
                 if (result != null) {
                     return result;
                 }
-            } catch (NacosException ex) {
-                if (ex.getErrCode() != NacosException.CLIENT_DISCONNECT) {
-                    throw new IllegalStateException("Nacos 启动操作失败: " + operation, ex);
+            } catch (NacosException nacosException) {
+                if (nacosException.getErrCode() != NacosException.CLIENT_DISCONNECT) {
+                    throw new IllegalStateException("Nacos 启动操作失败: " + operation, nacosException);
                 }
-            } catch (RuntimeException ex) {
-                throw ex;
-            } catch (Exception ex) {
-                throw new IllegalStateException("Nacos 启动操作失败: " + operation, ex);
+            } catch (RuntimeException runtimeException) {
+                throw runtimeException;
+            } catch (Exception exception) {
+                throw new IllegalStateException("Nacos 启动操作失败: " + operation, exception);
             }
             logger.info("Nacos 尚未就绪，5 秒后重试（{}）", operation);
             try {
                 Thread.sleep(STARTUP_RETRY_MILLIS);
-            } catch (InterruptedException ex) {
+            } catch (InterruptedException interruptedException) {
                 Thread.currentThread().interrupt();
-                throw new IllegalStateException("等待 Nacos 就绪时被中断: " + operation, ex);
+                throw new IllegalStateException("等待 Nacos 就绪时被中断: " + operation, interruptedException);
             }
         }
     }
 
     public static void registerCurrentNode(NodeInfo nodeInfo) {
-        NamingService naming = namingService;
-        if (naming == null) {
+        NamingService currentNamingService = namingService;
+        if (currentNamingService == null) {
             throw new IllegalStateException("Nacos NamingService 未初始化");
         }
         awaitStartup("注册节点 " + nodeInfo.processName(), () -> {
-            naming.registerInstance(nodeInfo.kind().name(), config.getGroup(), nodeInfo.toNacosInstance());
+            currentNamingService.registerInstance(nodeInfo.kind().name(), config.getGroup(), nodeInfo.toNacosInstance());
             return Boolean.TRUE;
         });
         currentNodeRef.set(nodeInfo);
@@ -132,47 +139,47 @@ public final class NacosClient {
     }
 
     public static void deregisterCurrentNode() {
-        NodeInfo node = currentNodeRef.getAndSet(null);
-        if (node == null) {
+        NodeInfo nodeInfo = currentNodeRef.getAndSet(null);
+        if (nodeInfo == null) {
             return;
         }
-        NamingService naming = namingService;
-        if (naming == null) {
+        NamingService currentNamingService = namingService;
+        if (currentNamingService == null) {
             return;
         }
         try {
-            naming.deregisterInstance(node.kind().name(), config.getGroup(), node.toNacosInstance());
-            logger.info("Nacos 节点已注销: kind={}, nodeId={}", node.kind(), node.nodeId());
-        } catch (Exception ex) {
-            logger.warn("Nacos 节点注销失败: {}", node.processName(), ex);
+            currentNamingService.deregisterInstance(nodeInfo.kind().name(), config.getGroup(), nodeInfo.toNacosInstance());
+            logger.info("Nacos 节点已注销: kind={}, nodeId={}", nodeInfo.kind(), nodeInfo.nodeId());
+        } catch (Exception exception) {
+            logger.warn("Nacos 节点注销失败: {}", nodeInfo.processName(), exception);
         }
     }
 
     public static String tryGetConfig(String dataId) {
-        ConfigService svc = configService;
-        if (svc == null || config == null) {
+        ConfigService currentConfigService = configService;
+        if (currentConfigService == null || config == null) {
             return null;
         }
         try {
-            return svc.getConfig(dataId, config.getGroup(), 3_000L);
-        } catch (Exception ex) {
-            logger.debug("拉取 Nacos 远程配置失败（将使用本地配置）: dataId={}", dataId, ex);
+            return currentConfigService.getConfig(dataId, config.getGroup(), 3_000L);
+        } catch (Exception exception) {
+            logger.debug("拉取 Nacos 远程配置失败（将使用本地配置）: dataId={}", dataId, exception);
             return null;
         }
     }
 
     public static void tryPublishDefaultConfig(String dataId, String content) {
-        ConfigService svc = configService;
-        if (svc == null || config == null) {
+        ConfigService currentConfigService = configService;
+        if (currentConfigService == null || config == null) {
             return;
         }
         try {
-            String existing = svc.getConfig(dataId, config.getGroup(), 2_000L);
+            String existing = currentConfigService.getConfig(dataId, config.getGroup(), 2_000L);
             if (existing == null || existing.isBlank()) {
-                svc.publishConfig(dataId, config.getGroup(), content, "yaml");
+                currentConfigService.publishConfig(dataId, config.getGroup(), content, "yaml");
             }
-        } catch (Exception ex) {
-            logger.debug("发布默认配置到 Nacos 失败（可忽略）: dataId={}", dataId, ex);
+        } catch (Exception exception) {
+            logger.debug("发布默认配置到 Nacos 失败（可忽略）: dataId={}", dataId, exception);
         }
     }
 
@@ -182,15 +189,15 @@ public final class NacosClient {
             if (namingService != null) {
                 namingService.shutDown();
             }
-        } catch (Exception ex) {
-            logger.warn("关闭 Nacos NamingService 异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭 Nacos NamingService 异常", exception);
         }
         try {
             if (configService != null) {
                 configService.shutDown();
             }
-        } catch (Exception ex) {
-            logger.warn("关闭 Nacos ConfigService 异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭 Nacos ConfigService 异常", exception);
         }
     }
 }

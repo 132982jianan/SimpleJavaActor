@@ -31,19 +31,19 @@ public final class GameClientHandler extends SimpleChannelInboundHandler<ClientM
     }
 
     @Override
-    public void channelActive(ChannelHandlerContext ctx) {
+    public void channelActive(ChannelHandlerContext channelHandlerContext) {
         this.sessionId = sessionIdGroup.genId();
         CallOrigin.runWithComponentOrigin("GameClientHandler.channelActive", () ->
                 sessionService.postSessionActorConnected(
                         sessionId,
                         SessionConnectedAsk.getDefaultInstance(),
-                        new SessionActorState(ctx.channel())
+                        new SessionActorState(channelHandlerContext.channel())
                 )
         );
     }
 
     @Override
-    protected void channelRead0(ChannelHandlerContext ctx, ClientMsg msg) {
+    protected void channelRead0(ChannelHandlerContext channelHandlerContext, ClientMsg clientMsg) {
         if (sessionId <= 0L) {
             return;
         }
@@ -51,15 +51,15 @@ public final class GameClientHandler extends SimpleChannelInboundHandler<ClientM
                 sessionService.postSessionActorClientMsg(
                         sessionId,
                         SessionClientMsgAsk.newBuilder()
-                                .setMsgId(msg.getMsgId())
-                                .setBody(msg.getBody())
+                                .setMsgId(clientMsg.getMsgId())
+                                .setBody(clientMsg.getBody())
                                 .build()
                 )
         );
     }
 
     @Override
-    public void channelInactive(ChannelHandlerContext ctx) {
+    public void channelInactive(ChannelHandlerContext channelHandlerContext) {
         if (sessionId <= 0L) {
             return;
         }
@@ -74,13 +74,13 @@ public final class GameClientHandler extends SimpleChannelInboundHandler<ClientM
     }
 
     @Override
-    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+    public void exceptionCaught(ChannelHandlerContext channelHandlerContext, Throwable cause) {
         if (cause instanceof ReadTimeoutException || cause instanceof WriteTimeoutException) {
             logger.debug("客户端连接读写超时，关闭连接: sessionId={}, reason={}",
                     sessionId, cause.getClass().getSimpleName());
         } else {
             logger.warn("客户端连接通道异常，关闭连接: sessionId={}", sessionId, cause);
         }
-        ctx.close();
+        channelHandlerContext.close();
     }
 }

@@ -18,7 +18,7 @@ public final class MsgChatHistoryHandler extends AbsPlayerRequestHandler<PlayerA
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, ChatHistoryReq request) {
-        chatService.handleChatHistory(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, ChatHistoryReq chatHistoryReq) {
+        chatService.handleChatHistory(playerActor, chatHistoryReq);
     }
 }

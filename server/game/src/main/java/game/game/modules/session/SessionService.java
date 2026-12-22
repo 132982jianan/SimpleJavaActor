@@ -65,45 +65,45 @@ public final class SessionService implements IService, IGameTimeListener {
      */
     public boolean postSessionActorConnected(
             long sessionId,
-            SessionConnectedAsk request,
+            SessionConnectedAsk sessionConnectedAsk,
             SessionActorState initialState
     ) {
-        return sessionActorManager.postSessionActorConnected(sessionId, request, initialState);
+        return sessionActorManager.postSessionActorConnected(sessionId, sessionConnectedAsk, initialState);
     }
 
     /*
      功能：向 SessionActor 投递客户端上行业务消息。
      */
-    public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk request) {
-        return sessionActorManager.postSessionActorClientMsg(sessionId, request);
+    public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk sessionClientMsgAsk) {
+        return sessionActorManager.postSessionActorClientMsg(sessionId, sessionClientMsgAsk);
     }
 
     /*
      功能：向 SessionActor 投递连接断开事件。
      */
-    public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk request) {
-        return sessionActorManager.postSessionActorDisconnected(sessionId, request);
+    public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk sessionDisconnectedAsk) {
+        return sessionActorManager.postSessionActorDisconnected(sessionId, sessionDisconnectedAsk);
     }
 
     /*
      功能：向 SessionActor 投递下行客户端推送字节。
      */
-    public boolean postSessionActorPush(SessionPushAsk request) {
-        return sessionActorManager.postSessionActorPush(request);
+    public boolean postSessionActorPush(SessionPushAsk sessionPushAsk) {
+        return sessionActorManager.postSessionActorPush(sessionPushAsk);
     }
 
     /*
      功能：向 SessionActor 投递踢出客户端连接指令。
      */
-    public boolean postSessionActorKick(SessionKickAsk request) {
-        return sessionActorManager.postSessionActorKick(request);
+    public boolean postSessionActorKick(SessionKickAsk sessionKickAsk) {
+        return sessionActorManager.postSessionActorKick(sessionKickAsk);
     }
 
     /*
      功能：向 SessionActor 投递切服重定向推送与静默关闭连接指令。
      */
-    public boolean postSessionActorTransferClose(SessionTransferCloseAsk request) {
-        return sessionActorManager.postSessionActorTransferClose(request);
+    public boolean postSessionActorTransferClose(SessionTransferCloseAsk sessionTransferCloseAsk) {
+        return sessionActorManager.postSessionActorTransferClose(sessionTransferCloseAsk);
     }
 
     /*
@@ -116,63 +116,63 @@ public final class SessionService implements IService, IGameTimeListener {
     /*
      功能：在 SessionActor 邮箱内分发客户端上行请求。
      */
-    public void handleSessionClientMsg(SessionActor actor, SessionClientMsgAsk req) {
-        sessionRouteManager.handleClientMsg(actor, req);
+    public void handleSessionClientMsg(SessionActor sessionActor, SessionClientMsgAsk sessionClientMsgAsk) {
+        sessionRouteManager.handleClientMsg(sessionActor, sessionClientMsgAsk);
     }
 
     /*
      功能：在 SessionActor 邮箱内响应心跳保活并同步逻辑时间。
      */
-    public void handleSessionHeartBeat(SessionActor actor, HeartBeatReq request) {
-        sessionRouteManager.handleHeartBeat(actor, request);
+    public void handleSessionHeartBeat(SessionActor sessionActor, HeartBeatReq heartBeatReq) {
+        sessionRouteManager.handleHeartBeat(sessionActor, heartBeatReq);
     }
 
     /*
      功能：在 SessionActor 邮箱内处理账号登录请求。
      */
-    public void handleSessionAccountLogin(SessionActor actor, AccountLoginReq request) {
-        sessionRouteManager.handleAccountLogin(actor, request);
+    public void handleSessionAccountLogin(SessionActor sessionActor, AccountLoginReq accountLoginReq) {
+        sessionRouteManager.handleAccountLogin(sessionActor, accountLoginReq);
     }
 
     /*
      功能：在 SessionActor 邮箱内处理跨服/回服一次性令牌免选角登录请求。
      */
-    public void handleSessionTransferLogin(SessionActor actor, TransferLoginReq request) {
-        sessionRouteManager.handleTransferLogin(actor, request);
+    public void handleSessionTransferLogin(SessionActor sessionActor, TransferLoginReq transferLoginReq) {
+        sessionRouteManager.handleTransferLogin(sessionActor, transferLoginReq);
     }
 
     /*
      功能：在 SessionActor 邮箱内向客户端推送当前分布式逻辑时间。
      */
-    public void handleSessionPushGameTime(SessionActorState state) {
-        sessionRouteManager.pushGameTime(state);
+    public void handleSessionPushGameTime(SessionActorState sessionActorState) {
+        sessionRouteManager.pushGameTime(sessionActorState);
     }
 
     /*
      功能：在 SessionActor 邮箱内写出下行客户端消息字节。
      */
-    public void handleSessionPushBytes(SessionActorState state, SessionPushAsk request) {
-        sessionRouteManager.handlePush(state, request);
+    public void handleSessionPushBytes(SessionActorState sessionActorState, SessionPushAsk sessionPushAsk) {
+        sessionRouteManager.handlePush(sessionActorState, sessionPushAsk);
     }
 
     /*
      功能：在 SessionActor 邮箱内踢出连接并关闭 SessionActor。
      */
-    public void handleSessionKick(SessionActor actor, LogoutReason reason, String message) {
-        sessionRouteManager.handleKick(actor, reason, message);
+    public void handleSessionKick(SessionActor sessionActor, LogoutReason logoutReason, String message) {
+        sessionRouteManager.handleKick(sessionActor, logoutReason, message);
     }
 
     /*
      功能：在 SessionActor 邮箱内推送切服重定向并静默关闭旧连接。
      */
-    public void handleSessionTransferClose(SessionActor actor, CrossTransferPush push) {
-        sessionRouteManager.handleTransferClose(actor, push);
+    public void handleSessionTransferClose(SessionActor sessionActor, CrossTransferPush crossTransferPush) {
+        sessionRouteManager.handleTransferClose(sessionActor, crossTransferPush);
     }
 
     /*
      功能：在 SessionActor 邮箱内处理连接断开事件。
      */
-    public void handleSessionDisconnected(SessionActor actor) {
-        sessionRouteManager.handleDisconnected(actor);
+    public void handleSessionDisconnected(SessionActor sessionActor) {
+        sessionRouteManager.handleDisconnected(sessionActor);
     }
 }

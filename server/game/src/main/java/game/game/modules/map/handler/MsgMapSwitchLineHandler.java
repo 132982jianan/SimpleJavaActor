@@ -18,7 +18,7 @@ public final class MsgMapSwitchLineHandler extends AbsPlayerRequestHandler<Playe
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapSwitchLineReq request) {
-        mapService.handleMapSwitchLine(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapSwitchLineReq mapSwitchLineReq) {
+        mapService.handleMapSwitchLine(playerActor, mapSwitchLineReq);
     }
 }

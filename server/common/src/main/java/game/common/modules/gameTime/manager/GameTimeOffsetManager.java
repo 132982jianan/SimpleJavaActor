@@ -79,7 +79,7 @@ public final class GameTimeOffsetManager implements IService {
         }
         try {
             return Math.max(0L, Long.parseLong(rawOffsetText.trim()));
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException numberFormatException) {
             return 0L;
         }
     }
@@ -104,9 +104,12 @@ public final class GameTimeOffsetManager implements IService {
                 if (attempt < LOCK_RETRY_COUNT) {
                     try {
                         Thread.sleep(LOCK_RETRY_INTERVAL_MILLIS);
-                    } catch (InterruptedException ex) {
+                    } catch (InterruptedException interruptedException) {
                         Thread.currentThread().interrupt();
-                        throw new IllegalStateException("等待分布式时间修改锁时被中断: lockName=" + lockName, ex);
+                        throw new IllegalStateException(
+                                "等待分布式时间修改锁时被中断: lockName=" + lockName,
+                                interruptedException
+                        );
                     }
                 }
             }

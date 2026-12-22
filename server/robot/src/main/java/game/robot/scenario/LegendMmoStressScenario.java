@@ -90,13 +90,13 @@ public final class LegendMmoStressScenario {
         List<PortalServerItem> onlineServers;
         try {
             onlineServers = RobotWsClient.fetchOnlineServers(portalUrl);
-        } catch (Exception ex) {
-            logger.warn("获取 Portal /servers 失败，回退至 /game 轮询: {}", ex.getMessage());
+        } catch (Exception exception) {
+            logger.warn("获取 Portal /servers 失败，回退至 /game 轮询: {}", exception.getMessage());
             onlineServers = List.of();
         }
 
         List<Thread> workers = new ArrayList<>(robotCount);
-        long intervalMs = (rampUpSeconds > 0 && robotCount > 1)
+        long rampUpIntervalMillis = (rampUpSeconds > 0 && robotCount > 1)
                 ? (rampUpSeconds * 1000L) / robotCount
                 : 0L;
 
@@ -109,8 +109,8 @@ public final class LegendMmoStressScenario {
                         ? null
                         : serverPool.get((index - 1) % serverPool.size());
                 Thread worker = Thread.ofVirtual().name("mmo-robot-" + index).start(() -> {
-                    if (intervalMs > 0L) {
-                        sleepQuietly(intervalMs * (index - 1));
+                    if (rampUpIntervalMillis > 0L) {
+                        sleepQuietly(rampUpIntervalMillis * (index - 1));
                     }
                     runSingleRobot(eventLoopGroup, loginName, index, assignedServer, running, deadlineMillis);
                 });
@@ -125,7 +125,7 @@ public final class LegendMmoStressScenario {
             for (Thread worker : workers) {
                 try {
                     worker.join(3_000L);
-                } catch (InterruptedException ex) {
+                } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                 }
             }
@@ -146,7 +146,7 @@ public final class LegendMmoStressScenario {
             long deadlineMillis
     ) {
         int heroId = ((index - 1) % 3) + 1;
-        RobotSessionState state = new RobotSessionState(loginName, heroId);
+        RobotSessionState sessionState = new RobotSessionState(loginName, heroId);
         AtomicLong loginStartMillis = new AtomicLong(System.currentTimeMillis());
         AtomicLong lastSkillSentMillis = new AtomicLong(0L);
         AtomicBoolean disconnectedReported = new AtomicBoolean(false);
@@ -157,11 +157,11 @@ public final class LegendMmoStressScenario {
         RobotWsClient[] clientHolder = new RobotWsClient[1];
         RobotWsClient client = new RobotWsClient(
                 eventLoopGroup,
-                msg -> handleServerMessage(
+                clientMsg -> handleServerMessage(
                         eventLoopGroup,
                         clientHolder,
-                        state,
-                        msg,
+                        sessionState,
+                        clientMsg,
                         loginStartMillis,
                         lastSkillSentMillis,
                         readyFuture,
@@ -170,7 +170,7 @@ public final class LegendMmoStressScenario {
                 ),
                 cause -> {
                     if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
-                        metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
+                        metrics.onDisconnected(sessionState.isLoggedIn(), sessionState.isInMap());
                     }
                 }
         );
@@ -181,7 +181,7 @@ public final class LegendMmoStressScenario {
                     ? RobotWsClient.toWsUrl(assignedServer)
                     : RobotWsClient.fetchGameWsUrl(portalUrl);
             if (assignedServer != null) {
-                state.setSectorId(assignedServer.sectorId());
+                sessionState.setSectorId(assignedServer.sectorId());
             }
             loginStartMillis.set(System.currentTimeMillis());
             client.connect(wsUrl, 10_000L);
@@ -202,31 +202,31 @@ public final class LegendMmoStressScenario {
             while (running.get() && System.currentTimeMillis() < deadlineMillis
                     && (clientHolder[0].isConnected() || transferring.get())) {
                 client = clientHolder[0];
-                if (state.isInMap() && !transferring.get()) {
+                if (sessionState.isInMap() && !transferring.get()) {
                     step++;
                     if (step % 2 == 1) {
-                        int nx = Math.max(120, Math.min(1800, state.getX() + ThreadLocalRandom.current().nextInt(-160, 161)));
-                        int ny = Math.max(120, Math.min(1800, state.getY() + ThreadLocalRandom.current().nextInt(-160, 161)));
+                        int nextX = Math.max(120, Math.min(1800, sessionState.getX() + ThreadLocalRandom.current().nextInt(-160, 161)));
+                        int nextY = Math.max(120, Math.min(1800, sessionState.getY() + ThreadLocalRandom.current().nextInt(-160, 161)));
                         client.sendProto(
                                 MsgId.MsgMapMoveReq,
                                 MapMoveReq.newBuilder()
-                                        .setX(state.getX())
-                                        .setY(state.getY())
-                                        .addPath(MapPoint.newBuilder().setX(nx).setY(ny).build())
+                                        .setX(sessionState.getX())
+                                        .setY(sessionState.getY())
+                                        .addPath(MapPoint.newBuilder().setX(nextX).setY(nextY).build())
                                         .build()
                         );
-                        state.setX(nx);
-                        state.setY(ny);
+                        sessionState.setX(nextX);
+                        sessionState.setY(nextY);
                         metrics.onMoveSent();
-                    } else if (state.getNearestMonsterEntityId() > 0 && state.tryMarkActionInFlight()) {
+                    } else if (sessionState.getNearestMonsterEntityId() > 0 && sessionState.tryMarkActionInFlight()) {
                         lastSkillSentMillis.set(System.currentTimeMillis());
                         client.sendProto(
                                 MsgId.MsgMapUseSkillReq,
                                 MapUseSkillReq.newBuilder()
                                         .setSkillId(baseSkillId)
-                                        .setTargetEntityId(state.getNearestMonsterEntityId())
-                                        .setX(state.getNearestMonsterX())
-                                        .setY(state.getNearestMonsterY())
+                                        .setTargetEntityId(sessionState.getNearestMonsterEntityId())
+                                        .setX(sessionState.getNearestMonsterX())
+                                        .setY(sessionState.getNearestMonsterY())
                                         .build()
                         );
                         metrics.onSkillSent();
@@ -237,7 +237,7 @@ public final class LegendMmoStressScenario {
                                 MsgId.MsgChatSendReq,
                                 ChatSendReq.newBuilder()
                                         .setChannel(ChatChannel.ChatMap)
-                                        .setContent("沙城勇士 [" + state.getSectorId() + "服] 正在巡逻!")
+                                        .setContent("沙城勇士 [" + sessionState.getSectorId() + "服] 正在巡逻!")
                                         .build()
                         );
                         metrics.onChatSent();
@@ -249,14 +249,14 @@ public final class LegendMmoStressScenario {
                         if (running.get() && System.currentTimeMillis() < deadlineMillis) {
                             CompletableFuture<Void> reconnectReady = new CompletableFuture<>();
                             disconnectedReported.set(false);
-                            state.setInMap(false);
+                            sessionState.setInMap(false);
                             RobotWsClient newClient = new RobotWsClient(
                                     eventLoopGroup,
-                                    msg -> handleServerMessage(
+                                    clientMsg -> handleServerMessage(
                                             eventLoopGroup,
                                             clientHolder,
-                                            state,
-                                            msg,
+                                            sessionState,
+                                            clientMsg,
                                             loginStartMillis,
                                             lastSkillSentMillis,
                                             reconnectReady,
@@ -265,7 +265,7 @@ public final class LegendMmoStressScenario {
                                     ),
                                     cause -> {
                                         if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
-                                            metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
+                                            metrics.onDisconnected(sessionState.isLoggedIn(), sessionState.isInMap());
                                         }
                                     }
                             );
@@ -287,9 +287,9 @@ public final class LegendMmoStressScenario {
                 }
                 sleepQuietly(500L);
             }
-        } catch (Exception ex) {
+        } catch (Exception exception) {
             metrics.onConnectFailure();
-            logger.warn("压测机器人异常退出: loginName={}, err={}", loginName, ex.getMessage());
+            logger.warn("压测机器人异常退出: loginName={}, err={}", loginName, exception.getMessage());
         } finally {
             clientHolder[0].close();
         }
@@ -298,8 +298,8 @@ public final class LegendMmoStressScenario {
     private void handleServerMessage(
             EventLoopGroup eventLoopGroup,
             RobotWsClient[] clientHolder,
-            RobotSessionState state,
-            ClientMsg msg,
+            RobotSessionState sessionState,
+            ClientMsg clientMsg,
             AtomicLong loginStartMillis,
             AtomicLong lastSkillSentMillis,
             CompletableFuture<Void> readyFuture,
@@ -308,74 +308,74 @@ public final class LegendMmoStressScenario {
     ) {
         RobotWsClient client = clientHolder[0];
         try {
-            switch (msg.getMsgId()) {
+            switch (clientMsg.getMsgId()) {
                 case MsgAccountFailPush -> {
-                    AccountFailPush push = AccountFailPush.parseFrom(msg.getBody());
-                    metrics.recordError(push.getCode());
-                    readyFuture.completeExceptionally(new IllegalStateException("账号登录失败: " + push.getCode()));
+                    AccountFailPush accountFailPush = AccountFailPush.parseFrom(clientMsg.getBody());
+                    metrics.recordError(accountFailPush.getCode());
+                    readyFuture.completeExceptionally(new IllegalStateException("账号登录失败: " + accountFailPush.getCode()));
                 }
                 case MsgAccountLoginResp -> {
-                    AccountLoginResp resp = AccountLoginResp.parseFrom(msg.getBody());
-                    state.setSectorId(resp.getSectorId());
-                    if (resp.getRolesCount() > 0) {
-                        long rid = resp.getRoles(0).getRoleId();
-                        state.setRoleId(rid);
-                        client.sendProto(MsgId.MsgPlayerLoginReq, PlayerLoginReq.newBuilder().setRoleId(rid).build());
+                    AccountLoginResp accountLoginResp = AccountLoginResp.parseFrom(clientMsg.getBody());
+                    sessionState.setSectorId(accountLoginResp.getSectorId());
+                    if (accountLoginResp.getRolesCount() > 0) {
+                        long roleId = accountLoginResp.getRoles(0).getRoleId();
+                        sessionState.setRoleId(roleId);
+                        client.sendProto(MsgId.MsgPlayerLoginReq, PlayerLoginReq.newBuilder().setRoleId(roleId).build());
                     } else {
-                        String nick = "沙城" + state.getLoginName();
-                        if (nick.length() > 12) {
-                            nick = nick.substring(0, 12);
+                        String nickname = "沙城" + sessionState.getLoginName();
+                        if (nickname.length() > 12) {
+                            nickname = nickname.substring(0, 12);
                         }
                         client.sendProto(
                                 MsgId.MsgRoleCreateReq,
-                                RoleCreateReq.newBuilder().setHeroId(state.getHeroId()).setNickname(nick).build()
+                                RoleCreateReq.newBuilder().setHeroId(sessionState.getHeroId()).setNickname(nickname).build()
                         );
                     }
                 }
                 case MsgRoleCreateResp -> {
-                    RoleCreateResp resp = RoleCreateResp.parseFrom(msg.getBody());
-                    if (resp.getCode() != ErrorCode.ErrOk) {
-                        metrics.recordError(resp.getCode());
-                        readyFuture.completeExceptionally(new IllegalStateException("创角失败: " + resp.getCode()));
+                    RoleCreateResp roleCreateResp = RoleCreateResp.parseFrom(clientMsg.getBody());
+                    if (roleCreateResp.getCode() != ErrorCode.ErrOk) {
+                        metrics.recordError(roleCreateResp.getCode());
+                        readyFuture.completeExceptionally(new IllegalStateException("创角失败: " + roleCreateResp.getCode()));
                     } else {
-                        long rid = resp.getRole().getRoleId();
-                        state.setRoleId(rid);
-                        client.sendProto(MsgId.MsgPlayerLoginReq, PlayerLoginReq.newBuilder().setRoleId(rid).build());
+                        long roleId = roleCreateResp.getRole().getRoleId();
+                        sessionState.setRoleId(roleId);
+                        client.sendProto(MsgId.MsgPlayerLoginReq, PlayerLoginReq.newBuilder().setRoleId(roleId).build());
                     }
                 }
                 case MsgPlayerLoginResp -> {
-                    PlayerLoginResp resp = PlayerLoginResp.parseFrom(msg.getBody());
-                    if (resp.getCode() != ErrorCode.ErrOk) {
-                        metrics.recordError(resp.getCode());
-                        readyFuture.completeExceptionally(new IllegalStateException("进服失败: " + resp.getCode()));
+                    PlayerLoginResp playerLoginResp = PlayerLoginResp.parseFrom(clientMsg.getBody());
+                    if (playerLoginResp.getCode() != ErrorCode.ErrOk) {
+                        metrics.recordError(playerLoginResp.getCode());
+                        readyFuture.completeExceptionally(new IllegalStateException("进服失败: " + playerLoginResp.getCode()));
                     } else {
-                        state.setLoggedIn(true);
+                        sessionState.setLoggedIn(true);
                         metrics.onLoginSuccess(System.currentTimeMillis() - loginStartMillis.get());
                     }
                 }
                 case MsgTransferLoginResp -> {
-                    TransferLoginResp resp = TransferLoginResp.parseFrom(msg.getBody());
-                    if (resp.getCode() != ErrorCode.ErrOk) {
+                    TransferLoginResp transferLoginResp = TransferLoginResp.parseFrom(clientMsg.getBody());
+                    if (transferLoginResp.getCode() != ErrorCode.ErrOk) {
                         transferring.set(false);
-                        metrics.recordError(resp.getCode());
+                        metrics.recordError(transferLoginResp.getCode());
                     } else {
-                        state.setLoggedIn(true);
+                        sessionState.setLoggedIn(true);
                     }
                 }
                 case MsgCrossTransferPush -> {
-                    CrossTransferPush push = CrossTransferPush.parseFrom(msg.getBody());
+                    CrossTransferPush crossTransferPush = CrossTransferPush.parseFrom(clientMsg.getBody());
                     if (transferring.compareAndSet(false, true)) {
-                        state.setInMap(false);
-                        Thread.ofVirtual().name("robot-transfer-" + state.getLoginName()).start(() -> {
+                        sessionState.setInMap(false);
+                        Thread.ofVirtual().name("robot-transfer-" + sessionState.getLoginName()).start(() -> {
                             try {
                                 RobotWsClient oldClient = clientHolder[0];
                                 RobotWsClient targetClient = new RobotWsClient(
                                         eventLoopGroup,
-                                        nextMsg -> handleServerMessage(
+                                        nextClientMsg -> handleServerMessage(
                                                 eventLoopGroup,
                                                 clientHolder,
-                                                state,
-                                                nextMsg,
+                                                sessionState,
+                                                nextClientMsg,
                                                 loginStartMillis,
                                                 lastSkillSentMillis,
                                                 readyFuture,
@@ -384,72 +384,72 @@ public final class LegendMmoStressScenario {
                                         ),
                                         cause -> {
                                             if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
-                                                metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
+                                                metrics.onDisconnected(sessionState.isLoggedIn(), sessionState.isInMap());
                                             }
                                         }
                                 );
                                 clientHolder[0] = targetClient;
                                 oldClient.close();
-                                targetClient.connect(push.getTargetWsUrl(), 10_000L);
+                                targetClient.connect(crossTransferPush.getTargetWsUrl(), 10_000L);
                                 targetClient.sendProto(
                                         MsgId.MsgTransferLoginReq,
                                         TransferLoginReq.newBuilder()
-                                                .setTransferToken(push.getTransferToken())
-                                                .setRoleId(push.getRoleId())
+                                                .setTransferToken(crossTransferPush.getTransferToken())
+                                                .setRoleId(crossTransferPush.getRoleId())
                                                 .build()
                                 );
-                            } catch (Exception ex) {
+                            } catch (Exception exception) {
                                 transferring.set(false);
                                 metrics.onConnectFailure();
                                 logger.warn("机器人跨服直连失败: loginName={}, target={}, err={}",
-                                        state.getLoginName(), push.getTargetWsUrl(), ex.getMessage());
+                                        sessionState.getLoginName(), crossTransferPush.getTargetWsUrl(), exception.getMessage());
                             }
                         });
                     }
                 }
                 case MsgPlayerLoginFinishPush -> {
-                    PlayerLoginFinishPush push = PlayerLoginFinishPush.parseFrom(msg.getBody());
-                    state.setMapId(push.getMapId());
+                    PlayerLoginFinishPush playerLoginFinishPush = PlayerLoginFinishPush.parseFrom(clientMsg.getBody());
+                    sessionState.setMapId(playerLoginFinishPush.getMapId());
                     client.sendProto(MsgId.MsgMapEnterReq, MapEnterReq.getDefaultInstance());
                 }
                 case MsgMapEnterResp -> {
-                    MapEnterResp resp = MapEnterResp.parseFrom(msg.getBody());
+                    MapEnterResp mapEnterResp = MapEnterResp.parseFrom(clientMsg.getBody());
                     transferring.set(false);
-                    if (resp.getCode() == ErrorCode.ErrOk) {
-                        state.setMapId(resp.getMapId());
-                        state.setMeEntityId(resp.getMeEntityId());
-                        state.setInMap(true);
+                    if (mapEnterResp.getCode() == ErrorCode.ErrOk) {
+                        sessionState.setMapId(mapEnterResp.getMapId());
+                        sessionState.setMeEntityId(mapEnterResp.getMeEntityId());
+                        sessionState.setInMap(true);
                         metrics.onEnterMap();
-                        for (MapEntity ent : resp.getEntitiesList()) {
-                            if (ent.getEntityId() == resp.getMeEntityId()) {
-                                state.setX(ent.getX());
-                                state.setY(ent.getY());
-                            } else if (ent.getType() == MapEntityType.EntityMonster) {
-                                state.updateNearestMonster(ent.getEntityId(), ent.getX(), ent.getY());
+                        for (MapEntity mapEntity : mapEnterResp.getEntitiesList()) {
+                            if (mapEntity.getEntityId() == mapEnterResp.getMeEntityId()) {
+                                sessionState.setX(mapEntity.getX());
+                                sessionState.setY(mapEntity.getY());
+                            } else if (mapEntity.getType() == MapEntityType.EntityMonster) {
+                                sessionState.updateNearestMonster(mapEntity.getEntityId(), mapEntity.getX(), mapEntity.getY());
                             }
                         }
                         readyFuture.complete(null);
                     } else {
-                        metrics.recordError(resp.getCode());
-                        readyFuture.completeExceptionally(new IllegalStateException("进图失败: " + resp.getCode()));
+                        metrics.recordError(mapEnterResp.getCode());
+                        readyFuture.completeExceptionally(new IllegalStateException("进图失败: " + mapEnterResp.getCode()));
                     }
                 }
                 case MsgMapEntityChangePush -> {
-                    MapEntityChangePush push = MapEntityChangePush.parseFrom(msg.getBody());
-                    for (MapEntity ent : push.getAddEntitiesList()) {
-                        if (ent.getType() == MapEntityType.EntityMonster) {
-                            state.updateNearestMonster(ent.getEntityId(), ent.getX(), ent.getY());
+                    MapEntityChangePush mapEntityChangePush = MapEntityChangePush.parseFrom(clientMsg.getBody());
+                    for (MapEntity mapEntity : mapEntityChangePush.getAddEntitiesList()) {
+                        if (mapEntity.getType() == MapEntityType.EntityMonster) {
+                            sessionState.updateNearestMonster(mapEntity.getEntityId(), mapEntity.getX(), mapEntity.getY());
                         }
                     }
-                    for (Integer delId : push.getDelEntityIdsList()) {
-                        state.clearNearestMonster(delId);
+                    for (Integer deletedEntityId : mapEntityChangePush.getDelEntityIdsList()) {
+                        sessionState.clearNearestMonster(deletedEntityId);
                     }
                 }
                 case MsgMapUseSkillResp -> {
-                    MapUseSkillResp resp = MapUseSkillResp.parseFrom(msg.getBody());
-                    state.clearActionInFlight();
-                    if (resp.getCode() != ErrorCode.ErrOk) {
-                        metrics.recordError(resp.getCode());
+                    MapUseSkillResp mapUseSkillResp = MapUseSkillResp.parseFrom(clientMsg.getBody());
+                    sessionState.clearActionInFlight();
+                    if (mapUseSkillResp.getCode() != ErrorCode.ErrOk) {
+                        metrics.recordError(mapUseSkillResp.getCode());
                     } else if (lastSkillSentMillis.get() > 0L) {
                         metrics.onSkillAck(System.currentTimeMillis() - lastSkillSentMillis.get());
                     }
@@ -458,15 +458,15 @@ public final class LegendMmoStressScenario {
                     // 其他推送消息在压测中直接忽略
                 }
             }
-        } catch (Exception ex) {
-            logger.debug("机器人解析服务端消息失败: msgId={}, err={}", msg.getMsgId(), ex.getMessage());
+        } catch (Exception exception) {
+            logger.debug("机器人解析服务端消息失败: msgId={}, err={}", clientMsg.getMsgId(), exception.getMessage());
         }
     }
 
     private static void sleepQuietly(long millis) {
         try {
             Thread.sleep(millis);
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
     }

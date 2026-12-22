@@ -18,7 +18,7 @@ public final class MsgMapRespawnHandler extends AbsPlayerRequestHandler<PlayerAc
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapRespawnReq request) {
-        mapService.handleMapRespawn(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapRespawnReq mapRespawnReq) {
+        mapService.handleMapRespawn(playerActor, mapRespawnReq);
     }
 }

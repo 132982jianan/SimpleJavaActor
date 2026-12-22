@@ -37,39 +37,39 @@ public final class MapLineIdCodec {
     /*
      功能：判断地图配置是否支持静态分线系统。
      */
-    public static boolean supportsSubLine(MapConfig cfg) {
-        return cfg != null && cfg.isCopy == 0 && cfg.maxLines > 0;
+    public static boolean supportsSubLine(MapConfig mapConfig) {
+        return mapConfig != null && mapConfig.isCopy == 0 && mapConfig.maxLines > 0;
     }
 
     /*
      功能：解析启动预开基础分线数量（限制在 1..maxLines 之间）。
      */
-    public static int resolveInitLines(MapConfig cfg) {
-        if (!supportsSubLine(cfg)) {
+    public static int resolveInitLines(MapConfig mapConfig) {
+        if (!supportsSubLine(mapConfig)) {
             return 1;
         }
-        int max = Math.max(1, cfg.maxLines);
-        int init = Math.max(1, cfg.initLines);
-        return Math.min(init, max);
+        int maxLines = Math.max(1, mapConfig.maxLines);
+        int initLines = Math.max(1, mapConfig.initLines);
+        return Math.min(initLines, maxLines);
     }
 
     /*
      功能：解析地图允许开启的最大分线数上限。
      */
-    public static int resolveMaxLines(MapConfig cfg) {
-        if (!supportsSubLine(cfg)) {
+    public static int resolveMaxLines(MapConfig mapConfig) {
+        if (!supportsSubLine(mapConfig)) {
             return 1;
         }
-        return Math.max(1, cfg.maxLines);
+        return Math.max(1, mapConfig.maxLines);
     }
 
     /*
      功能：解析单条分线的满载人数阈值。
      */
-    public static int resolveLineMaxPlayers(MapConfig cfg) {
-        if (cfg == null || cfg.lineMaxPlayers <= 0) {
+    public static int resolveLineMaxPlayers(MapConfig mapConfig) {
+        if (mapConfig == null || mapConfig.lineMaxPlayers <= 0) {
             return 50;
         }
-        return cfg.lineMaxPlayers;
+        return mapConfig.lineMaxPlayers;
     }
 }

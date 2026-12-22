@@ -89,8 +89,8 @@ public final class MapModAoi extends AbsMapModule {
     /*
      功能：查询指定中心点与半径范围内的候选实体集合。
      */
-    public List<MapEntityBase> getObjectsAround(double cx, double cy, int radius) {
-        return towerAOI.getObjectsAround(cx, cy, radius);
+    public List<MapEntityBase> getObjectsAround(double centerX, double centerY, int radius) {
+        return towerAOI.getObjectsAround(centerX, centerY, radius);
     }
 
     /*
@@ -111,15 +111,15 @@ public final class MapModAoi extends AbsMapModule {
         }
 
         // 2. 更新实体作为被观察对象的灯塔归属，向新进/离开视野的周边玩家推送增删通知
-        TowerAOI.WatcherDiff objDiff = towerAOI.updateObject(entity);
-        long excludeRoleId = (entity instanceof MapPlayerEntity p) ? p.getRoleId() : 0L;
-        if (!objDiff.addedWatchers().isEmpty()) {
-            sendToWatchers(objDiff.addedWatchers(), MapEntityChangePush.newBuilder()
+        TowerAOI.WatcherDiff objectDiff = towerAOI.updateObject(entity);
+        long excludeRoleId = (entity instanceof MapPlayerEntity playerEntity) ? playerEntity.getRoleId() : 0L;
+        if (!objectDiff.addedWatchers().isEmpty()) {
+            sendToWatchers(objectDiff.addedWatchers(), MapEntityChangePush.newBuilder()
                     .addAddEntities(entity.toProto(nowMillis))
                     .build(), excludeRoleId);
         }
-        if (!objDiff.removedWatchers().isEmpty()) {
-            sendToWatchers(objDiff.removedWatchers(), MapEntityChangePush.newBuilder()
+        if (!objectDiff.removedWatchers().isEmpty()) {
+            sendToWatchers(objectDiff.removedWatchers(), MapEntityChangePush.newBuilder()
                     .addDelEntityIds(entity.getEntityId())
                     .build(), excludeRoleId);
         }
@@ -130,20 +130,20 @@ public final class MapModAoi extends AbsMapModule {
      */
     public void broadcastEntityStat(MapEntityBase entity) {
         // 1. 组装基础血蓝数值，玩家实体额外附带等级、称号与武器外观
-        MapEntityStatPush.Builder builder = MapEntityStatPush.newBuilder()
+        MapEntityStatPush.Builder statPushBuilder = MapEntityStatPush.newBuilder()
                 .setEntityId(entity.getEntityId())
                 .setHp(entity.getHp())
                 .setHpMax(entity.getHpMax())
                 .setMp(entity.getMp())
                 .setMpMax(entity.getMpMax());
         if (entity instanceof MapPlayerEntity player) {
-            builder.setLevel(player.getLevel())
+            statPushBuilder.setLevel(player.getLevel())
                     .setTitleId(player.getEquippedTitleId())
                     .setWeaponId(player.getEquip() != null ? player.getEquip().getWeapon() : 0);
         }
 
         // 2. 向 AOI 视野内观察者广播实体状态更新
-        sendToAoi(entity, builder.build());
+        sendToAoi(entity, statPushBuilder.build());
     }
 
     /*

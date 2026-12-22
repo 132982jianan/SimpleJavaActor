@@ -77,8 +77,8 @@ public final class RedisManager implements IService {
             return System.currentTimeMillis();
         }
         long seconds = Long.parseLong(timeParts.get(0));
-        long micros = Long.parseLong(timeParts.get(1));
-        return seconds * 1000L + micros / 1000L;
+        long microseconds = Long.parseLong(timeParts.get(1));
+        return seconds * 1000L + microseconds / 1000L;
     }
 
     /*
@@ -108,18 +108,18 @@ public final class RedisManager implements IService {
 
         // 2. 在独立短连接上通过 WATCH 校验锁归属并在事务内原子删除
         try (StatefulRedisConnection<String, String> connection = client.connect()) {
-            RedisCommands<String, String> sync = connection.sync();
-            sync.watch(lockKey);
-            String currentLockToken = sync.get(lockKey);
+            RedisCommands<String, String> syncCommands = connection.sync();
+            syncCommands.watch(lockKey);
+            String currentLockToken = syncCommands.get(lockKey);
             if (lockToken.equals(currentLockToken)) {
-                sync.multi();
-                sync.del(lockKey);
-                sync.exec();
+                syncCommands.multi();
+                syncCommands.del(lockKey);
+                syncCommands.exec();
             } else {
-                sync.unwatch();
+                syncCommands.unwatch();
             }
-        } catch (Exception ex) {
-            logger.warn("释放 Redis 锁异常: lockName={}", lockName, ex);
+        } catch (Exception exception) {
+            logger.warn("释放 Redis 锁异常: lockName={}", lockName, exception);
         }
     }
 
@@ -133,8 +133,8 @@ public final class RedisManager implements IService {
                 statefulRedisConnection.close();
                 statefulRedisConnection = null;
             }
-        } catch (Exception ex) {
-            logger.warn("关闭 Redis 连接异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭 Redis 连接异常", exception);
         }
 
         // 2. 关闭 Lettuce RedisClient 并清空同步命令入口
@@ -143,8 +143,8 @@ public final class RedisManager implements IService {
                 redisClient.shutdown();
                 redisClient = null;
             }
-        } catch (Exception ex) {
-            logger.warn("关闭 RedisClient 异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭 RedisClient 异常", exception);
         }
         redisCommands = null;
     }

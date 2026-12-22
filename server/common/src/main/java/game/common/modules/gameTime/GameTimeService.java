@@ -149,8 +149,8 @@ public final class GameTimeService implements IService {
         for (IGameTimeListener listener : listeners) {
             try {
                 listener.onGameTimeChanged(previousOffsetMillis, newOffsetMillis, forceReset);
-            } catch (Throwable ex) {
-                logger.error("分布式时钟变更监听器执行异常: {}", listener.getClass().getName(), ex);
+            } catch (Throwable throwable) {
+                logger.error("分布式时钟变更监听器执行异常: {}", listener.getClass().getName(), throwable);
             }
         }
     }

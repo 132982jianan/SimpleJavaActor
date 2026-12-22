@@ -18,7 +18,7 @@ public final class MsgMapLineListHandler extends AbsPlayerRequestHandler<PlayerA
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapLineListReq request) {
-        mapService.handleMapLineList(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapLineListReq mapLineListReq) {
+        mapService.handleMapLineList(playerActor, mapLineListReq);
     }
 }

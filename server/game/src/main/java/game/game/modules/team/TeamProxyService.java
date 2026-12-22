@@ -32,56 +32,56 @@ public final class TeamProxyService implements IService {
     /*
      功能：拉取跨服队伍列表。
      */
-    public void handleTeamList(PlayerActor actor, TeamListReq req) {
-        teamProxyManager.handleTeamList(actor, req);
+    public void handleTeamList(PlayerActor playerActor, TeamListReq teamListReq) {
+        teamProxyManager.handleTeamList(playerActor, teamListReq);
     }
 
     /*
      功能：创建跨服队伍。
      */
-    public void handleTeamCreate(PlayerActor actor, TeamCreateReq req) {
-        teamProxyManager.handleTeamCreate(actor, req);
+    public void handleTeamCreate(PlayerActor playerActor, TeamCreateReq teamCreateReq) {
+        teamProxyManager.handleTeamCreate(playerActor, teamCreateReq);
     }
 
     /*
      功能：加入目标跨服队伍。
      */
-    public void handleTeamJoin(PlayerActor actor, TeamJoinReq req) {
-        teamProxyManager.handleTeamJoin(actor, req);
+    public void handleTeamJoin(PlayerActor playerActor, TeamJoinReq teamJoinReq) {
+        teamProxyManager.handleTeamJoin(playerActor, teamJoinReq);
     }
 
     /*
      功能：退出当前队伍。
      */
-    public void handleTeamLeave(PlayerActor actor, TeamLeaveReq req) {
-        teamProxyManager.handleTeamLeave(actor, req);
+    public void handleTeamLeave(PlayerActor playerActor, TeamLeaveReq teamLeaveReq) {
+        teamProxyManager.handleTeamLeave(playerActor, teamLeaveReq);
     }
 
     /*
      功能：队长踢出指定队员。
      */
-    public void handleTeamKick(PlayerActor actor, TeamKickReq req) {
-        teamProxyManager.handleTeamKick(actor, req);
+    public void handleTeamKick(PlayerActor playerActor, TeamKickReq teamKickReq) {
+        teamProxyManager.handleTeamKick(playerActor, teamKickReq);
     }
 
     /*
      功能：队长转让队长职务给指定队员。
      */
-    public void handleTeamTransferLeader(PlayerActor actor, TeamTransferLeaderReq req) {
-        teamProxyManager.handleTeamTransferLeader(actor, req);
+    public void handleTeamTransferLeader(PlayerActor playerActor, TeamTransferLeaderReq teamTransferLeaderReq) {
+        teamProxyManager.handleTeamTransferLeader(playerActor, teamTransferLeaderReq);
     }
 
     /*
      功能：邀请在线玩家入队。
      */
-    public void handleTeamInvite(PlayerActor actor, TeamInviteReq req) {
-        teamProxyManager.handleTeamInvite(actor, req);
+    public void handleTeamInvite(PlayerActor playerActor, TeamInviteReq teamInviteReq) {
+        teamProxyManager.handleTeamInvite(playerActor, teamInviteReq);
     }
 
     /*
      功能：回应他人入队邀请。
      */
-    public void handleTeamRespondInvite(PlayerActor actor, TeamRespondInviteReq req) {
-        teamProxyManager.handleTeamRespondInvite(actor, req);
+    public void handleTeamRespondInvite(PlayerActor playerActor, TeamRespondInviteReq teamRespondInviteReq) {
+        teamProxyManager.handleTeamRespondInvite(playerActor, teamRespondInviteReq);
     }
 }

@@ -37,12 +37,12 @@ public record NodeInfo(
         return "ws://" + publicIp + ":" + publicWsPort + "/ws";
     }
 
-    public static String resolveProcessName(NodeKind kind, NodeId nodeId, GameServerType serverType) {
-        if (kind == NodeKind.game && serverType == GameServerType.cross) {
+    public static String resolveProcessName(NodeKind nodeKind, NodeId nodeId, GameServerType serverType) {
+        if (nodeKind == NodeKind.game && serverType == GameServerType.cross) {
             int crossIndex = nodeId.id() > 100 ? nodeId.id() - 100 : nodeId.id();
             return "cross" + crossIndex;
         }
-        return kind.name() + nodeId.id();
+        return nodeKind.name() + nodeId.id();
     }
 
     public Instance toNacosInstance() {
@@ -71,63 +71,63 @@ public record NodeInfo(
         return instance;
     }
 
-    public static NodeInfo createLocal(NodeKind kind, NodeId nodeId, NetConfig netConfig) {
-        return createLocal(kind, nodeId, kind == NodeKind.game ? GameServerType.normal : null, netConfig);
+    public static NodeInfo createLocal(NodeKind nodeKind, NodeId nodeId, NetConfig netConfig) {
+        return createLocal(nodeKind, nodeId, nodeKind == NodeKind.game ? GameServerType.normal : null, netConfig);
     }
 
     public static NodeInfo createLocal(
-            NodeKind kind,
+            NodeKind nodeKind,
             NodeId nodeId,
             GameServerType serverType,
             NetConfig netConfig
     ) {
-        GameServerType effectiveType = kind == NodeKind.game
+        GameServerType effectiveType = nodeKind == NodeKind.game
                 ? (serverType != null ? serverType : GameServerType.normal)
                 : null;
         String privateIp = netConfig.resolvePrivateIp();
         String publicIp = netConfig.resolvePublicIp();
         int portOffset = netConfig.resolvePortOffset();
-        int rpcPort = netConfig.rpcPort(kind, nodeId, effectiveType);
-        int publicWsPort = netConfig.publicWsPort(kind, nodeId, effectiveType);
-        int publicHttpPort = netConfig.publicHttpPort(kind, nodeId);
-        long now = System.currentTimeMillis();
-        String processName = resolveProcessName(kind, nodeId, effectiveType);
+        int privateRpcPort = netConfig.rpcPort(nodeKind, nodeId, effectiveType);
+        int publicWsPort = netConfig.publicWsPort(nodeKind, nodeId, effectiveType);
+        int publicHttpPort = netConfig.publicHttpPort(nodeKind, nodeId);
+        long startInstant = System.currentTimeMillis();
+        String processName = resolveProcessName(nodeKind, nodeId, effectiveType);
         return new NodeInfo(
-                kind,
+                nodeKind,
                 nodeId,
                 effectiveType,
                 privateIp,
-                rpcPort,
+                privateRpcPort,
                 publicIp,
                 publicWsPort,
                 publicHttpPort,
                 portOffset,
-                now,
+                startInstant,
                 processName
         );
     }
 
-    public static NodeInfo fromNacosInstance(NodeKind kind, Instance instance) {
-        Map<String, String> meta = instance.getMetadata();
-        if (meta == null) {
+    public static NodeInfo fromNacosInstance(NodeKind nodeKind, Instance instance) {
+        Map<String, String> metadata = instance.getMetadata();
+        if (metadata == null) {
             return null;
         }
-        Integer nodeIdInt = parseInt(meta.get("nodeId"));
-        if (nodeIdInt == null || nodeIdInt <= 0) {
+        Integer parsedNodeId = parseInt(metadata.get("nodeId"));
+        if (parsedNodeId == null || parsedNodeId <= 0) {
             return null;
         }
-        GameServerType serverType = parseServerType(kind, meta.get("serverType"));
-        String privateIp = meta.getOrDefault("privateIp", instance.getIp());
-        int privateRpcPort = parseIntOrDefault(meta.get("privateRpcPort"), instance.getPort());
-        String publicIp = meta.getOrDefault("publicIp", privateIp);
-        int publicWsPort = parseIntOrDefault(meta.get("publicWsPort"), 0);
-        int publicHttpPort = parseIntOrDefault(meta.get("publicHttpPort"), 0);
-        int portOffset = parseIntOrDefault(meta.get("portOffset"), 0);
-        long startInstant = parseLongOrDefault(meta.get("startInstant"), 0L);
-        NodeId nodeId = new NodeId(nodeIdInt);
-        String processName = meta.getOrDefault("processName", resolveProcessName(kind, nodeId, serverType));
+        GameServerType serverType = parseServerType(nodeKind, metadata.get("serverType"));
+        String privateIp = metadata.getOrDefault("privateIp", instance.getIp());
+        int privateRpcPort = parseIntOrDefault(metadata.get("privateRpcPort"), instance.getPort());
+        String publicIp = metadata.getOrDefault("publicIp", privateIp);
+        int publicWsPort = parseIntOrDefault(metadata.get("publicWsPort"), 0);
+        int publicHttpPort = parseIntOrDefault(metadata.get("publicHttpPort"), 0);
+        int portOffset = parseIntOrDefault(metadata.get("portOffset"), 0);
+        long startInstant = parseLongOrDefault(metadata.get("startInstant"), 0L);
+        NodeId nodeId = new NodeId(parsedNodeId);
+        String processName = metadata.getOrDefault("processName", resolveProcessName(nodeKind, nodeId, serverType));
         return new NodeInfo(
-                kind,
+                nodeKind,
                 nodeId,
                 serverType,
                 privateIp,
@@ -141,43 +141,43 @@ public record NodeInfo(
         );
     }
 
-    private static GameServerType parseServerType(NodeKind kind, String raw) {
-        if (kind != NodeKind.game) {
+    private static GameServerType parseServerType(NodeKind nodeKind, String rawServerType) {
+        if (nodeKind != NodeKind.game) {
             return null;
         }
-        if (raw == null || raw.isBlank()) {
+        if (rawServerType == null || rawServerType.isBlank()) {
             return GameServerType.normal;
         }
         try {
-            return GameServerType.valueOf(raw.trim().toLowerCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+            return GameServerType.valueOf(rawServerType.trim().toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
             return GameServerType.normal;
         }
     }
 
-    private static Integer parseInt(String raw) {
-        if (raw == null || raw.isBlank()) {
+    private static Integer parseInt(String rawValue) {
+        if (rawValue == null || rawValue.isBlank()) {
             return null;
         }
         try {
-            return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException ex) {
+            return Integer.parseInt(rawValue.trim());
+        } catch (NumberFormatException exception) {
             return null;
         }
     }
 
-    private static int parseIntOrDefault(String raw, int fallback) {
-        Integer parsed = parseInt(raw);
+    private static int parseIntOrDefault(String rawValue, int fallback) {
+        Integer parsed = parseInt(rawValue);
         return parsed != null ? parsed : fallback;
     }
 
-    private static long parseLongOrDefault(String raw, long fallback) {
-        if (raw == null || raw.isBlank()) {
+    private static long parseLongOrDefault(String rawValue, long fallback) {
+        if (rawValue == null || rawValue.isBlank()) {
             return fallback;
         }
         try {
-            return Long.parseLong(raw.trim());
-        } catch (NumberFormatException ex) {
+            return Long.parseLong(rawValue.trim());
+        } catch (NumberFormatException exception) {
             return fallback;
         }
     }

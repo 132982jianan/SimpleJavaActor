@@ -84,16 +84,16 @@ public final class RpcClient implements Closeable {
         // 1. 快照并清空全部活跃客户端集合，统一触发优雅 shutdown
         List<RpcClient> snapshot = new ArrayList<>(activeClients);
         activeClients.clear();
-        for (RpcClient client : snapshot) {
-            client.channel.shutdown();
+        for (RpcClient rpcClient : snapshot) {
+            rpcClient.channel.shutdown();
         }
 
         // 2. 在 5 秒宽限窗口内轮询等待所有通道完全终止
         long deadline = System.currentTimeMillis() + 5_000L;
         while (System.currentTimeMillis() < deadline) {
             boolean allDone = true;
-            for (RpcClient client : snapshot) {
-                if (!client.channel.isTerminated()) {
+            for (RpcClient rpcClient : snapshot) {
+                if (!rpcClient.channel.isTerminated()) {
                     allDone = false;
                     break;
                 }
@@ -103,17 +103,17 @@ public final class RpcClient implements Closeable {
             }
             try {
                 Thread.sleep(50L);
-            } catch (InterruptedException ex) {
+            } catch (InterruptedException interruptedException) {
                 Thread.currentThread().interrupt();
                 break;
             }
         }
 
         // 3. 对超时仍未结束的通道执行 shutdownNow 强制回收
-        for (RpcClient client : snapshot) {
-            if (!client.channel.isTerminated()) {
-                logger.warn("强制关闭未结束 gRPC 通道: {}:{}", client.host, client.port);
-                client.channel.shutdownNow();
+        for (RpcClient rpcClient : snapshot) {
+            if (!rpcClient.channel.isTerminated()) {
+                logger.warn("强制关闭未结束 gRPC 通道: {}:{}", rpcClient.host, rpcClient.port);
+                rpcClient.channel.shutdownNow();
             }
         }
     }

@@ -34,31 +34,31 @@ public final class CryptClientCodec extends MessageToMessageCodec<ByteBuf, ByteB
             this.rsaKeyPair = generator.generateKeyPair();
             this.aesEncryptor = Cipher.getInstance("AES/ECB/PKCS5Padding");
             this.aesDecryptor = Cipher.getInstance("AES/ECB/PKCS5Padding");
-        } catch (Exception ex) {
-            throw new IllegalStateException("初始化客户端加密组件失败", ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("初始化客户端加密组件失败", exception);
         }
     }
 
     @Override
-    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
-        if (evt == WebSocketClientProtocolHandler.ClientHandshakeStateEvent.HANDSHAKE_COMPLETE) {
-            sendRsaPublicKey(ctx);
+    public void userEventTriggered(ChannelHandlerContext channelHandlerContext, Object event) throws Exception {
+        if (event == WebSocketClientProtocolHandler.ClientHandshakeStateEvent.HANDSHAKE_COMPLETE) {
+            sendRsaPublicKey(channelHandlerContext);
         }
-        super.userEventTriggered(ctx, evt);
+        super.userEventTriggered(channelHandlerContext, event);
     }
 
     /*
      功能：主动写入 RSA X.509 公钥字节，供通道激活或单元测试直接触发握手。
      */
-    public void sendRsaPublicKey(ChannelHandlerContext ctx) {
-        byte[] pubKeyBytes = rsaKeyPair.getPublic().getEncoded();
-        ctx.writeAndFlush(Unpooled.wrappedBuffer(pubKeyBytes));
+    public void sendRsaPublicKey(ChannelHandlerContext channelHandlerContext) {
+        byte[] publicKeyBytes = rsaKeyPair.getPublic().getEncoded();
+        channelHandlerContext.writeAndFlush(Unpooled.wrappedBuffer(publicKeyBytes));
     }
 
     @Override
-    protected void decode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) throws Exception {
-        byte[] bytes = new byte[msg.readableBytes()];
-        msg.readBytes(bytes);
+    protected void decode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> output) throws Exception {
+        byte[] bytes = new byte[byteBuf.readableBytes()];
+        byteBuf.readBytes(bytes);
         if (bytes.length == 0) {
             return;
         }
@@ -72,33 +72,33 @@ public final class CryptClientCodec extends MessageToMessageCodec<ByteBuf, ByteB
                 aesDecryptor.init(Cipher.DECRYPT_MODE, secretKey);
                 this.aesKey = secretKey;
                 handshakeFuture.complete(null);
-            } catch (Exception ex) {
-                handshakeFuture.completeExceptionally(ex);
-                ctx.close();
+            } catch (Exception exception) {
+                handshakeFuture.completeExceptionally(exception);
+                channelHandlerContext.close();
             }
             return;
         }
-        byte[] decrypted = aesDecryptor.doFinal(bytes);
-        out.add(Unpooled.wrappedBuffer(decrypted));
+        byte[] decryptedBytes = aesDecryptor.doFinal(bytes);
+        output.add(Unpooled.wrappedBuffer(decryptedBytes));
     }
 
     @Override
-    protected void encode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) throws Exception {
+    protected void encode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> output) throws Exception {
         if (aesKey == null) {
-            out.add(msg.retain());
+            output.add(byteBuf.retain());
             return;
         }
-        byte[] plain = new byte[msg.readableBytes()];
-        msg.readBytes(plain);
-        byte[] encrypted = aesEncryptor.doFinal(plain);
-        out.add(Unpooled.wrappedBuffer(encrypted));
+        byte[] plainBytes = new byte[byteBuf.readableBytes()];
+        byteBuf.readBytes(plainBytes);
+        byte[] encryptedBytes = aesEncryptor.doFinal(plainBytes);
+        output.add(Unpooled.wrappedBuffer(encryptedBytes));
     }
 
     @Override
-    public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+    public void channelInactive(ChannelHandlerContext channelHandlerContext) throws Exception {
         if (!handshakeFuture.isDone()) {
             handshakeFuture.completeExceptionally(new IllegalStateException("WebSocket 在 RSA/AES 握手完成前断开"));
         }
-        super.channelInactive(ctx);
+        super.channelInactive(channelHandlerContext);
     }
 }

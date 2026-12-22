@@ -18,7 +18,7 @@ public final class MsgChatSendHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, ChatSendReq request) {
-        chatService.handleChatSend(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, ChatSendReq chatSendReq) {
+        chatService.handleChatSend(playerActor, chatSendReq);
     }
 }

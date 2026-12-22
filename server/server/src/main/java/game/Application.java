@@ -30,8 +30,8 @@ public final class Application {
         LaunchOptions options;
         try {
             options = parseArgs(args);
-        } catch (IllegalArgumentException ex) {
-            System.err.println(ex.getMessage());
+        } catch (IllegalArgumentException exception) {
+            System.err.println(exception.getMessage());
             printUsage();
             System.exit(1);
             return;
@@ -52,8 +52,8 @@ public final class Application {
             logger.info("收到停机信号，开始优雅关闭节点: kind={}, id={}, serverType={}", kind, nodeId, serverType);
             try {
                 starter.stop();
-            } catch (Throwable ex) {
-                logger.error("节点关闭过程发生异常", ex);
+            } catch (Throwable throwable) {
+                logger.error("节点关闭过程发生异常", throwable);
             } finally {
                 shutdownLatch.countDown();
             }
@@ -69,11 +69,11 @@ public final class Application {
                     processName
             );
             shutdownLatch.await();
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             logger.info("主线程收到中断信号，退出进程: kind={}, id={}, serverType={}", kind, nodeId, serverType);
-        } catch (Throwable ex) {
-            logger.error("节点启动失败: kind={}, id={}, serverType={}", kind, nodeId, serverType, ex);
+        } catch (Throwable throwable) {
+            logger.error("节点启动失败: kind={}, id={}, serverType={}", kind, nodeId, serverType, throwable);
             System.exit(1);
         }
     }
@@ -91,12 +91,12 @@ public final class Application {
                 if (rawArg == null || !rawArg.startsWith("--")) {
                     throw new IllegalArgumentException("启动参数必须使用 --key=value 格式: " + rawArg);
                 }
-                int eqIndex = rawArg.indexOf('=');
-                if (eqIndex <= 2 || eqIndex == rawArg.length() - 1) {
+                int equalsIndex = rawArg.indexOf('=');
+                if (equalsIndex <= 2 || equalsIndex == rawArg.length() - 1) {
                     throw new IllegalArgumentException("启动参数必须使用 --key=value 格式且值非空: " + rawArg);
                 }
-                String key = rawArg.substring(2, eqIndex).trim();
-                String value = rawArg.substring(eqIndex + 1).trim();
+                String key = rawArg.substring(2, equalsIndex).trim();
+                String value = rawArg.substring(equalsIndex + 1).trim();
                 if (value.isEmpty()) {
                     throw new IllegalArgumentException("启动参数值不能为空: " + rawArg);
                 }
@@ -116,7 +116,7 @@ public final class Application {
         NodeKind kind;
         try {
             kind = NodeKind.valueOf(kindArg.toLowerCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("不支持的节点类型 --kind=" + kindArg);
         }
 
@@ -127,7 +127,7 @@ public final class Application {
             } else {
                 try {
                     serverType = GameServerType.valueOf(serverTypeArg.toLowerCase(Locale.ROOT));
-                } catch (IllegalArgumentException ex) {
+                } catch (IllegalArgumentException exception) {
                     throw new IllegalArgumentException("不支持的 --serverType=" + serverTypeArg + "（仅支持 normal 或 cross）");
                 }
             }
@@ -138,15 +138,15 @@ public final class Application {
         return new LaunchOptions(kind, new NodeId(idArg), serverType);
     }
 
-    private static int parseNodeId(String raw) {
+    private static int parseNodeId(String rawValue) {
         try {
-            int value = Integer.parseInt(raw);
+            int value = Integer.parseInt(rawValue);
             if (value <= 0) {
-                throw new IllegalArgumentException("非法 --id 参数（必须为正整数）: " + raw);
+                throw new IllegalArgumentException("非法 --id 参数（必须为正整数）: " + rawValue);
             }
             return value;
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("非法 --id 参数（必须为正整数）: " + raw);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("非法 --id 参数（必须为正整数）: " + rawValue);
         }
     }
 

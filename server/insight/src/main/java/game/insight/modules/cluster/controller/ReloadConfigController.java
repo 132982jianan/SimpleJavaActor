@@ -33,7 +33,7 @@ public final class ReloadConfigController
      功能：处理 POST /api/config/reload 请求，广播全集群热重载 Luban 配置并返回逐节点结果。
      */
     @Override
-    public List<NodeConfigReloadResponse> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+    public List<NodeConfigReloadResponse> handlerCall(HttpCallContext httpCallContext, Path path, HttpEmpty httpEmpty) {
         return insightClusterService.callAllDaemonReloadConfig();
     }
 }

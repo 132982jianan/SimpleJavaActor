@@ -105,24 +105,24 @@ public final class MapGameplayManager implements IService {
 
             @Override
             public void broadcastMarquee(String text, String category, boolean crossAllServers) {
-                SystemMarqueePush marquee = SystemMarqueePush.newBuilder()
+                SystemMarqueePush systemMarqueePush = SystemMarqueePush.newBuilder()
                         .setText(text)
                         .setCategory(category)
                         .build();
-                GameBroadcastAsk broadcastAsk = GameBroadcastAsk.newBuilder()
+                GameBroadcastAsk gameBroadcastAsk = GameBroadcastAsk.newBuilder()
                         .setMsgId(MsgId.MsgSystemMarqueePush)
-                        .setBody(marquee.toByteString())
+                        .setBody(systemMarqueePush.toByteString())
                         .build();
                 if (crossAllServers) {
-                    Cluster.postAllGame(stub -> stub.broadcastOnline(broadcastAsk));
+                    Cluster.postAllGame(stub -> stub.broadcastOnline(gameBroadcastAsk));
                 } else {
-                    playerService.broadcastOnlinePlayers(broadcastAsk);
+                    playerService.broadcastOnlinePlayers(gameBroadcastAsk);
                 }
             }
 
             @Override
-            public void sendCallback(int targetSectorId, GameMapCallbackAsk callback) {
-                playerService.postPlayerActorMapCallback(callback);
+            public void sendCallback(int targetSectorId, GameMapCallbackAsk gameMapCallbackAsk) {
+                playerService.postPlayerActorMapCallback(gameMapCallbackAsk);
             }
 
             @Override
@@ -138,251 +138,261 @@ public final class MapGameplayManager implements IService {
     /*
      功能：处理玩家进入当前进程绑定的地图，入图失败时释放分线预占并按需回迁安全区或回服。
      */
-    public void handleMapEnter(PlayerActor actor, MapEnterReq req) {
+    public void handleMapEnter(PlayerActor playerActor, MapEnterReq mapEnterReq) {
         // 1. 消费分线预占令牌并向同进程 MapActor 发起入图请求
-        Player player = actor.getState().getPlayer();
+        Player player = playerActor.getState().getPlayer();
         long reservationToken = player.consumePendingLineReservationToken();
         int enteringMapId = player.getDbRole().getMapId();
         int enteringLineId = player.getCurrentLineId();
 
-        MapActorEnterAsk ask = MapActorEnterAsk.newBuilder()
+        MapActorEnterAsk mapActorEnterAsk = MapActorEnterAsk.newBuilder()
                 .setMapId(enteringMapId)
                 .setMapIndex(player.getCurrentMapIndex())
                 .setPlayer(playerService.buildMapPlayerInit(player))
                 .setReservationToken(reservationToken)
                 .build();
-        MapActorEnterAnswer ans = mapActorManager.enterMap(ask);
+        MapActorEnterAnswer mapActorEnterAnswer = mapActorManager.callMapActorEnter(mapActorEnterAsk);
 
         // 2. 入图失败时释放分线预占令牌并兜底回迁本服比奇安全区
-        if (ans == null || ans.getResp().getCode() != ErrorCode.ErrOk) {
+        if (mapActorEnterAnswer == null || mapActorEnterAnswer.getResp().getCode() != ErrorCode.ErrOk) {
             if (reservationToken > 0L && enteringLineId > 0) {
                 mapActorManager.releaseLineReservation(enteringMapId, enteringLineId, reservationToken);
             }
-            GlobalConfig global = LegendConfigModule.getGlobal();
+            GlobalConfig globalConfig = LegendConfigModule.getGlobal();
             if (player.isCrossServer()) {
-                ErrorCode backErr = playerService.initiateTransferBackToHome(
-                        actor,
-                        global.safeZoneMapId,
+                ErrorCode transferBackError = playerService.callHomeGameInitiateTransferBack(
+                        playerActor,
+                        globalConfig.safeZoneMapId,
                         0,
-                        global.safeZoneCenterX,
-                        global.safeZoneCenterY,
+                        globalConfig.safeZoneCenterX,
+                        globalConfig.safeZoneCenterY,
                         null
                 );
-                if (backErr == ErrorCode.ErrOk) {
+                if (transferBackError == ErrorCode.ErrOk) {
                     return;
                 }
             } else {
-                SubLineRouteResult fallbackRoute = mapActorManager.routeLine(global.safeZoneMapId, 0, false, false);
+                SubLineRouteResult fallbackRoute = mapActorManager.routeLine(globalConfig.safeZoneMapId, 0, false, false);
                 if (fallbackRoute.isOk()) {
                     player.bindLocalMap(
-                            global.safeZoneMapId,
+                            globalConfig.safeZoneMapId,
                             fallbackRoute.lineId(),
                             fallbackRoute.mapIndex(),
-                            global.safeZoneCenterX,
-                            global.safeZoneCenterY,
+                            globalConfig.safeZoneCenterX,
+                            globalConfig.safeZoneCenterY,
                             fallbackRoute.reservationToken()
                     );
                 } else {
-                    player.bindLocalMap(global.safeZoneMapId, global.safeZoneCenterX, global.safeZoneCenterY);
+                    player.bindLocalMap(globalConfig.safeZoneMapId, globalConfig.safeZoneCenterX, globalConfig.safeZoneCenterY);
                 }
                 long fallbackToken = player.consumePendingLineReservationToken();
-                MapActorEnterAsk fallbackAsk = MapActorEnterAsk.newBuilder()
-                        .setMapId(global.safeZoneMapId)
+                MapActorEnterAsk fallbackEnterAsk = MapActorEnterAsk.newBuilder()
+                        .setMapId(globalConfig.safeZoneMapId)
                         .setMapIndex(player.getCurrentMapIndex())
                         .setPlayer(playerService.buildMapPlayerInit(player))
                         .setReservationToken(fallbackToken)
                         .build();
-                ans = mapActorManager.enterMap(fallbackAsk);
+                mapActorEnterAnswer = mapActorManager.callMapActorEnter(fallbackEnterAsk);
             }
         }
 
         // 3. 更新角色在图状态与分线号、同步全量档案并回发入图快照响应
-        MapEnterResp resp = ans != null ? ans.getResp() : MapEnterResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
-        if (resp.getCode() == ErrorCode.ErrOk) {
+        MapEnterResp mapEnterResp = mapActorEnterAnswer != null
+                ? mapActorEnterAnswer.getResp()
+                : MapEnterResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
+        if (mapEnterResp.getCode() == ErrorCode.ErrOk) {
             player.setEnteredMap(true);
-            player.setCurrentLineId(resp.getLineId());
-            if (resp.getLineId() > 0) {
-                player.getDbRole().setLineId(resp.getLineId());
+            player.setCurrentLineId(mapEnterResp.getLineId());
+            if (mapEnterResp.getLineId() > 0) {
+                player.getDbRole().setLineId(mapEnterResp.getLineId());
             }
             playerService.syncFullPlayerState(player, false);
         }
-        playerService.postToClient(player, resp);
+        playerService.postToClient(player, mapEnterResp);
     }
 
     /*
      功能：处理玩家在同进程地图内寻路移动。
      */
-    public void handleMapMove(PlayerActor actor, MapMoveReq req) {
+    public void handleMapMove(PlayerActor playerActor, MapMoveReq mapMoveReq) {
         // 1. 构造移动请求并同进程直调当前 MapActor 执行寻路校验与广播
-        Player player = actor.getState().getPlayer();
-        MapActorMoveAsk ask = MapActorMoveAsk.newBuilder()
+        Player player = playerActor.getState().getPlayer();
+        MapActorMoveAsk mapActorMoveAsk = MapActorMoveAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
-                .setX(req.getX())
-                .setY(req.getY())
-                .addAllPath(req.getPathList())
+                .setX(mapMoveReq.getX())
+                .setY(mapMoveReq.getY())
+                .addAllPath(mapMoveReq.getPathList())
                 .build();
-        MapActorMoveAnswer ans = mapActorManager.move(ask);
+        MapActorMoveAnswer mapActorMoveAnswer = mapActorManager.callMapActorMove(mapActorMoveAsk);
 
         // 2. 回包移动结果码给客户端
-        ErrorCode code = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
-        playerService.postToClient(player, MapMoveResp.newBuilder().setCode(code).build());
+        ErrorCode errorCode = mapActorMoveAnswer != null ? mapActorMoveAnswer.getCode() : ErrorCode.MapNotFound;
+        playerService.postToClient(player, MapMoveResp.newBuilder().setCode(errorCode).build());
     }
 
     /*
      功能：处理玩家在同进程地图内释放技能。
      */
-    public void handleMapUseSkill(PlayerActor actor, MapUseSkillReq req) {
+    public void handleMapUseSkill(PlayerActor playerActor, MapUseSkillReq mapUseSkillReq) {
         // 1. 构造施法请求并同进程直调当前 MapActor 执行战斗结算
-        Player player = actor.getState().getPlayer();
-        MapActorUseSkillAsk ask = MapActorUseSkillAsk.newBuilder()
+        Player player = playerActor.getState().getPlayer();
+        MapActorUseSkillAsk mapActorUseSkillAsk = MapActorUseSkillAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
-                .setSkillId(req.getSkillId())
-                .setTargetEntityId(req.getTargetEntityId())
-                .setX(req.getX())
-                .setY(req.getY())
+                .setSkillId(mapUseSkillReq.getSkillId())
+                .setTargetEntityId(mapUseSkillReq.getTargetEntityId())
+                .setX(mapUseSkillReq.getX())
+                .setY(mapUseSkillReq.getY())
                 .build();
-        MapActorUseSkillAnswer ans = mapActorManager.useSkill(ask);
+        MapActorUseSkillAnswer mapActorUseSkillAnswer = mapActorManager.callMapActorUseSkill(mapActorUseSkillAsk);
 
         // 2. 封装施法错误码与技能冷却时间回包客户端
-        MapUseSkillResp resp = ans != null
-                ? MapUseSkillResp.newBuilder().setCode(ans.getCode()).setCdEndMillis(ans.getCdEndMillis()).build()
+        MapUseSkillResp mapUseSkillResp = mapActorUseSkillAnswer != null
+                ? MapUseSkillResp.newBuilder()
+                        .setCode(mapActorUseSkillAnswer.getCode())
+                        .setCdEndMillis(mapActorUseSkillAnswer.getCdEndMillis())
+                        .build()
                 : MapUseSkillResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
-        playerService.postToClient(player, resp);
+        playerService.postToClient(player, mapUseSkillResp);
     }
 
     /*
      功能：处理玩家经传送门切换公共地图（同服同进程直接切图，跨本服/跨服边界触发带数据直连切服）。
      */
-    public void handleMapChangeMap(PlayerActor actor, MapChangeMapReq req) {
+    public void handleMapChangeMap(PlayerActor playerActor, MapChangeMapReq mapChangeMapReq) {
         // 1. 校验传送门归属与目标公共地图配置有效性
-        Player player = actor.getState().getPlayer();
-        MapDoorConfig door = LegendConfigModule.getDoor(req.getDoorId());
-        if (door == null || door.mapId != player.getDbRole().getMapId()) {
+        Player player = playerActor.getState().getPlayer();
+        MapDoorConfig mapDoorConfig = LegendConfigModule.getDoor(mapChangeMapReq.getDoorId());
+        if (mapDoorConfig == null || mapDoorConfig.mapId != player.getDbRole().getMapId()) {
             playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(ErrorCode.MapNotFound).build());
             return;
         }
-        MapConfig targetMap = LegendConfigModule.getMap(door.mapId2);
-        if (targetMap == null || targetMap.isCopy == 1) {
+        MapConfig targetMapConfig = LegendConfigModule.getMap(mapDoorConfig.mapId2);
+        if (targetMapConfig == null || targetMapConfig.isCopy == 1) {
             playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build());
             return;
         }
 
-        int spawnX = MapGrid.doorCellCenter(door.x2);
-        int spawnY = MapGrid.doorCellCenter(door.y2);
+        int spawnX = MapGrid.doorCellCenter(mapDoorConfig.x2);
+        int spawnY = MapGrid.doorCellCenter(mapDoorConfig.y2);
 
         // 2. 若在队伍中则优先查询并跟随队长所在分线（忽略软人数上限）
         int preferredLineId = 0;
         boolean ignoreLoad = false;
         if (player.getTeamId() > 0L) {
-            CenterTeamLeaderLocAnswer leaderLoc = queryLeaderLocation(player);
-            if (leaderLoc != null && leaderLoc.getHasLeader() && leaderLoc.getOnline()
-                    && leaderLoc.getMapId() == targetMap.id && leaderLoc.getLineId() > 0) {
-                boolean sameScope = targetMap.isCross == 1 || leaderLoc.getLeaderSectorId() == player.getSectorId();
+            CenterTeamLeaderLocAnswer centerTeamLeaderLocAnswer = queryLeaderLocation(player);
+            if (centerTeamLeaderLocAnswer != null && centerTeamLeaderLocAnswer.getHasLeader()
+                    && centerTeamLeaderLocAnswer.getOnline()
+                    && centerTeamLeaderLocAnswer.getMapId() == targetMapConfig.id
+                    && centerTeamLeaderLocAnswer.getLineId() > 0) {
+                boolean sameScope = targetMapConfig.isCross == 1
+                        || centerTeamLeaderLocAnswer.getLeaderSectorId() == player.getSectorId();
                 if (sameScope) {
-                    preferredLineId = leaderLoc.getLineId();
+                    preferredLineId = centerTeamLeaderLocAnswer.getLineId();
                     ignoreLoad = true;
                 }
             }
         }
 
         boolean inCrossProcess = player.isCrossServer();
-        boolean targetIsCross = targetMap.isCross == 1;
+        boolean targetIsCross = targetMapConfig.isCross == 1;
 
         // 3. 本服 -> 跨服公共图（流程 A）：向 Center 路由跨服分线，再执行带数据直连切服
         if (!inCrossProcess && targetIsCross) {
             int finalPreferredLine = preferredLineId;
             boolean finalIgnoreLoad = ignoreLoad;
-            CenterRouteCrossMapAnswer route = Cluster.callCenter(stub -> stub.routeCrossPublicMap(
+            CenterRouteCrossMapAnswer centerRouteCrossMapAnswer = Cluster.callCenter(stub -> stub.routeCrossPublicMap(
                     CenterRouteCrossMapAsk.newBuilder()
-                            .setMapId(targetMap.id)
+                            .setMapId(targetMapConfig.id)
                             .setPreferredLineId(finalPreferredLine)
                             .setRequireExactLine(false)
                             .setIgnoreLoad(finalIgnoreLoad)
                             .setRoleId(player.getPlayerId())
                             .build()
             ));
-            if (route == null || route.getCode() != ErrorCode.ErrOk) {
-                ErrorCode err = route != null ? route.getCode() : ErrorCode.ErrServerBusy;
-                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(err).build());
+            if (centerRouteCrossMapAnswer == null || centerRouteCrossMapAnswer.getCode() != ErrorCode.ErrOk) {
+                ErrorCode errorCode = centerRouteCrossMapAnswer != null
+                        ? centerRouteCrossMapAnswer.getCode()
+                        : ErrorCode.ErrServerBusy;
+                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(errorCode).build());
                 return;
             }
-            MapChangeMapResp okResp = MapChangeMapResp.newBuilder()
+            MapChangeMapResp mapChangeMapResp = MapChangeMapResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMapId(targetMap.id)
+                    .setMapId(targetMapConfig.id)
                     .setIsCross(true)
-                    .setLineId(route.getLineId())
+                    .setLineId(centerRouteCrossMapAnswer.getLineId())
                     .build();
-            ErrorCode transferErr = playerService.initiateTransferToCross(
-                    actor,
-                    route.getMapNodeId(),
-                    targetMap.id,
-                    route.getMapIndex(),
-                    route.getLineId(),
+            ErrorCode transferError = playerService.callCrossGameInitiateTransfer(
+                    playerActor,
+                    centerRouteCrossMapAnswer.getMapNodeId(),
+                    targetMapConfig.id,
+                    centerRouteCrossMapAnswer.getMapIndex(),
+                    centerRouteCrossMapAnswer.getLineId(),
                     spawnX,
                     spawnY,
-                    route.getReservationToken(),
-                    okResp
+                    centerRouteCrossMapAnswer.getReservationToken(),
+                    mapChangeMapResp
             );
-            if (transferErr != ErrorCode.ErrOk) {
-                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(transferErr).build());
+            if (transferError != ErrorCode.ErrOk) {
+                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(transferError).build());
             }
             return;
         }
 
         // 4. 跨服 -> 本服地图（流程 B）：离图后回传最新 DbRole 给 HomeGame 落库并下发回服重定向
         if (inCrossProcess && !targetIsCross) {
-            MapChangeMapResp okResp = MapChangeMapResp.newBuilder()
+            MapChangeMapResp mapChangeMapResp = MapChangeMapResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMapId(targetMap.id)
+                    .setMapId(targetMapConfig.id)
                     .setIsCross(false)
                     .setLineId(preferredLineId)
                     .build();
-            ErrorCode backErr = playerService.initiateTransferBackToHome(
-                    actor,
-                    targetMap.id,
+            ErrorCode transferBackError = playerService.callHomeGameInitiateTransferBack(
+                    playerActor,
+                    targetMapConfig.id,
                     preferredLineId,
                     spawnX,
                     spawnY,
-                    okResp
+                    mapChangeMapResp
             );
-            if (backErr != ErrorCode.ErrOk) {
-                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(backErr).build());
+            if (transferBackError != ErrorCode.ErrOk) {
+                playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(transferBackError).build());
             }
             return;
         }
 
         // 5. 同进程切图（本服 map1 <-> map2，或跨服内同进程切换跨服公共图）
-        SubLineRouteResult route = mapActorManager.routeLine(targetMap.id, preferredLineId, false, ignoreLoad);
-        if (!route.isOk()) {
-            playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(route.code()).build());
+        SubLineRouteResult routeResult = mapActorManager.routeLine(targetMapConfig.id, preferredLineId, false, ignoreLoad);
+        if (!routeResult.isOk()) {
+            playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(routeResult.code()).build());
             return;
         }
-        playerService.leaveCurrentMap(player);
+        playerService.callMapActorLeaveCurrent(player);
         player.bindMapInCurrentProcess(
-                targetMap.id,
-                route.lineId(),
-                route.mapIndex(),
+                targetMapConfig.id,
+                routeResult.lineId(),
+                routeResult.mapIndex(),
                 targetIsCross,
                 spawnX,
                 spawnY,
-                route.reservationToken()
+                routeResult.reservationToken()
         );
 
         String lineLabel = player.getCurrentLineId() > 0 ? (" " + player.getCurrentLineId() + "线") : "";
         playerService.postToClient(player, MapChangeMapResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setMapId(targetMap.id)
+                .setMapId(targetMapConfig.id)
                 .setIsCross(targetIsCross)
                 .setLineId(player.getCurrentLineId())
                 .build());
         playerService.postToClient(player, MapSwitchPush.newBuilder()
-                .setMapId(targetMap.id)
+                .setMapId(targetMapConfig.id)
                 .setMapIndex(player.getCurrentMapIndex())
                 .setIsCross(targetIsCross)
                 .setLineId(player.getCurrentLineId())
-                .setReason("已传送至【" + targetMap.name + lineLabel + "】")
+                .setReason("已传送至【" + targetMapConfig.name + lineLabel + "】")
                 .build());
         playerService.syncFullPlayerState(player, false);
     }
@@ -390,51 +400,55 @@ public final class MapGameplayManager implements IService {
     /*
      功能：处理玩家在同进程地图内拾取地面掉落物品。
      */
-    public void handleMapPickItem(PlayerActor actor, MapPickItemReq req) {
+    public void handleMapPickItem(PlayerActor playerActor, MapPickItemReq mapPickItemReq) {
         // 1. 构造拾取掉落请求并同进程直调当前 MapActor 结算拾取
-        Player player = actor.getState().getPlayer();
-        MapActorPickItemAsk ask = MapActorPickItemAsk.newBuilder()
+        Player player = playerActor.getState().getPlayer();
+        MapActorPickItemAsk mapActorPickItemAsk = MapActorPickItemAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
-                .setEntityId(req.getEntityId())
+                .setEntityId(mapPickItemReq.getEntityId())
                 .build();
-        MapActorPickItemAnswer ans = mapActorManager.pickItem(ask);
+        MapActorPickItemAnswer mapActorPickItemAnswer = mapActorManager.callMapActorPickItem(mapActorPickItemAsk);
 
         // 2. 组装拾取结果并回包客户端
-        MapPickItemResp resp = ans != null
-                ? MapPickItemResp.newBuilder().setCode(ans.getCode()).setItemId(ans.getItemId()).setNum(ans.getNum()).build()
+        MapPickItemResp mapPickItemResp = mapActorPickItemAnswer != null
+                ? MapPickItemResp.newBuilder()
+                        .setCode(mapActorPickItemAnswer.getCode())
+                        .setItemId(mapActorPickItemAnswer.getItemId())
+                        .setNum(mapActorPickItemAnswer.getNum())
+                        .build()
                 : MapPickItemResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
-        playerService.postToClient(player, resp);
+        playerService.postToClient(player, mapPickItemResp);
     }
 
     /*
      功能：处理查看同进程场景内目标玩家详情。
      */
-    public void handleMapInspectPlayer(PlayerActor actor, MapInspectPlayerReq req) {
+    public void handleMapInspectPlayer(PlayerActor playerActor, MapInspectPlayerReq mapInspectPlayerReq) {
         // 1. 同进程直调当前 MapActor 查询目标玩家资料
-        Player player = actor.getState().getPlayer();
-        MapActorInspectAsk ask = MapActorInspectAsk.newBuilder()
+        Player player = playerActor.getState().getPlayer();
+        MapActorInspectAsk mapActorInspectAsk = MapActorInspectAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
-                .setEntityId(req.getEntityId())
+                .setEntityId(mapInspectPlayerReq.getEntityId())
                 .build();
-        MapActorInspectAnswer ans = mapActorManager.inspectPlayer(ask);
+        MapActorInspectAnswer mapActorInspectAnswer = mapActorManager.callMapActorInspectPlayer(mapActorInspectAsk);
 
         // 2. 回包目标玩家资料或未找到错误码
-        MapInspectPlayerResp resp = ans != null
-                ? ans.getResp()
+        MapInspectPlayerResp mapInspectPlayerResp = mapActorInspectAnswer != null
+                ? mapActorInspectAnswer.getResp()
                 : MapInspectPlayerResp.newBuilder().setCode(ErrorCode.RoleNotFound).build();
-        playerService.postToClient(player, resp);
+        playerService.postToClient(player, mapInspectPlayerResp);
     }
 
     /*
      功能：向 Center 发起跨服副本匹配并携带当前实际在线节点 ID。
      */
-    public void handleCopyMatchStart(PlayerActor actor, MapCopyMatchStartReq req) {
+    public void handleCopyMatchStart(PlayerActor playerActor, MapCopyMatchStartReq mapCopyMatchStartReq) {
         // 1. 解析副本传送门 ID 与当前实际在线节点 ID，向 Center 提交跨服匹配
-        Player player = actor.getState().getPlayer();
-        int doorId = req.getDoorId() > 0 ? req.getDoorId() : 2;
+        Player player = playerActor.getState().getPlayer();
+        int doorId = mapCopyMatchStartReq.getDoorId() > 0 ? mapCopyMatchStartReq.getDoorId() : 2;
         int currentNodeId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : player.getSectorId();
-        CenterStartCopyMatchAnswer ans = Cluster.callCenter(stub -> stub.startCopyMatch(
+        CenterStartCopyMatchAnswer centerStartCopyMatchAnswer = Cluster.callCenter(stub -> stub.startCopyMatch(
                 CenterStartCopyMatchAsk.newBuilder()
                         .setRoleId(player.getPlayerId())
                         .setSectorId(player.getSectorId())
@@ -445,12 +459,14 @@ public final class MapGameplayManager implements IService {
         ));
 
         // 2. 匹配受理成功时记录本地匹配状态并回包客户端
-        ErrorCode code = ans != null ? ans.getCode() : ErrorCode.ErrServerBusy;
-        if (code == ErrorCode.ErrOk) {
+        ErrorCode errorCode = centerStartCopyMatchAnswer != null
+                ? centerStartCopyMatchAnswer.getCode()
+                : ErrorCode.ErrServerBusy;
+        if (errorCode == ErrorCode.ErrOk) {
             player.setMatchingCopyDoorId(doorId);
         }
         playerService.postToClient(player, MapCopyMatchStartResp.newBuilder()
-                .setCode(code)
+                .setCode(errorCode)
                 .setDoorId(doorId)
                 .build());
     }
@@ -458,128 +474,132 @@ public final class MapGameplayManager implements IService {
     /*
      功能：向 Center 取消跨服副本匹配并清空本地匹配状态。
      */
-    public void handleCopyMatchCancel(PlayerActor actor, MapCopyMatchCancelReq req) {
-        Player player = actor.getState().getPlayer();
-        CenterCancelCopyMatchAnswer ans = Cluster.callCenter(stub -> stub.cancelCopyMatch(
+    public void handleCopyMatchCancel(PlayerActor playerActor, MapCopyMatchCancelReq mapCopyMatchCancelReq) {
+        Player player = playerActor.getState().getPlayer();
+        CenterCancelCopyMatchAnswer centerCancelCopyMatchAnswer = Cluster.callCenter(stub -> stub.cancelCopyMatch(
                 CenterCancelCopyMatchAsk.newBuilder()
                         .setRoleId(player.getPlayerId())
                         .setSectorId(player.getSectorId())
                         .build()
         ));
         player.setMatchingCopyDoorId(0);
-        ErrorCode code = ans != null ? ans.getCode() : ErrorCode.ErrOk;
-        playerService.postToClient(player, MapCopyMatchCancelResp.newBuilder().setCode(code).build());
+        ErrorCode errorCode = centerCancelCopyMatchAnswer != null
+                ? centerCancelCopyMatchAnswer.getCode()
+                : ErrorCode.ErrOk;
+        playerService.postToClient(player, MapCopyMatchCancelResp.newBuilder().setCode(errorCode).build());
     }
 
     /*
      功能：处理玩家原地金币复活或免费回比奇安全区满血复活（跨服内回城复活自动触发回服迁移）。
      */
-    public void handleMapRespawn(PlayerActor actor, MapRespawnReq req) {
+    public void handleMapRespawn(PlayerActor playerActor, MapRespawnReq mapRespawnReq) {
         // 1. 若选择原地复活则先校验金币余额，并同进程直调 MapActor 执行复活结算
-        Player player = actor.getState().getPlayer();
-        GlobalConfig global = LegendConfigModule.getGlobal();
-        if (req.getInPlace() && player.getDbRole().getGold() < global.respawnInPlaceGold) {
+        Player player = playerActor.getState().getPlayer();
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
+        if (mapRespawnReq.getInPlace() && player.getDbRole().getGold() < globalConfig.respawnInPlaceGold) {
             playerService.postToClient(player, MapRespawnResp.newBuilder().setCode(ErrorCode.GoldNotEnough).build());
             return;
         }
 
-        MapActorRespawnAsk ask = MapActorRespawnAsk.newBuilder()
+        MapActorRespawnAsk mapActorRespawnAsk = MapActorRespawnAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
-                .setInPlace(req.getInPlace())
+                .setInPlace(mapRespawnReq.getInPlace())
                 .build();
-        MapActorRespawnAnswer ans = mapActorManager.respawn(ask);
-        if (ans == null || ans.getCode() != ErrorCode.ErrOk) {
-            ErrorCode err = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
-            playerService.postToClient(player, MapRespawnResp.newBuilder().setCode(err).build());
+        MapActorRespawnAnswer mapActorRespawnAnswer = mapActorManager.callMapActorRespawn(mapActorRespawnAsk);
+        if (mapActorRespawnAnswer == null || mapActorRespawnAnswer.getCode() != ErrorCode.ErrOk) {
+            ErrorCode errorCode = mapActorRespawnAnswer != null
+                    ? mapActorRespawnAnswer.getCode()
+                    : ErrorCode.MapNotFound;
+            playerService.postToClient(player, MapRespawnResp.newBuilder().setCode(errorCode).build());
             return;
         }
 
         // 2. 原地复活分支：扣减金币、更新血蓝并回包
-        if (req.getInPlace()) {
-            player.getDbRole().setGold(player.getDbRole().getGold() - global.respawnInPlaceGold);
-            player.getDbRole().setHp(ans.getHp());
-            player.getDbRole().setMp(ans.getMp());
+        if (mapRespawnReq.getInPlace()) {
+            player.getDbRole().setGold(player.getDbRole().getGold() - globalConfig.respawnInPlaceGold);
+            player.getDbRole().setHp(mapActorRespawnAnswer.getHp());
+            player.getDbRole().setMp(mapActorRespawnAnswer.getMp());
             playerService.postToClient(player, MapRespawnResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
                     .setMapId(player.getDbRole().getMapId())
-                    .setX(ans.getX())
-                    .setY(ans.getY())
-                    .setHp(ans.getHp())
-                    .setMp(ans.getMp())
+                    .setX(mapActorRespawnAnswer.getX())
+                    .setY(mapActorRespawnAnswer.getY())
+                    .setHp(mapActorRespawnAnswer.getHp())
+                    .setMp(mapActorRespawnAnswer.getMp())
                     .build());
             playerService.syncFullPlayerState(player, false);
             return;
         }
 
         // 3. 免费安全区回城复活分支：跨服内触发回服迁移，本服内路由至比奇安全区分线
-        player.getDbRole().setHp(ans.getHp());
-        player.getDbRole().setMp(ans.getMp());
+        player.getDbRole().setHp(mapActorRespawnAnswer.getHp());
+        player.getDbRole().setMp(mapActorRespawnAnswer.getMp());
         if (player.isCrossServer()) {
             player.setEnteredMap(false);
-            MapRespawnResp respawnResp = MapRespawnResp.newBuilder()
+            MapRespawnResp mapRespawnResp = MapRespawnResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMapId(global.safeZoneMapId)
-                    .setX(global.safeZoneCenterX)
-                    .setY(global.safeZoneCenterY)
-                    .setHp(ans.getHp())
-                    .setMp(ans.getMp())
+                    .setMapId(globalConfig.safeZoneMapId)
+                    .setX(globalConfig.safeZoneCenterX)
+                    .setY(globalConfig.safeZoneCenterY)
+                    .setHp(mapActorRespawnAnswer.getHp())
+                    .setMp(mapActorRespawnAnswer.getMp())
                     .build();
-            ErrorCode backErr = playerService.initiateTransferBackToHome(
-                    actor,
-                    global.safeZoneMapId,
+            ErrorCode transferBackError = playerService.callHomeGameInitiateTransferBack(
+                    playerActor,
+                    globalConfig.safeZoneMapId,
                     0,
-                    global.safeZoneCenterX,
-                    global.safeZoneCenterY,
-                    respawnResp
+                    globalConfig.safeZoneCenterX,
+                    globalConfig.safeZoneCenterY,
+                    mapRespawnResp
             );
-            if (backErr != ErrorCode.ErrOk) {
-                playerService.postToClient(player, MapRespawnResp.newBuilder().setCode(backErr).build());
+            if (transferBackError != ErrorCode.ErrOk) {
+                playerService.postToClient(player, MapRespawnResp.newBuilder().setCode(transferBackError).build());
             }
             return;
         }
 
-        boolean needSwitchMap = player.getDbRole().getMapId() != global.safeZoneMapId;
+        boolean needSwitchMap = player.getDbRole().getMapId() != globalConfig.safeZoneMapId;
         if (needSwitchMap) {
             player.setEnteredMap(false);
-            SubLineRouteResult route = mapActorManager.routeLine(global.safeZoneMapId, 0, false, false);
-            if (route.isOk()) {
+            SubLineRouteResult routeResult = mapActorManager.routeLine(globalConfig.safeZoneMapId, 0, false, false);
+            if (routeResult.isOk()) {
                 player.bindLocalMap(
-                        global.safeZoneMapId,
-                        route.lineId(),
-                        route.mapIndex(),
-                        global.safeZoneCenterX,
-                        global.safeZoneCenterY,
-                        route.reservationToken()
+                        globalConfig.safeZoneMapId,
+                        routeResult.lineId(),
+                        routeResult.mapIndex(),
+                        globalConfig.safeZoneCenterX,
+                        globalConfig.safeZoneCenterY,
+                        routeResult.reservationToken()
                 );
             } else {
-                player.bindLocalMap(global.safeZoneMapId, global.safeZoneCenterX, global.safeZoneCenterY);
+                player.bindLocalMap(globalConfig.safeZoneMapId, globalConfig.safeZoneCenterX, globalConfig.safeZoneCenterY);
             }
             playerService.postToClient(player, MapRespawnResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMapId(global.safeZoneMapId)
-                    .setX(global.safeZoneCenterX)
-                    .setY(global.safeZoneCenterY)
-                    .setHp(ans.getHp())
-                    .setMp(ans.getMp())
+                    .setMapId(globalConfig.safeZoneMapId)
+                    .setX(globalConfig.safeZoneCenterX)
+                    .setY(globalConfig.safeZoneCenterY)
+                    .setHp(mapActorRespawnAnswer.getHp())
+                    .setMp(mapActorRespawnAnswer.getMp())
                     .build());
             playerService.postToClient(player, MapSwitchPush.newBuilder()
-                    .setMapId(global.safeZoneMapId)
+                    .setMapId(globalConfig.safeZoneMapId)
                     .setMapIndex(player.getCurrentMapIndex())
                     .setIsCross(false)
                     .setLineId(player.getCurrentLineId())
                     .setReason("已在比奇安全区满血复活")
                     .build());
         } else {
-            player.getDbRole().setX(ans.getX());
-            player.getDbRole().setY(ans.getY());
+            player.getDbRole().setX(mapActorRespawnAnswer.getX());
+            player.getDbRole().setY(mapActorRespawnAnswer.getY());
             playerService.postToClient(player, MapRespawnResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMapId(global.safeZoneMapId)
-                    .setX(ans.getX())
-                    .setY(ans.getY())
-                    .setHp(ans.getHp())
-                    .setMp(ans.getMp())
+                    .setMapId(globalConfig.safeZoneMapId)
+                    .setX(mapActorRespawnAnswer.getX())
+                    .setY(mapActorRespawnAnswer.getY())
+                    .setHp(mapActorRespawnAnswer.getHp())
+                    .setMp(mapActorRespawnAnswer.getMp())
                     .build());
         }
         playerService.syncFullPlayerState(player, false);
@@ -588,12 +608,12 @@ public final class MapGameplayManager implements IService {
     /*
      功能：只读查询指定或当前静态地图的活跃分线列表（本进程归属地图直读本地，本服查跨服图经 Center 查询）。
      */
-    public void handleMapLineList(PlayerActor actor, MapLineListReq req) {
+    public void handleMapLineList(PlayerActor playerActor, MapLineListReq mapLineListReq) {
         // 1. 解析目标地图 ID 并校验该地图是否支持分线
-        Player player = actor.getState().getPlayer();
-        int targetMapId = req.getMapId() > 0 ? req.getMapId() : player.getDbRole().getMapId();
-        MapConfig mapCfg = LegendConfigModule.getMap(targetMapId);
-        if (mapCfg == null || !MapLineIdCodec.supportsSubLine(mapCfg)) {
+        Player player = playerActor.getState().getPlayer();
+        int targetMapId = mapLineListReq.getMapId() > 0 ? mapLineListReq.getMapId() : player.getDbRole().getMapId();
+        MapConfig mapConfig = LegendConfigModule.getMap(targetMapId);
+        if (mapConfig == null || !MapLineIdCodec.supportsSubLine(mapConfig)) {
             playerService.postToClient(player, MapLineListResp.newBuilder()
                     .setCode(ErrorCode.MapLineNotSupported)
                     .setMapId(targetMapId)
@@ -603,15 +623,17 @@ public final class MapGameplayManager implements IService {
         int currentLineId = player.getDbRole().getMapId() == targetMapId ? player.getCurrentLineId() : 0;
 
         // 2. 若在本服查询跨服公共图分线，则经 Center 转发查询
-        boolean mapOwnedBySelf = (mapCfg.isCross == 1) == player.isCrossServer();
-        if (!mapOwnedBySelf && mapCfg.isCross == 1) {
-            CenterQueryCrossLinesAnswer ans = Cluster.callCenter(stub -> stub.queryCrossMapLines(
+        boolean mapOwnedBySelf = (mapConfig.isCross == 1) == player.isCrossServer();
+        if (!mapOwnedBySelf && mapConfig.isCross == 1) {
+            CenterQueryCrossLinesAnswer centerQueryCrossLinesAnswer = Cluster.callCenter(stub -> stub.queryCrossMapLines(
                     CenterQueryCrossLinesAsk.newBuilder().setMapId(targetMapId).build()
             ));
-            if (ans == null || ans.getCode() != ErrorCode.ErrOk) {
-                ErrorCode err = ans != null ? ans.getCode() : ErrorCode.ErrServerBusy;
+            if (centerQueryCrossLinesAnswer == null || centerQueryCrossLinesAnswer.getCode() != ErrorCode.ErrOk) {
+                ErrorCode errorCode = centerQueryCrossLinesAnswer != null
+                        ? centerQueryCrossLinesAnswer.getCode()
+                        : ErrorCode.ErrServerBusy;
                 playerService.postToClient(player, MapLineListResp.newBuilder()
-                        .setCode(err)
+                        .setCode(errorCode)
                         .setMapId(targetMapId)
                         .build());
                 return;
@@ -620,8 +642,8 @@ public final class MapGameplayManager implements IService {
                     .setCode(ErrorCode.ErrOk)
                     .setMapId(targetMapId)
                     .setCurrentLineId(currentLineId)
-                    .setMaxLines(ans.getMaxLines())
-                    .addAllLines(ans.getLinesList())
+                    .setMaxLines(centerQueryCrossLinesAnswer.getMaxLines())
+                    .addAllLines(centerQueryCrossLinesAnswer.getLinesList())
                     .build());
             return;
         }
@@ -632,7 +654,7 @@ public final class MapGameplayManager implements IService {
                 .setCode(ErrorCode.ErrOk)
                 .setMapId(targetMapId)
                 .setCurrentLineId(currentLineId)
-                .setMaxLines(MapLineIdCodec.resolveMaxLines(mapCfg))
+                .setMaxLines(MapLineIdCodec.resolveMaxLines(mapConfig))
                 .addAllLines(lines)
                 .build());
     }
@@ -640,53 +662,58 @@ public final class MapGameplayManager implements IService {
     /*
      功能：处理玩家手动切换分线或一键跟随队长分线（始终在同进程完成分线切换）。
      */
-    public void handleMapSwitchLine(PlayerActor actor, MapSwitchLineReq req) {
-        Player player = actor.getState().getPlayer();
-        MapSwitchLineResp resp = doSwitchLine(player, req.getTargetLineId(), req.getFollowTeamLeader(), false);
-        playerService.postToClient(player, resp);
+    public void handleMapSwitchLine(PlayerActor playerActor, MapSwitchLineReq mapSwitchLineReq) {
+        Player player = playerActor.getState().getPlayer();
+        MapSwitchLineResp mapSwitchLineResp = doSwitchLine(
+                player,
+                mapSwitchLineReq.getTargetLineId(),
+                mapSwitchLineReq.getFollowTeamLeader(),
+                false
+        );
+        playerService.postToClient(player, mapSwitchLineResp);
     }
 
     /*
      功能：GM 调试切线（忽略切线冷却与软人数上限）。
      */
-    public String executeGmSwitchLine(PlayerActor actor, int targetLineId) {
-        Player player = actor.getState().getPlayer();
-        MapSwitchLineResp resp = doSwitchLine(player, targetLineId, false, true);
-        if (resp.getCode() == ErrorCode.ErrOk) {
-            return "GM 已原地切换至【" + resp.getLineId() + "线】(mapIndex=" + resp.getMapIndex() + ")";
+    public String executeGmSwitchLine(PlayerActor playerActor, int targetLineId) {
+        Player player = playerActor.getState().getPlayer();
+        MapSwitchLineResp mapSwitchLineResp = doSwitchLine(player, targetLineId, false, true);
+        if (mapSwitchLineResp.getCode() == ErrorCode.ErrOk) {
+            return "GM 已原地切换至【" + mapSwitchLineResp.getLineId() + "线】(mapIndex=" + mapSwitchLineResp.getMapIndex() + ")";
         }
-        return "GM 切线失败: code=" + resp.getCode().name();
+        return "GM 切线失败: code=" + mapSwitchLineResp.getCode().name();
     }
 
     /*
      功能：GM 调试输出当前地图分线总览文本。
      */
-    public String formatGmSubLineSummary(PlayerActor actor) {
-        Player player = actor.getState().getPlayer();
+    public String formatGmSubLineSummary(PlayerActor playerActor) {
+        Player player = playerActor.getState().getPlayer();
         int mapId = player.getDbRole().getMapId();
-        MapConfig mapCfg = LegendConfigModule.getMap(mapId);
-        if (mapCfg == null || !MapLineIdCodec.supportsSubLine(mapCfg)) {
+        MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+        if (mapConfig == null || !MapLineIdCodec.supportsSubLine(mapConfig)) {
             return "当前地图（mapId=" + mapId + "）不支持分线";
         }
         List<MapLineInfo> lines = mapActorManager.queryLines(mapId);
-        StringBuilder sb = new StringBuilder();
-        sb.append(mapCfg.name).append("（当前 ").append(player.getCurrentLineId())
-                .append("线，上限 ").append(MapLineIdCodec.resolveMaxLines(mapCfg)).append("线）：");
-        for (MapLineInfo info : lines) {
-            String loadText = switch (info.getLoad()) {
+        StringBuilder stringBuilder = new StringBuilder();
+        stringBuilder.append(mapConfig.name).append("（当前 ").append(player.getCurrentLineId())
+                .append("线，上限 ").append(MapLineIdCodec.resolveMaxLines(mapConfig)).append("线）：");
+        for (MapLineInfo mapLineInfo : lines) {
+            String loadText = switch (mapLineInfo.getLoad()) {
                 case LineLoadFull -> "爆满";
                 case LineLoadHeavy -> "繁忙";
                 default -> "流畅";
             };
-            sb.append(" [").append(info.getLineId()).append("线 ")
-                    .append(info.getPlayerCount()).append("/").append(info.getMaxPlayers())
+            stringBuilder.append(" [").append(mapLineInfo.getLineId()).append("线 ")
+                    .append(mapLineInfo.getPlayerCount()).append("/").append(mapLineInfo.getMaxPlayers())
                     .append(" ").append(loadText);
-            if (info.getHasBoss()) {
-                sb.append(info.getBossAlive() ? " Boss存活" : " Boss冷却中");
+            if (mapLineInfo.getHasBoss()) {
+                stringBuilder.append(mapLineInfo.getBossAlive() ? " Boss存活" : " Boss冷却中");
             }
-            sb.append("]");
+            stringBuilder.append("]");
         }
-        return sb.toString();
+        return stringBuilder.toString();
     }
 
     private MapSwitchLineResp doSwitchLine(
@@ -697,25 +724,25 @@ public final class MapGameplayManager implements IService {
     ) {
         // 1. 校验地图支持切线、角色存活与非 GM 切线冷却时间
         int mapId = player.getDbRole().getMapId();
-        MapConfig mapCfg = LegendConfigModule.getMap(mapId);
-        if (mapCfg == null || !MapLineIdCodec.supportsSubLine(mapCfg) || (!gmBypass && mapCfg.allowSwitchLine != 1)) {
+        MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+        if (mapConfig == null || !MapLineIdCodec.supportsSubLine(mapConfig) || (!gmBypass && mapConfig.allowSwitchLine != 1)) {
             return MapSwitchLineResp.newBuilder().setCode(ErrorCode.MapLineNotSupported).setMapId(mapId).build();
         }
         if (player.getDbRole().getHp() <= 0) {
             return MapSwitchLineResp.newBuilder().setCode(ErrorCode.MapRoleDead).setMapId(mapId).build();
         }
 
-        GlobalConfig global = LegendConfigModule.getGlobal();
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
         long nowMillis = GameClock.nowMillis();
-        long cdMillis = Math.max(1, global.switchLineCdSec) * 1000L;
+        long cooldownMillis = Math.max(1, globalConfig.switchLineCdSec) * 1000L;
         if (!gmBypass && player.getLastSwitchLineMillis() > 0L) {
-            long cdEnd = player.getLastSwitchLineMillis() + cdMillis;
-            if (nowMillis < cdEnd) {
+            long cooldownEndMillis = player.getLastSwitchLineMillis() + cooldownMillis;
+            if (nowMillis < cooldownEndMillis) {
                 return MapSwitchLineResp.newBuilder()
                         .setCode(ErrorCode.MapLineCooldown)
                         .setMapId(mapId)
                         .setLineId(player.getCurrentLineId())
-                        .setCdEndMillis(cdEnd)
+                        .setCdEndMillis(cooldownEndMillis)
                         .build();
             }
         }
@@ -727,15 +754,18 @@ public final class MapGameplayManager implements IService {
             if (player.getTeamId() <= 0L) {
                 return MapSwitchLineResp.newBuilder().setCode(ErrorCode.TeamNotIn).setMapId(mapId).build();
             }
-            CenterTeamLeaderLocAnswer leaderLoc = queryLeaderLocation(player);
-            if (leaderLoc == null || !leaderLoc.getHasLeader() || !leaderLoc.getOnline()) {
+            CenterTeamLeaderLocAnswer centerTeamLeaderLocAnswer = queryLeaderLocation(player);
+            if (centerTeamLeaderLocAnswer == null || !centerTeamLeaderLocAnswer.getHasLeader()
+                    || !centerTeamLeaderLocAnswer.getOnline()) {
                 return MapSwitchLineResp.newBuilder().setCode(ErrorCode.MapLineNotFound).setMapId(mapId).build();
             }
-            boolean sameScope = mapCfg.isCross == 1 || leaderLoc.getLeaderSectorId() == player.getSectorId();
-            if (!sameScope || leaderLoc.getMapId() != mapId || leaderLoc.getLineId() <= 0) {
+            boolean sameScope = mapConfig.isCross == 1
+                    || centerTeamLeaderLocAnswer.getLeaderSectorId() == player.getSectorId();
+            if (!sameScope || centerTeamLeaderLocAnswer.getMapId() != mapId
+                    || centerTeamLeaderLocAnswer.getLineId() <= 0) {
                 return MapSwitchLineResp.newBuilder().setCode(ErrorCode.MapLineNotFound).setMapId(mapId).build();
             }
-            targetLineId = leaderLoc.getLineId();
+            targetLineId = centerTeamLeaderLocAnswer.getLineId();
             ignoreLoad = true;
         }
 
@@ -754,33 +784,33 @@ public final class MapGameplayManager implements IService {
         // 3. 同进程内预占目标分线、离旧线并原地保留坐标绑定新分线
         int keepX = player.getDbRole().getX();
         int keepY = player.getDbRole().getY();
-        SubLineRouteResult route = mapActorManager.routeLine(mapId, targetLineId, true, ignoreLoad);
-        if (!route.isOk()) {
-            return MapSwitchLineResp.newBuilder().setCode(route.code()).setMapId(mapId).build();
+        SubLineRouteResult routeResult = mapActorManager.routeLine(mapId, targetLineId, true, ignoreLoad);
+        if (!routeResult.isOk()) {
+            return MapSwitchLineResp.newBuilder().setCode(routeResult.code()).setMapId(mapId).build();
         }
-        playerService.leaveCurrentMap(player);
+        playerService.callMapActorLeaveCurrent(player);
         player.bindMapInCurrentProcess(
                 mapId,
-                route.lineId(),
-                route.mapIndex(),
-                mapCfg.isCross == 1,
+                routeResult.lineId(),
+                routeResult.mapIndex(),
+                mapConfig.isCross == 1,
                 keepX,
                 keepY,
-                route.reservationToken()
+                routeResult.reservationToken()
         );
 
         // 4. 刷新切线冷却、推送切图通知与同步全量状态后返回切线响应
         if (!gmBypass) {
             player.setLastSwitchLineMillis(nowMillis);
         }
-        long cdEndMillis = nowMillis + cdMillis;
+        long cooldownEndMillis = nowMillis + cooldownMillis;
         playerService.postToClient(player, MapSwitchPush.newBuilder()
                 .setMapId(mapId)
                 .setMapIndex(player.getCurrentMapIndex())
-                .setIsCross(mapCfg.isCross == 1)
+                .setIsCross(mapConfig.isCross == 1)
                 .setLineId(player.getCurrentLineId())
                 .setReason((followTeamLeader ? "已跟随队长切换至【" : "已切换至【")
-                        + mapCfg.name + " " + player.getCurrentLineId() + "线】")
+                        + mapConfig.name + " " + player.getCurrentLineId() + "线】")
                 .build());
         playerService.syncFullPlayerState(player, false);
         return MapSwitchLineResp.newBuilder()
@@ -788,7 +818,7 @@ public final class MapGameplayManager implements IService {
                 .setMapId(mapId)
                 .setLineId(player.getCurrentLineId())
                 .setMapIndex(player.getCurrentMapIndex())
-                .setCdEndMillis(cdEndMillis)
+                .setCdEndMillis(cooldownEndMillis)
                 .build();
     }
 

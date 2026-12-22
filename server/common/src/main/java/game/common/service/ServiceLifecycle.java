@@ -86,11 +86,11 @@ public final class ServiceLifecycle {
             for (IService service : closingServices) {
                 try {
                     service.onShutdown();
-                } catch (Throwable ex) {
-                    logger.error("单例组件关闭失败: {}", service.getClass().getName(), ex);
-                    RuntimeException wrapped = (ex instanceof RuntimeException runtimeEx)
-                            ? runtimeEx
-                            : new RuntimeException("单例组件关闭失败: " + service.getClass().getName(), ex);
+                } catch (Throwable throwable) {
+                    logger.error("单例组件关闭失败: {}", service.getClass().getName(), throwable);
+                    RuntimeException wrapped = (throwable instanceof RuntimeException runtimeException)
+                            ? runtimeException
+                            : new RuntimeException("单例组件关闭失败: " + service.getClass().getName(), throwable);
                     if (failure == null) {
                         failure = wrapped;
                     } else {

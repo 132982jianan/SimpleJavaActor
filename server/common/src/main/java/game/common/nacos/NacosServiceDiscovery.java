@@ -44,63 +44,63 @@ public final class NacosServiceDiscovery {
     /*
      功能：按指定节点类型列表拉取初始健康实例并注册 Nacos 变更订阅。
      */
-    public static void start(List<NodeKind> kinds) {
-        NamingService naming = NacosClient.getNamingService();
-        if (naming == null) {
+    public static void start(List<NodeKind> nodeKinds) {
+        NamingService namingService = NacosClient.getNamingService();
+        if (namingService == null) {
             throw new IllegalStateException("Nacos NamingService 未初始化");
         }
         String group = NacosClient.getConfig().getGroup();
-        for (NodeKind kind : kinds) {
+        for (NodeKind nodeKind : nodeKinds) {
             List<Instance> initialInstances = NacosClient.awaitStartup(
-                    "查询 " + kind + " 节点",
-                    () -> naming.getAllInstances(kind.name(), group)
+                    "查询 " + nodeKind + " 节点",
+                    () -> namingService.getAllInstances(nodeKind.name(), group)
             );
-            refreshInstances(kind, initialInstances);
+            refreshInstances(nodeKind, initialInstances);
 
             EventListener listener = event -> {
                 if (event instanceof NamingEvent namingEvent) {
-                    refreshInstances(kind, namingEvent.getInstances());
+                    refreshInstances(nodeKind, namingEvent.getInstances());
                 }
             };
-            NacosClient.awaitStartup("订阅 " + kind + " 节点", () -> {
-                naming.subscribe(kind.name(), group, listener);
+            NacosClient.awaitStartup("订阅 " + nodeKind + " 节点", () -> {
+                namingService.subscribe(nodeKind.name(), group, listener);
                 return Boolean.TRUE;
             });
         }
-        logger.info("Nacos 服务发现启动完成，监听类型: {}", kinds);
+        logger.info("Nacos 服务发现启动完成，监听类型: {}", nodeKinds);
     }
 
-    private static void refreshInstances(NodeKind kind, List<Instance> instances) {
+    private static void refreshInstances(NodeKind nodeKind, List<Instance> instances) {
         Map<NodeId, NodeInfo> nodeId2HealthyNodeInfoMap = new LinkedHashMap<>();
         if (instances != null) {
             for (Instance nacosInstance : instances) {
                 if (!nacosInstance.isHealthy() || !nacosInstance.isEnabled() || nacosInstance.getWeight() <= 0.0) {
                     continue;
                 }
-                NodeInfo nodeInfo = NodeInfo.fromNacosInstance(kind, nacosInstance);
+                NodeInfo nodeInfo = NodeInfo.fromNacosInstance(nodeKind, nacosInstance);
                 if (nodeInfo != null) {
                     nodeId2HealthyNodeInfoMap.put(nodeInfo.nodeId(), nodeInfo);
                 }
             }
         }
-        nodeKind2NodeInfoMap.put(kind, Collections.unmodifiableMap(nodeId2HealthyNodeInfoMap));
+        nodeKind2NodeInfoMap.put(nodeKind, Collections.unmodifiableMap(nodeId2HealthyNodeInfoMap));
         logger.debug(
                 "Nacos 实例刷新: kind={}, healthyCount={}, ids={}",
-                kind,
+                nodeKind,
                 nodeId2HealthyNodeInfoMap.size(),
                 nodeId2HealthyNodeInfoMap.keySet()
         );
-        CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(kind);
+        CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(nodeKind);
         if (subscribers != null) {
             for (INodeChangeSubscriber subscriber : subscribers) {
                 try {
-                    subscriber.onNodesChanged(kind);
-                } catch (Throwable ex) {
+                    subscriber.onNodesChanged(nodeKind);
+                } catch (Throwable throwable) {
                     logger.error(
                             "Nacos 节点变更回调异常: kind={}, subscriber={}",
-                            kind,
+                            nodeKind,
                             subscriber.getClass().getName(),
-                            ex
+                            throwable
                     );
                 }
             }
@@ -110,15 +110,15 @@ public final class NacosServiceDiscovery {
     /*
      功能：为指定节点类型注册本地节点实例变更回调监听器。
      */
-    public static void subscribe(NodeKind kind, INodeChangeSubscriber subscriber) {
-        nodeKind2SubscriberListMap.computeIfAbsent(kind, ignored -> new CopyOnWriteArrayList<>()).add(subscriber);
+    public static void subscribe(NodeKind nodeKind, INodeChangeSubscriber subscriber) {
+        nodeKind2SubscriberListMap.computeIfAbsent(nodeKind, ignored -> new CopyOnWriteArrayList<>()).add(subscriber);
     }
 
     /*
      功能：取消指定节点类型的本地变更回调监听器。
      */
-    public static void unsubscribe(NodeKind kind, INodeChangeSubscriber subscriber) {
-        CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(kind);
+    public static void unsubscribe(NodeKind nodeKind, INodeChangeSubscriber subscriber) {
+        CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(nodeKind);
         if (subscribers != null) {
             subscribers.remove(subscriber);
         }
@@ -127,15 +127,15 @@ public final class NacosServiceDiscovery {
     /*
      功能：获取指定节点类型当前缓存的全部健康节点映射。
      */
-    public static Map<NodeId, NodeInfo> getNodes(NodeKind kind) {
-        return nodeKind2NodeInfoMap.getOrDefault(kind, Map.of());
+    public static Map<NodeId, NodeInfo> getNodes(NodeKind nodeKind) {
+        return nodeKind2NodeInfoMap.getOrDefault(nodeKind, Map.of());
     }
 
     /*
      功能：按节点类型与节点 ID 查询单个健康节点信息。
      */
-    public static NodeInfo getNode(NodeKind kind, NodeId nodeId) {
-        return getNodes(kind).get(nodeId);
+    public static NodeInfo getNode(NodeKind nodeKind, NodeId nodeId) {
+        return getNodes(nodeKind).get(nodeId);
     }
 
     /*
@@ -172,7 +172,7 @@ public final class NacosServiceDiscovery {
         if (nodes.isEmpty()) {
             return null;
         }
-        nodes.sort(Comparator.comparingInt(info -> info.nodeId().id()));
+        nodes.sort(Comparator.comparingInt(nodeInfo -> nodeInfo.nodeId().id()));
         int index = (normalGameRoundRobinCounter.getAndIncrement() & Integer.MAX_VALUE) % nodes.size();
         return nodes.get(index);
     }
@@ -185,7 +185,7 @@ public final class NacosServiceDiscovery {
         if (nodes.isEmpty()) {
             return null;
         }
-        nodes.sort(Comparator.comparingInt(info -> info.nodeId().id()));
+        nodes.sort(Comparator.comparingInt(nodeInfo -> nodeInfo.nodeId().id()));
         int index = (crossGameRoundRobinCounter.getAndIncrement() & Integer.MAX_VALUE) % nodes.size();
         return nodes.get(index);
     }
@@ -195,20 +195,20 @@ public final class NacosServiceDiscovery {
      */
     public static NodeInfo chooseSingleCrossGame() {
         return getCrossGameNodes().values().stream()
-                .min(Comparator.comparingInt(info -> info.nodeId().id()))
+                .min(Comparator.comparingInt(nodeInfo -> nodeInfo.nodeId().id()))
                 .orElse(null);
     }
 
     /*
      功能：按节点 ID 升序轮询选取指定类型的一个健康节点。
      */
-    public static NodeInfo chooseRoundRobin(NodeKind kind) {
-        List<NodeInfo> healthyNodesById = new ArrayList<>(getNodes(kind).values());
+    public static NodeInfo chooseRoundRobin(NodeKind nodeKind) {
+        List<NodeInfo> healthyNodesById = new ArrayList<>(getNodes(nodeKind).values());
         if (healthyNodesById.isEmpty()) {
             return null;
         }
-        healthyNodesById.sort(Comparator.comparingInt(info -> info.nodeId().id()));
-        AtomicInteger counter = nodeKind2RoundRobinCounterMap.computeIfAbsent(kind, ignored -> new AtomicInteger(0));
+        healthyNodesById.sort(Comparator.comparingInt(nodeInfo -> nodeInfo.nodeId().id()));
+        AtomicInteger counter = nodeKind2RoundRobinCounterMap.computeIfAbsent(nodeKind, ignored -> new AtomicInteger(0));
         int nextNodeIndex = (counter.getAndIncrement() & Integer.MAX_VALUE) % healthyNodesById.size();
         return healthyNodesById.get(nextNodeIndex);
     }
@@ -216,9 +216,9 @@ public final class NacosServiceDiscovery {
     /*
      功能：选取指定类型中节点 ID 最小的单例健康节点。
      */
-    public static NodeInfo chooseSingle(NodeKind kind) {
-        return getNodes(kind).values().stream()
-                .min(Comparator.comparingInt(info -> info.nodeId().id()))
+    public static NodeInfo chooseSingle(NodeKind nodeKind) {
+        return getNodes(nodeKind).values().stream()
+                .min(Comparator.comparingInt(nodeInfo -> nodeInfo.nodeId().id()))
                 .orElse(null);
     }
 }

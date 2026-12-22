@@ -152,7 +152,7 @@ public class NetConfig {
         }
         try {
             return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException numberFormatException) {
             return 0;
         }
     }
@@ -161,15 +161,15 @@ public class NetConfig {
         return nodeId.id() > 100 ? nodeId.id() - 101 : nodeId.id() - 1;
     }
 
-    public int rpcPort(NodeKind kind, NodeId nodeId) {
-        return rpcPort(kind, nodeId, kind == NodeKind.game ? GameServerType.normal : null);
+    public int rpcPort(NodeKind nodeKind, NodeId nodeId) {
+        return rpcPort(nodeKind, nodeId, nodeKind == NodeKind.game ? GameServerType.normal : null);
     }
 
-    public int rpcPort(NodeKind kind, NodeId nodeId, GameServerType serverType) {
-        if (kind == NodeKind.game && serverType == GameServerType.cross) {
+    public int rpcPort(NodeKind nodeKind, NodeId nodeId, GameServerType serverType) {
+        if (nodeKind == NodeKind.game && serverType == GameServerType.cross) {
             return crossGameRpcBasePort + resolveCrossPortIndex(nodeId);
         }
-        int base = switch (kind) {
+        int base = switch (nodeKind) {
             case portal -> portalRpcBasePort;
             case game -> gameRpcBasePort;
             case center -> centerRpcBasePort;
@@ -178,13 +178,13 @@ public class NetConfig {
         return base + nodeId.id() - 1;
     }
 
-    public int publicWsPort(NodeKind kind, NodeId nodeId) {
-        return publicWsPort(kind, nodeId, kind == NodeKind.game ? GameServerType.normal : null);
+    public int publicWsPort(NodeKind nodeKind, NodeId nodeId) {
+        return publicWsPort(nodeKind, nodeId, nodeKind == NodeKind.game ? GameServerType.normal : null);
     }
 
-    public int publicWsPort(NodeKind kind, NodeId nodeId, GameServerType serverType) {
+    public int publicWsPort(NodeKind nodeKind, NodeId nodeId, GameServerType serverType) {
         int offset = resolvePortOffset();
-        if (kind == NodeKind.game) {
+        if (nodeKind == NodeKind.game) {
             if (serverType == GameServerType.cross) {
                 return crossGameWsBasePort + offset + resolveCrossPortIndex(nodeId);
             }
@@ -193,9 +193,9 @@ public class NetConfig {
         return 0;
     }
 
-    public int publicHttpPort(NodeKind kind, NodeId nodeId) {
+    public int publicHttpPort(NodeKind nodeKind, NodeId nodeId) {
         int offset = resolvePortOffset();
-        return switch (kind) {
+        return switch (nodeKind) {
             case portal -> portalHttpBasePort + offset + nodeId.id() - 1;
             case insight -> insightHttpBasePort + offset + nodeId.id() - 1;
             default -> 0;
@@ -213,11 +213,11 @@ public class NetConfig {
         return gameWsBasePort + nodeId.id() - 1;
     }
 
-    public int listenHttpPort(NodeKind kind, NodeId nodeId) {
-        int base = switch (kind) {
+    public int listenHttpPort(NodeKind nodeKind, NodeId nodeId) {
+        int base = switch (nodeKind) {
             case portal -> portalHttpBasePort;
             case insight -> insightHttpBasePort;
-            default -> throw new IllegalArgumentException("节点类型 " + kind + " 不监听 HTTP 端口");
+            default -> throw new IllegalArgumentException("节点类型 " + nodeKind + " 不监听 HTTP 端口");
         };
         return base + nodeId.id() - 1;
     }
@@ -231,11 +231,11 @@ public class NetConfig {
                 return null;
             }
             while (interfaces.hasMoreElements()) {
-                NetworkInterface nic = interfaces.nextElement();
-                if (!nic.isUp() || nic.isLoopback() || nic.isVirtual()) {
+                NetworkInterface networkInterface = interfaces.nextElement();
+                if (!networkInterface.isUp() || networkInterface.isLoopback() || networkInterface.isVirtual()) {
                     continue;
                 }
-                Enumeration<InetAddress> addresses = nic.getInetAddresses();
+                Enumeration<InetAddress> addresses = networkInterface.getInetAddresses();
                 while (addresses.hasMoreElements()) {
                     InetAddress address = addresses.nextElement();
                     if (address instanceof Inet4Address && !address.isLoopbackAddress()) {
@@ -243,7 +243,7 @@ public class NetConfig {
                     }
                 }
             }
-        } catch (Exception ex) {
+        } catch (Exception exception) {
             return null;
         }
         for (String prefix : prefixes) {

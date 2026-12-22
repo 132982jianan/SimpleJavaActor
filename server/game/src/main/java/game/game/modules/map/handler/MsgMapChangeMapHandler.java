@@ -18,7 +18,7 @@ public final class MsgMapChangeMapHandler extends AbsPlayerRequestHandler<Player
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapChangeMapReq request) {
-        mapService.handleMapChangeMap(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapChangeMapReq mapChangeMapReq) {
+        mapService.handleMapChangeMap(playerActor, mapChangeMapReq);
     }
 }

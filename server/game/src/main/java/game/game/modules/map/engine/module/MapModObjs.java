@@ -117,8 +117,8 @@ public final class MapModObjs extends AbsMapModule {
      */
     public void spawnDropItem(int itemId, int num, double x, double y, long nowMillis) {
         // 1. 解析道具名并创建带 30 秒存活期的地面掉落实体登记至索引表
-        ItemConfig cfg = LegendConfigModule.getItem(itemId);
-        String name = cfg != null ? cfg.name : ("道具" + itemId);
+        ItemConfig itemConfig = LegendConfigModule.getItem(itemId);
+        String name = itemConfig != null ? itemConfig.name : ("道具" + itemId);
         MapDropItemEntity drop = new MapDropItemEntity(
                 allocateEntityId(),
                 itemId,
@@ -161,12 +161,12 @@ public final class MapModObjs extends AbsMapModule {
      功能：200ms 场景心跳——推进在线玩家移动插值与每 10 秒脏同步，并清理超时地面掉落物。
      */
     @Override
-    public void onTick(long nowMillis, int dtMillis) {
+    public void onTick(long nowMillis, int deltaMillis) {
         // 1. 推进存活且未眩晕玩家的路径移动插值、刷新 AOI 并每 10 秒定期回传坐标血蓝
-        double dtSec = Math.max(0.05, dtMillis / 1000.0);
+        double deltaSeconds = Math.max(0.05, deltaMillis / 1000.0);
         for (MapPlayerEntity player : roleId2PlayerMap.values()) {
             if (!player.isDead() && !player.isStunned(nowMillis)) {
-                if (player.advanceMovement(dtSec)) {
+                if (player.advanceMovement(deltaSeconds)) {
                     scene.getModAoi().updateEntityAoi(player, nowMillis);
                 }
             }

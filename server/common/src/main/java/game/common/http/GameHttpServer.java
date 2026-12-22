@@ -49,8 +49,8 @@ public final class GameHttpServer {
             server.start();
             this.httpServer = server;
             logger.info("HTTP Server 已启动监听: {}:{}, controllers={}", host, getResolvedPort(), controllers.size());
-        } catch (IOException ex) {
-            throw new IllegalStateException("启动 HTTP Server 失败: " + host + ":" + port, ex);
+        } catch (IOException ioException) {
+            throw new IllegalStateException("启动 HTTP Server 失败: " + host + ":" + port, ioException);
         }
     }
 

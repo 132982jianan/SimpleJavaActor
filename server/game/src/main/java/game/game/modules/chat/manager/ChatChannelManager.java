@@ -58,15 +58,15 @@ public final class ChatChannelManager implements IService {
     /*
      功能：处理玩家发送聊天消息，完成敏感词与冷却校验后按队伍、地图或世界频道分发。
      */
-    public void handleChatSend(PlayerActor actor, ChatSendReq req) {
+    public void handleChatSend(PlayerActor playerActor, ChatSendReq chatSendReq) {
         // 1. 校验消息非空、长度上限与发言冷却时间
-        Player player = actor.getState().getPlayer();
-        String raw = req.getContent() != null ? req.getContent().trim() : "";
-        if (raw.isEmpty()) {
+        Player player = playerActor.getState().getPlayer();
+        String rawContent = chatSendReq.getContent() != null ? chatSendReq.getContent().trim() : "";
+        if (rawContent.isEmpty()) {
             playerService.postToClient(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatEmptyContent).build());
             return;
         }
-        if (raw.length() > ChatConfigModule.getMaxContentLen()) {
+        if (rawContent.length() > ChatConfigModule.getMaxContentLen()) {
             playerService.postToClient(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatTooLong).build());
             return;
         }
@@ -78,9 +78,11 @@ public final class ChatChannelManager implements IService {
         player.setLastChatMillis(nowMillis);
 
         // 2. 执行敏感词过滤并确定目标频道
-        String filtered = LegendTextUtil.filterSensitiveWords(raw);
+        String filteredContent = LegendTextUtil.filterSensitiveWords(rawContent);
         DbRole role = player.getDbRole();
-        ChatChannel channel = req.getChannel() == ChatChannel.ChatUnknown ? ChatChannel.ChatWorld : req.getChannel();
+        ChatChannel channel = chatSendReq.getChannel() == ChatChannel.ChatUnknown
+                ? ChatChannel.ChatWorld
+                : chatSendReq.getChannel();
 
         // 3. 队伍频道交由 Center 跨服队伍模块广播给所有队员
         if (channel == ChatChannel.ChatTeam) {
@@ -88,7 +90,7 @@ public final class ChatChannelManager implements IService {
                 playerService.postToClient(player, ChatSendResp.newBuilder().setCode(ErrorCode.ChatNotInTeam).build());
                 return;
             }
-            CenterTeamActionAnswer ans = Cluster.callCenter(stub -> stub.teamAction(CenterTeamActionAsk.newBuilder()
+            CenterTeamActionAnswer centerTeamActionAnswer = Cluster.callCenter(stub -> stub.teamAction(CenterTeamActionAsk.newBuilder()
                     .setActionType(9)
                     .setRoleId(role.getId())
                     .setSectorId(role.getSectorId())
@@ -96,22 +98,24 @@ public final class ChatChannelManager implements IService {
                     .setNickname(role.getNickname())
                     .setHeroId(role.getHeroId())
                     .setSenderTitleId(role.getEquippedTitleId())
-                    .setChatContent(filtered)
+                    .setChatContent(filteredContent)
                     .build()));
-            if (ans == null || ans.getCode() != ErrorCode.ErrOk) {
-                ErrorCode err = ans != null ? ans.getCode() : ErrorCode.ErrServerBusy;
-                playerService.postToClient(player, ChatSendResp.newBuilder().setCode(err).build());
+            if (centerTeamActionAnswer == null || centerTeamActionAnswer.getCode() != ErrorCode.ErrOk) {
+                ErrorCode errorCode = centerTeamActionAnswer != null
+                        ? centerTeamActionAnswer.getCode()
+                        : ErrorCode.ErrServerBusy;
+                playerService.postToClient(player, ChatSendResp.newBuilder().setCode(errorCode).build());
                 return;
             }
             playerService.postToClient(player, ChatSendResp.newBuilder()
                     .setCode(ErrorCode.ErrOk)
-                    .setMessage(ans.getChatMsg())
+                    .setMessage(centerTeamActionAnswer.getChatMsg())
                     .build());
             return;
         }
 
         // 4. 构造带发送者快照的标准聊天消息体
-        ChatMessage msg = ChatMessage.newBuilder()
+        ChatMessage chatMessage = ChatMessage.newBuilder()
                 .setMessageId(idService.newChatId())
                 .setChannel(channel)
                 .setSenderId(role.getId())
@@ -119,59 +123,59 @@ public final class ChatChannelManager implements IService {
                 .setSenderName(role.getNickname())
                 .setSenderHeroId(role.getHeroId())
                 .setSenderTitleId(role.getEquippedTitleId())
-                .setContent(filtered)
+                .setContent(filteredContent)
                 .setSentAtMillis(nowMillis)
                 .build();
 
         // 5. 地图频道同进程直调当前 MapActor 广播
         if (channel == ChatChannel.ChatMap) {
-            MapActorChatAsk chatAsk = MapActorChatAsk.newBuilder()
+            MapActorChatAsk mapActorChatAsk = MapActorChatAsk.newBuilder()
                     .setMapIndex(player.getCurrentMapIndex())
                     .setRoleId(role.getId())
-                    .setMsg(msg)
+                    .setMsg(chatMessage)
                     .build();
-            MapActorChatAnswer ans = mapService.mapChat(chatAsk);
-            ErrorCode code = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
+            MapActorChatAnswer mapActorChatAnswer = mapService.callMapActorChat(mapActorChatAsk);
+            ErrorCode errorCode = mapActorChatAnswer != null ? mapActorChatAnswer.getCode() : ErrorCode.MapNotFound;
             playerService.postToClient(player, ChatSendResp.newBuilder()
-                    .setCode(code)
-                    .setMessage(msg)
+                    .setCode(errorCode)
+                    .setMessage(chatMessage)
                     .build());
             return;
         }
 
         // 6. 世界频道追加本服历史缓存并广播全体在线玩家
-        appendWorldHistory(msg);
-        ChatMessagePush push = ChatMessagePush.newBuilder().setMessage(msg).build();
+        appendWorldHistory(chatMessage);
+        ChatMessagePush chatMessagePush = ChatMessagePush.newBuilder().setMessage(chatMessage).build();
         playerService.broadcastOnlinePlayers(GameBroadcastAsk.newBuilder()
                 .setMsgId(MsgId.MsgChatMessagePush)
-                .setBody(push.toByteString())
+                .setBody(chatMessagePush.toByteString())
                 .build());
         playerService.postToClient(player, ChatSendResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setMessage(msg)
+                .setMessage(chatMessage)
                 .build());
     }
 
     /*
      功能：查询并下发指定聊天频道的近期历史记录快照。
      */
-    public void handleChatHistory(PlayerActor actor, ChatHistoryReq req) {
+    public void handleChatHistory(PlayerActor playerActor, ChatHistoryReq chatHistoryReq) {
         // 1. 计算本次查询条数上限
-        Player player = actor.getState().getPlayer();
-        int limit = req.getLimit() > 0
-                ? Math.min(req.getLimit(), ChatConfigModule.getHistoryLimit())
+        Player player = playerActor.getState().getPlayer();
+        int limit = chatHistoryReq.getLimit() > 0
+                ? Math.min(chatHistoryReq.getLimit(), ChatConfigModule.getHistoryLimit())
                 : ChatConfigModule.getHistoryLimit();
 
         // 2. 加锁截取世界频道最近 N 条历史快照
         List<ChatMessage> snapshot = new ArrayList<>();
-        if (req.getChannel() == ChatChannel.ChatWorld || req.getChannel() == ChatChannel.ChatUnknown) {
+        if (chatHistoryReq.getChannel() == ChatChannel.ChatWorld || chatHistoryReq.getChannel() == ChatChannel.ChatUnknown) {
             historyLock.lock();
             try {
                 int skip = Math.max(0, worldHistory.size() - limit);
-                int idx = 0;
-                for (ChatMessage msg : worldHistory) {
-                    if (idx++ >= skip) {
-                        snapshot.add(msg);
+                int currentIndex = 0;
+                for (ChatMessage chatMessage : worldHistory) {
+                    if (currentIndex++ >= skip) {
+                        snapshot.add(chatMessage);
                     }
                 }
             } finally {
@@ -182,17 +186,17 @@ public final class ChatChannelManager implements IService {
         // 3. 回包下发聊天历史记录
         playerService.postToClient(player, ChatHistoryResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setChannel(req.getChannel())
+                .setChannel(chatHistoryReq.getChannel())
                 .addAllMessages(snapshot)
                 .build());
     }
 
-    private void appendWorldHistory(ChatMessage msg) {
-        int max = Math.max(10, ChatConfigModule.getHistoryLimit());
+    private void appendWorldHistory(ChatMessage chatMessage) {
+        int maxHistorySize = Math.max(10, ChatConfigModule.getHistoryLimit());
         historyLock.lock();
         try {
-            worldHistory.addLast(msg);
-            while (worldHistory.size() > max) {
+            worldHistory.addLast(chatMessage);
+            while (worldHistory.size() > maxHistorySize) {
                 worldHistory.removeFirst();
             }
         } finally {

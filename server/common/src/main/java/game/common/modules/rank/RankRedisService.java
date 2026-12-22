@@ -30,8 +30,8 @@ public final class RankRedisService implements IService {
      功能：解析排行榜 ID 对应的配置项（非法时回退默认战力榜）。
      */
     public RankConfig resolveRankConfig(int rankId) {
-        RankConfig config = RankConfigModule.getRankConfig(rankId);
-        return config != null ? config : RankConfigModule.getDefaultRankConfig();
+        RankConfig rankConfig = RankConfigModule.getRankConfig(rankId);
+        return rankConfig != null ? rankConfig : RankConfigModule.getDefaultRankConfig();
     }
 
     /*
@@ -49,17 +49,17 @@ public final class RankRedisService implements IService {
     ) {
         // 1. 读取当前 Redis 时间戳与战力/等级/财富三榜配置
         long nowRedisMillis = rankRedisManager.currentRankTimeMillis();
-        RankConfig powerCfg = resolveRankConfig(1);
-        RankConfig levelCfg = resolveRankConfig(2);
-        RankConfig goldCfg = resolveRankConfig(3);
+        RankConfig powerRankConfig = resolveRankConfig(1);
+        RankConfig levelRankConfig = resolveRankConfig(2);
+        RankConfig goldRankConfig = resolveRankConfig(3);
 
         // 2. 依次更新该区服的战力、等级、财富 ZSet 排行分值
         rankRedisManager.updateRankScore(
-                rankRedisManager.buildSectorRankKey(powerCfg.redisKey, sectorId), roleId, power, nowRedisMillis);
+                rankRedisManager.buildSectorRankKey(powerRankConfig.redisKey, sectorId), roleId, power, nowRedisMillis);
         rankRedisManager.updateRankScore(
-                rankRedisManager.buildSectorRankKey(levelCfg.redisKey, sectorId), roleId, level, nowRedisMillis);
+                rankRedisManager.buildSectorRankKey(levelRankConfig.redisKey, sectorId), roleId, level, nowRedisMillis);
         rankRedisManager.updateRankScore(
-                rankRedisManager.buildSectorRankKey(goldCfg.redisKey, sectorId), roleId, gold, nowRedisMillis);
+                rankRedisManager.buildSectorRankKey(goldRankConfig.redisKey, sectorId), roleId, gold, nowRedisMillis);
 
         // 3. 同步刷新区服榜单角色展示元数据 Hash
         rankRedisManager.updateRankPlayerMeta(
@@ -70,9 +70,9 @@ public final class RankRedisService implements IService {
      功能：按区服与配置查询指定榜单前 N 名。
      */
     public List<RankStanding> getTopRank(int sectorId, int rankId, int requestedTopN) {
-        RankConfig config = resolveRankConfig(rankId);
-        int limit = requestedTopN <= 0 ? config.defaultLimit : Math.min(requestedTopN, config.maxLimit);
-        String key = rankRedisManager.buildSectorRankKey(config.redisKey, sectorId);
+        RankConfig rankConfig = resolveRankConfig(rankId);
+        int limit = requestedTopN <= 0 ? rankConfig.defaultLimit : Math.min(requestedTopN, rankConfig.maxLimit);
+        String key = rankRedisManager.buildSectorRankKey(rankConfig.redisKey, sectorId);
         return rankRedisManager.getTopRank(key, limit);
     }
 
@@ -80,8 +80,8 @@ public final class RankRedisService implements IService {
      功能：查询指定角色在目标区服榜单中的名次（未上榜返回 0）。
      */
     public int getPlayerRank(int sectorId, int rankId, long roleId) {
-        RankConfig config = resolveRankConfig(rankId);
-        String key = rankRedisManager.buildSectorRankKey(config.redisKey, sectorId);
+        RankConfig rankConfig = resolveRankConfig(rankId);
+        String key = rankRedisManager.buildSectorRankKey(rankConfig.redisKey, sectorId);
         return rankRedisManager.getPlayerRank(key, roleId);
     }
 

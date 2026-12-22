@@ -103,8 +103,8 @@ public final class MapWorldEngine {
             IMapTransport transport
     ) {
         // 1. 校验地图配置并初始化场景基础元信息与传输通道
-        MapConfig mapCfg = LegendConfigModule.getMap(mapId);
-        if (mapCfg == null) {
+        MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+        if (mapConfig == null) {
             throw new IllegalArgumentException("未知地图配置: mapId=" + mapId);
         }
         this.mapId = mapId;
@@ -116,7 +116,7 @@ public final class MapWorldEngine {
 
         // 2. 按依赖顺序装配核心场景组件，副本场景额外按需挂载 MapModCopy 组件
         this.modObjs = registerModule(new MapModObjs(this));
-        this.modAoi = registerModule(new MapModAoi(this, mapCfg.gridFile));
+        this.modAoi = registerModule(new MapModAoi(this, mapConfig.gridFile));
         this.modCombat = registerModule(new MapModCombat(this));
         this.modMonster = registerModule(new MapModMonster(this));
         if (copyMap) {
@@ -236,24 +236,24 @@ public final class MapWorldEngine {
     /*
      功能：处理玩家进入场景，完成实体登记、灯塔 AOI 首帧快照与组件入图通知。
      */
-    public MapEnterResp enterPlayer(MapPlayerInit init) {
+    public MapEnterResp enterPlayer(MapPlayerInit mapPlayerInit) {
         // 1. 校验副本准入权限，若角色已在图内则先清理旧实体防止重复占位
         long nowMillis = GameClock.nowMillis();
-        if (!isPlayerAllowed(init.getRoleId())) {
+        if (!isPlayerAllowed(mapPlayerInit.getRoleId())) {
             return MapEnterResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
-        if (modObjs.getPlayer(init.getRoleId()) != null) {
-            leavePlayer(init.getRoleId());
+        if (modObjs.getPlayer(mapPlayerInit.getRoleId()) != null) {
+            leavePlayer(mapPlayerInit.getRoleId());
         }
 
         // 2. 钳制出生坐标至地图边界，创建玩家实体并登记场景索引
-        double spawnX = modAoi.clampX(init.getX());
-        double spawnY = modAoi.clampY(init.getY());
-        MapPlayerInit clamped = init.toBuilder()
+        double spawnX = modAoi.clampX(mapPlayerInit.getX());
+        double spawnY = modAoi.clampY(mapPlayerInit.getY());
+        MapPlayerInit clampedInit = mapPlayerInit.toBuilder()
                 .setX((int) Math.round(spawnX))
                 .setY((int) Math.round(spawnY))
                 .build();
-        MapPlayerEntity player = new MapPlayerEntity(modObjs.allocateEntityId(), clamped);
+        MapPlayerEntity player = new MapPlayerEntity(modObjs.allocateEntityId(), clampedInit);
         player.markSynced(nowMillis);
         modObjs.addPlayer(player);
 
@@ -271,7 +271,7 @@ public final class MapWorldEngine {
         for (AbsMapModule module : modules) {
             module.onPlayerEnter(player, nowMillis);
         }
-        MapEnterResp.Builder respBuilder = MapEnterResp.newBuilder()
+        MapEnterResp.Builder mapEnterRespBuilder = MapEnterResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setMapId(mapId)
                 .setMapIndex(mapIndex)
@@ -283,13 +283,13 @@ public final class MapWorldEngine {
                 .setMp(player.getMp())
                 .setMpMax(player.getMpMax());
         for (MapEntityBase entity : visibleEntities) {
-            respBuilder.addEntities(entity.toProto(nowMillis));
+            mapEnterRespBuilder.addEntities(entity.toProto(nowMillis));
         }
         if (modMonster.getWorldBoss() != null) {
-            respBuilder.setBossStatus(modMonster.buildBossStatusPush());
+            mapEnterRespBuilder.setBossStatus(modMonster.buildBossStatusPush());
         }
         reportLineRuntimeState();
-        return respBuilder.build();
+        return mapEnterRespBuilder.build();
     }
 
     /*
@@ -308,10 +308,10 @@ public final class MapWorldEngine {
         modAoi.removeWatcher(player);
         List<MapPlayerEntity> watchers = modAoi.removeObject(player);
         if (!watchers.isEmpty()) {
-            MapEntityChangePush delPush = MapEntityChangePush.newBuilder()
+            MapEntityChangePush removePush = MapEntityChangePush.newBuilder()
                     .addDelEntityIds(player.getEntityId())
                     .build();
-            modAoi.sendToWatchers(watchers, delPush, roleId);
+            modAoi.sendToWatchers(watchers, removePush, roleId);
         }
 
         // 3. 通知各场景组件执行离图清理（如战斗 DOT/眩晕、副本空房销毁）并上报分线人数
@@ -325,9 +325,9 @@ public final class MapWorldEngine {
     /*
      功能：处理玩家在场景内寻路移动并向 AOI 广播最新路径。
      */
-    public ErrorCode movePlayer(MapActorMoveAsk ask) {
+    public ErrorCode movePlayer(MapActorMoveAsk mapActorMoveAsk) {
         // 1. 校验玩家在图内、存活且未处于眩晕控制状态
-        MapPlayerEntity player = modObjs.getPlayer(ask.getRoleId());
+        MapPlayerEntity player = modObjs.getPlayer(mapActorMoveAsk.getRoleId());
         if (player == null) {
             return ErrorCode.MapNotFound;
         }
@@ -340,13 +340,13 @@ public final class MapWorldEngine {
         }
 
         // 2. 钳制当前坐标与路径拐点，更新玩家位置、路径队列与灯塔 AOI
-        int clampedX = modAoi.clampX(ask.getX());
-        int clampedY = modAoi.clampY(ask.getY());
+        int clampedX = modAoi.clampX(mapActorMoveAsk.getX());
+        int clampedY = modAoi.clampY(mapActorMoveAsk.getY());
         List<MapPoint> validPath = new ArrayList<>();
-        for (MapPoint pt : ask.getPathList()) {
+        for (MapPoint mapPoint : mapActorMoveAsk.getPathList()) {
             validPath.add(MapPoint.newBuilder()
-                    .setX(modAoi.clampX(pt.getX()))
-                    .setY(modAoi.clampY(pt.getY()))
+                    .setX(modAoi.clampX(mapPoint.getX()))
+                    .setY(modAoi.clampY(mapPoint.getY()))
                     .build());
         }
         player.setPosition(clampedX, clampedY);
@@ -368,8 +368,8 @@ public final class MapWorldEngine {
     /*
      功能：委托战斗组件处理玩家技能释放。
      */
-    public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk ask) {
-        return modCombat.useSkill(ask);
+    public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk mapActorUseSkillAsk) {
+        return modCombat.useSkill(mapActorUseSkillAsk);
     }
 
     /*
@@ -432,15 +432,15 @@ public final class MapWorldEngine {
     /*
      功能：同步角色最新属性、装备、称号与队伍快照到场景玩家实体。
      */
-    public boolean syncPlayerSnapshot(MapPlayerInit init) {
+    public boolean syncPlayerSnapshot(MapPlayerInit mapPlayerInit) {
         // 1. 查找目标在线玩家实体
-        MapPlayerEntity player = modObjs.getPlayer(init.getRoleId());
+        MapPlayerEntity player = modObjs.getPlayer(mapPlayerInit.getRoleId());
         if (player == null) {
             return false;
         }
 
         // 2. 应用最新属性外观快照并向 AOI 广播状态更新
-        player.applyInit(init, false);
+        player.applyInit(mapPlayerInit, false);
         modAoi.broadcastEntityStat(player);
         return true;
     }
@@ -494,9 +494,9 @@ public final class MapWorldEngine {
     /*
      功能：单图 200ms 心跳驱动，依次触发全部已装配场景组件的 onTick 逻辑。
      */
-    public void tick(long nowMillis, int dtMillis) {
+    public void tick(long nowMillis, int deltaMillis) {
         for (AbsMapModule module : modules) {
-            module.onTick(nowMillis, dtMillis);
+            module.onTick(nowMillis, deltaMillis);
         }
     }
 

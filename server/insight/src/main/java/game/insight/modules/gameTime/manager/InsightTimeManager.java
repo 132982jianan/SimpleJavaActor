@@ -35,24 +35,26 @@ public final class InsightTimeManager implements IService {
     /*
      功能：根据运维指令执行分布式时间推进或重置。
      */
-    public UpdateGameTimeResponse updateGameTime(UpdateGameTimeRequest req) {
+    public UpdateGameTimeResponse updateGameTime(UpdateGameTimeRequest updateGameTimeRequest) {
         // 1. 校验请求及操作类型非空并归一化为大写指令
-        if (req == null || req.operation() == null || req.operation().isBlank()) {
+        if (updateGameTimeRequest == null
+                || updateGameTimeRequest.operation() == null
+                || updateGameTimeRequest.operation().isBlank()) {
             return buildInvalidTimeResponse("operation 不能为空");
         }
-        String op = req.operation().trim().toUpperCase();
+        String operation = updateGameTimeRequest.operation().trim().toUpperCase();
 
         // 2. 按指定操作计算目标时间戳并分发至 GameTimeService 执行推进或重置
-        return switch (op) {
+        return switch (operation) {
             case "SET" -> {
-                Long targetTimeMillis = req.targetTimeMillis();
+                Long targetTimeMillis = updateGameTimeRequest.targetTimeMillis();
                 if (targetTimeMillis == null || targetTimeMillis <= 0L) {
                     yield buildInvalidTimeResponse("SET 操作必须传入合法的 targetTimeMillis");
                 }
                 yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
             case "ADD_HOURS" -> {
-                long hours = req.deltaHours() != null ? req.deltaHours() : 0L;
+                long hours = updateGameTimeRequest.deltaHours() != null ? updateGameTimeRequest.deltaHours() : 0L;
                 if (hours <= 0L) {
                     yield buildInvalidTimeResponse("ADD_HOURS 操作必须传入大于 0 的小时数");
                 }
@@ -68,7 +70,7 @@ public final class InsightTimeManager implements IService {
                 yield gameTimeService.advanceToTargetMillis(targetTimeMillis);
             }
             case "RESET" -> gameTimeService.resetToSystemTime();
-            default -> buildInvalidTimeResponse("不支持的操作类型: " + req.operation());
+            default -> buildInvalidTimeResponse("不支持的操作类型: " + updateGameTimeRequest.operation());
         };
     }
 

@@ -101,7 +101,7 @@ public final class PlayerSyncManager implements IService {
                     .setMapIndex(player.getCurrentMapIndex())
                     .setPlayer(playerProtoManager.buildMapPlayerInit(player))
                     .build();
-            mapService.postSyncPlayer(syncAsk);
+            mapService.postMapActorSyncPlayer(syncAsk);
         }
     }
 

@@ -32,7 +32,7 @@ public final class GlobalConfigController
      功能：处理 GET /api/config/global 请求，返回当前节点生效的 Luban 全局配置快照。
      */
     @Override
-    public Map<String, Object> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+    public Map<String, Object> handlerCall(HttpCallContext httpCallContext, Path path, HttpEmpty httpEmpty) {
         return insightClusterService.getGlobalConfig();
     }
 }

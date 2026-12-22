@@ -58,10 +58,10 @@ public class RedisConfig {
         String envHost = System.getenv("REDIS_HOST");
         String resolvedHost = (envHost != null && !envHost.isBlank()) ? envHost : host;
         int resolvedPort = parseIntOrDefault(System.getenv("REDIS_PORT"), port);
-        String envPass = System.getenv("REDIS_PASSWORD");
-        String resolvedPass = (envPass != null) ? envPass : password;
-        int resolvedDb = parseIntOrDefault(System.getenv("REDIS_DATABASE"), database);
-        return new RedisConfig(resolvedHost, resolvedPort, resolvedPass, resolvedDb);
+        String envPassword = System.getenv("REDIS_PASSWORD");
+        String resolvedPassword = (envPassword != null) ? envPassword : password;
+        int resolvedDatabase = parseIntOrDefault(System.getenv("REDIS_DATABASE"), database);
+        return new RedisConfig(resolvedHost, resolvedPort, resolvedPassword, resolvedDatabase);
     }
 
     private static int parseIntOrDefault(String raw, int fallback) {
@@ -70,7 +70,7 @@ public class RedisConfig {
         }
         try {
             return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException numberFormatException) {
             return fallback;
         }
     }

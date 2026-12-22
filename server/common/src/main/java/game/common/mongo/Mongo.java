@@ -77,27 +77,27 @@ public final class Mongo {
     }
 
     public static MongoDatabase getGlobalDatabase() {
-        MongoDatabase db = globalDatabase;
-        if (db == null) {
+        MongoDatabase currentGlobalDatabase = globalDatabase;
+        if (currentGlobalDatabase == null) {
             throw new IllegalStateException("Mongo 未初始化");
         }
-        return db;
+        return currentGlobalDatabase;
     }
 
     public static MongoDatabase getSectorDatabase(int sectorId) {
-        MongoClient client = mongoClient;
-        MongoConfig config = activeConfig;
-        CodecRegistry registry = activeCodecRegistry;
-        if (client == null || config == null || registry == null) {
+        MongoClient currentMongoClient = mongoClient;
+        MongoConfig mongoConfig = activeConfig;
+        CodecRegistry codecRegistry = activeCodecRegistry;
+        if (currentMongoClient == null || mongoConfig == null || codecRegistry == null) {
             throw new IllegalStateException("Mongo 未初始化");
         }
         if (sectorId <= 0) {
             return getGlobalDatabase();
         }
-        return sectorId2DatabaseMap.computeIfAbsent(sectorId, id -> {
-            String dbName = config.resolveSectorDatabaseName(id);
-            logger.info("绑定区服独立数据库: sectorId={}, database={}", id, dbName);
-            return client.getDatabase(dbName).withCodecRegistry(registry);
+        return sectorId2DatabaseMap.computeIfAbsent(sectorId, targetSectorId -> {
+            String databaseName = mongoConfig.resolveSectorDatabaseName(targetSectorId);
+            logger.info("绑定区服独立数据库: sectorId={}, database={}", targetSectorId, databaseName);
+            return currentMongoClient.getDatabase(databaseName).withCodecRegistry(codecRegistry);
         });
     }
 
@@ -112,8 +112,8 @@ public final class Mongo {
                 sectorId2DatabaseMap.clear();
                 logger.info("MongoDB 连接已关闭");
             }
-        } catch (Exception ex) {
-            logger.warn("关闭 MongoDB 连接异常", ex);
+        } catch (Exception exception) {
+            logger.warn("关闭 MongoDB 连接异常", exception);
         }
     }
 }

@@ -46,63 +46,63 @@ public final class CrossMatchService implements IService {
     }
 
     /*
-     功能：单人或队长带队提交跨服副本匹配。
+     功能：同步调用 CrossMatchActor 提交单人或队长带队跨服副本匹配。
      */
-    public CenterStartCopyMatchAnswer startCopyMatch(CenterStartCopyMatchAsk ask) {
-        return crossMatchActorManager.startCopyMatch(ask);
+    public CenterStartCopyMatchAnswer callCrossMatchActorStartCopyMatch(CenterStartCopyMatchAsk centerStartCopyMatchAsk) {
+        return crossMatchActorManager.callCrossMatchActorStartCopyMatch(centerStartCopyMatchAsk);
     }
 
     /*
-     功能：取消跨服副本匹配。
+     功能：同步调用 CrossMatchActor 取消跨服副本匹配。
      */
-    public CenterCancelCopyMatchAnswer cancelCopyMatch(CenterCancelCopyMatchAsk ask) {
-        return crossMatchActorManager.cancelCopyMatch(ask);
+    public CenterCancelCopyMatchAnswer callCrossMatchActorCancelCopyMatch(CenterCancelCopyMatchAsk centerCancelCopyMatchAsk) {
+        return crossMatchActorManager.callCrossMatchActorCancelCopyMatch(centerCancelCopyMatchAsk);
     }
 
     /*
-     功能：查询跨服公共大地图（如 map4 沙巴克跨服秘境）分线路由。
+     功能：同步调用 CrossGame 路由跨服公共大地图（如 map4 沙巴克跨服秘境）并预占分线。
      */
-    public CenterRouteCrossMapAnswer routeCrossPublicMap(CenterRouteCrossMapAsk ask) {
-        return crossMatchActorManager.routeCrossPublicMap(ask);
+    public CenterRouteCrossMapAnswer callCrossGameRoutePublicMap(CenterRouteCrossMapAsk centerRouteCrossMapAsk) {
+        return crossMatchActorManager.callCrossGameRoutePublicMap(centerRouteCrossMapAsk);
     }
 
     /*
-     功能：查询跨服公共大地图全部活跃分线摘要。
+     功能：同步调用 CrossGame 查询跨服公共大地图全部活跃分线摘要。
      */
-    public CenterQueryCrossLinesAnswer queryCrossMapLines(CenterQueryCrossLinesAsk ask) {
-        return crossMatchActorManager.queryCrossMapLines(ask);
+    public CenterQueryCrossLinesAnswer callCrossGameQueryMapLines(CenterQueryCrossLinesAsk centerQueryCrossLinesAsk) {
+        return crossMatchActorManager.callCrossGameQueryMapLines(centerQueryCrossLinesAsk);
     }
 
     /*
      功能：CrossMatchActor 邮箱内处理开始匹配。
      */
     public CenterStartCopyMatchAnswer handleStartCopyMatch(
-            CrossMatchActor actor,
-            CenterStartCopyMatchAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterStartCopyMatchAsk centerStartCopyMatchAsk,
             boolean spawning
     ) {
-        return crossMatchActorManager.handleStartCopyMatch(actor, ask, spawning);
+        return crossMatchActorManager.handleStartCopyMatch(crossMatchActor, centerStartCopyMatchAsk, spawning);
     }
 
     /*
      功能：CrossMatchActor 邮箱内处理取消匹配。
      */
     public CenterCancelCopyMatchAnswer handleCancelCopyMatch(
-            CrossMatchActor actor,
-            CenterCancelCopyMatchAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterCancelCopyMatchAsk centerCancelCopyMatchAsk,
             boolean spawning
     ) {
-        return crossMatchActorManager.handleCancelCopyMatch(actor, ask, spawning);
+        return crossMatchActorManager.handleCancelCopyMatch(crossMatchActor, centerCancelCopyMatchAsk, spawning);
     }
 
     /*
      功能：CrossMatchActor 邮箱内执行匹配队列巡检。
      */
     public CenterMatchTickAnswer handleMatchTick(
-            CrossMatchActor actor,
-            CenterMatchTickAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterMatchTickAsk centerMatchTickAsk,
             boolean spawning
     ) {
-        return crossMatchActorManager.handleMatchTick(actor, ask, spawning);
+        return crossMatchActorManager.handleMatchTick(crossMatchActor, centerMatchTickAsk, spawning);
     }
 }

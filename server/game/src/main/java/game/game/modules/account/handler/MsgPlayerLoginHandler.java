@@ -23,7 +23,7 @@ public final class MsgPlayerLoginHandler extends AbsPlayerRequestHandler<Account
     }
 
     @Override
-    public void handlePlayerRequest(AccountActor actor, PlayerLoginReq request) {
-        accountService.handlePlayerLogin(actor, request);
+    public void handlePlayerRequest(AccountActor accountActor, PlayerLoginReq playerLoginReq) {
+        accountService.handlePlayerLogin(accountActor, playerLoginReq);
     }
 }

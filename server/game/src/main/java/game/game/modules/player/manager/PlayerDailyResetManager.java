@@ -85,7 +85,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
             worker.interrupt();
             try {
                 worker.join(2_000L);
-            } catch (InterruptedException ex) {
+            } catch (InterruptedException interruptedException) {
                 Thread.currentThread().interrupt();
             }
         }
@@ -107,20 +107,20 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         // 2. 依次发布登录/跨天三阶段领域事件，驱动各业务模块刷新每日数据
         BiConsumer<Class<?>, Exception> onListenerFailure = login
                 ? null
-                : (listenerClass, ex) -> logger.error(
+                : (listenerClass, exception) -> logger.error(
                         "在线跨天事件监听异常: roleId={}, listener={}",
                         player.getPlayerId(),
                         listenerClass.getName(),
-                        ex
+                        exception
                 );
         eventService.sendEventData(new PlayerLoginEventData(player, newDay, now, day, login), onListenerFailure);
         eventService.sendEventData(new PlayerSyncModuleDataEventData(player, login, day), onListenerFailure);
         eventService.sendEventData(new PlayerLoginAfterSyncEventData(player, login), onListenerFailure);
 
         // 3. 记录最新已同步业务日并写回角色状态
-        DbRole updated = player.getDbRole().copy();
-        updated.setLastModuleSyncDay(day);
-        player.setDbRole(updated);
+        DbRole updatedRole = player.getDbRole().copy();
+        updatedRole.setLastModuleSyncDay(day);
+        player.setDbRole(updatedRole);
     }
 
     private void runDailyLoop() {
@@ -144,13 +144,13 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
                     ZonedDateTime midnight = day.plusDays(1).atStartOfDay(GameConstants.GAME_ZONE);
                     long waitMillis = Math.max(50L, midnight.toInstant().toEpochMilli() - now.toInstant().toEpochMilli());
                     clockChangeQueue.poll(waitMillis, TimeUnit.MILLISECONDS);
-                } catch (InterruptedException ex) {
+                } catch (InterruptedException interruptedException) {
                     if (!running.get()) {
                         break;
                     }
                     Thread.interrupted();
-                } catch (Exception ex) {
-                    logger.error("上海零点跨天调度循环发生异常", ex);
+                } catch (Exception exception) {
+                    logger.error("上海零点跨天调度循环发生异常", exception);
                 }
             }
         });

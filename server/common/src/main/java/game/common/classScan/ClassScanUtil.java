@@ -65,8 +65,8 @@ public final class ClassScanUtil {
             Constructor<T> constructor = targetClass.getDeclaredConstructor();
             constructor.setAccessible(true);
             return constructor.newInstance();
-        } catch (Exception ex) {
-            throw new IllegalStateException("无法实例化扫描到的组件类（需提供无参构造函数）: " + targetClass.getName(), ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("无法实例化扫描到的组件类（需提供无参构造函数）: " + targetClass.getName(), exception);
         }
     }
 }

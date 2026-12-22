@@ -18,7 +18,7 @@ public final class MsgTeamTransferLeaderHandler extends AbsPlayerRequestHandler<
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamTransferLeaderReq request) {
-        teamProxyService.handleTeamTransferLeader(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamTransferLeaderReq teamTransferLeaderReq) {
+        teamProxyService.handleTeamTransferLeader(playerActor, teamTransferLeaderReq);
     }
 }

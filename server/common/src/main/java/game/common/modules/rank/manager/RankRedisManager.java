@@ -79,16 +79,16 @@ public final class RankRedisManager implements IService {
     /*
      功能：写入或刷新指定区服角色的排行榜展示元数据 Hash。
      */
-    public void updateRankPlayerMeta(int sectorId, RankPlayerMeta meta) {
+    public void updateRankPlayerMeta(int sectorId, RankPlayerMeta rankPlayerMeta) {
         try {
-            String json = RANK_META_JSON.writeValueAsString(meta);
+            String json = RANK_META_JSON.writeValueAsString(rankPlayerMeta);
             redisManager.getRedisCommands().hset(
                     buildSectorMetaKey(sectorId),
-                    String.valueOf(meta.roleId()),
+                    String.valueOf(rankPlayerMeta.roleId()),
                     json
             );
-        } catch (Exception ex) {
-            throw new IllegalStateException("序列化排行榜角色元数据失败: roleId=" + meta.roleId(), ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("序列化排行榜角色元数据失败: roleId=" + rankPlayerMeta.roleId(), exception);
         }
     }
 
@@ -142,8 +142,8 @@ public final class RankRedisManager implements IService {
             if (entry.hasValue()) {
                 try {
                     long roleId = Long.parseLong(entry.getKey());
-                    RankPlayerMeta meta = RANK_META_JSON.readValue(entry.getValue(), RankPlayerMeta.class);
-                    roleId2RankPlayerMetaMap.put(roleId, meta);
+                    RankPlayerMeta rankPlayerMeta = RANK_META_JSON.readValue(entry.getValue(), RankPlayerMeta.class);
+                    roleId2RankPlayerMetaMap.put(roleId, rankPlayerMeta);
                 } catch (Exception ignored) {
                     // 忽略损坏快照条目
                 }

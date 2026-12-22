@@ -43,18 +43,18 @@ public final class PlayerSaveManager implements IService {
     /*
      功能：为上线角色注册 5 分钟周期性脏存盘定时任务，并在 Actor 关闭时自动取消。
      */
-    public void scheduleProfileSave(PlayerActor actor) {
-        PlayerActorId playerId = actor.getActorId();
-        ScheduledFuture<?> future = VirtualExecutors.scheduleAtFixedRate(
+    public void scheduleProfileSave(PlayerActor playerActor) {
+        PlayerActorId playerActorId = playerActor.getActorId();
+        ScheduledFuture<?> saveFuture = VirtualExecutors.scheduleAtFixedRate(
                 () -> CallOrigin.runWithComponentOrigin(
                         "PlayerSaveManager",
-                        () -> actorManagerService.postProto(playerId, PlayerSaveProfileAsk.getDefaultInstance())
+                        () -> actorManagerService.postProto(playerActorId, PlayerSaveProfileAsk.getDefaultInstance())
                 ),
                 SAVE_INTERVAL_MILLIS,
                 SAVE_INTERVAL_MILLIS,
                 TimeUnit.MILLISECONDS
         );
-        actor.onClose(() -> future.cancel(false));
+        playerActor.onClose(() -> saveFuture.cancel(false));
     }
 
     /*
@@ -91,7 +91,7 @@ public final class PlayerSaveManager implements IService {
                     if (retryDelayMillis > 0L) {
                         try {
                             Thread.sleep(retryDelayMillis);
-                        } catch (InterruptedException ex) {
+                        } catch (InterruptedException interruptedException) {
                             Thread.currentThread().interrupt();
                             return false;
                         }
@@ -113,7 +113,7 @@ public final class PlayerSaveManager implements IService {
         byte[] jsonBytes = RoleSnapshotCodec.encode(snapshot);
 
         // 2. 同步调用归属本服 SyncCrossRoleSnapshot RPC 落库并校验返回结果
-        GameSyncRoleSnapshotAnswer ans = Cluster.callGame(
+        GameSyncRoleSnapshotAnswer gameSyncRoleSnapshotAnswer = Cluster.callGame(
                 new NodeId(player.getSectorId()),
                 stub -> stub.syncCrossRoleSnapshot(GameSyncRoleSnapshotAsk.newBuilder()
                         .setRoleId(player.getPlayerId())
@@ -122,9 +122,10 @@ public final class PlayerSaveManager implements IService {
                         .setRoleSnapshotJson(ByteString.copyFrom(jsonBytes))
                         .build())
         );
-        if (ans == null || !ans.getOk()) {
+        if (gameSyncRoleSnapshotAnswer == null || !gameSyncRoleSnapshotAnswer.getOk()) {
             logger.warn("跨服定时同步角色快照至 HomeGame 失败: roleId={}, homeSector={}服, msg={}",
-                    player.getPlayerId(), player.getSectorId(), ans != null ? ans.getMessage() : "RPC 不可达");
+                    player.getPlayerId(), player.getSectorId(),
+                    gameSyncRoleSnapshotAnswer != null ? gameSyncRoleSnapshotAnswer.getMessage() : "RPC 不可达");
             return false;
         }
         return true;

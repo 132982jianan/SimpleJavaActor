@@ -82,10 +82,10 @@ public final class Cluster {
             }
             try {
                 barrier.get(Math.max(1L, timeoutMillis), TimeUnit.MILLISECONDS);
-            } catch (InterruptedException ex) {
+            } catch (InterruptedException interruptedException) {
                 Thread.currentThread().interrupt();
-            } catch (Exception ex) {
-                logger.warn("Cluster.flushBarrier 等待超时或中断", ex);
+            } catch (Exception exception) {
+                logger.warn("Cluster.flushBarrier 等待超时或中断", exception);
             }
         }
 
@@ -98,7 +98,7 @@ public final class Cluster {
         private void awaitDrain(long timeoutMillis) {
             try {
                 completed.get(Math.max(1L, timeoutMillis), TimeUnit.MILLISECONDS);
-            } catch (Exception ex) {
+            } catch (Exception exception) {
                 worker.interrupt();
             }
         }
@@ -120,7 +120,7 @@ public final class Cluster {
                         pendingCount.decrementAndGet();
                     }
                 }
-            } catch (InterruptedException ex) {
+            } catch (InterruptedException interruptedException) {
                 Thread.currentThread().interrupt();
             } finally {
                 completed.complete(null);
@@ -157,58 +157,58 @@ public final class Cluster {
     }
 
     private static Map<NodeKind, NodeSubscriber> ensureSubscribers() {
-        Map<NodeKind, NodeSubscriber> map = nodeKind2NodeSubscriberMap;
-        if (map != null) {
-            return map;
+        Map<NodeKind, NodeSubscriber> subscriberMap = nodeKind2NodeSubscriberMap;
+        if (subscriberMap != null) {
+            return subscriberMap;
         }
         initLock.lock();
         try {
-            map = nodeKind2NodeSubscriberMap;
-            if (map == null) {
+            subscriberMap = nodeKind2NodeSubscriberMap;
+            if (subscriberMap == null) {
                 Map<NodeKind, NodeSubscriber> created = new EnumMap<>(NodeKind.class);
-                for (NodeKind kind : NodeKind.values()) {
-                    created.put(kind, new NodeSubscriber(kind));
+                for (NodeKind nodeKind : NodeKind.values()) {
+                    created.put(nodeKind, new NodeSubscriber(nodeKind));
                 }
                 nodeKind2NodeSubscriberMap = created;
-                map = created;
+                subscriberMap = created;
             }
-            return map;
+            return subscriberMap;
         } finally {
             initLock.unlock();
         }
     }
 
-    public static NodeSubscriber getNodeSubscriber(NodeKind kind) {
-        return ensureSubscribers().get(kind);
+    public static NodeSubscriber getNodeSubscriber(NodeKind nodeKind) {
+        return ensureSubscribers().get(nodeKind);
     }
 
-    private static PostLane resolveLane(String callerOrigin, NodeKind kind, NodeId nodeId) {
+    private static PostLane resolveLane(String callerOrigin, NodeKind nodeKind, NodeId nodeId) {
         PostLane[] lanes = ensurePostLanes();
-        int hash = ((callerOrigin.hashCode() * 31 + kind.ordinal()) * 31 + nodeId.id()) & Integer.MAX_VALUE;
+        int hash = ((callerOrigin.hashCode() * 31 + nodeKind.ordinal()) * 31 + nodeId.id()) & Integer.MAX_VALUE;
         return lanes[hash % POST_LANE_COUNT];
     }
 
-    private static void enqueuePost(String callerOrigin, NodeKind kind, NodeId nodeId, Runnable action) {
-        resolveLane(callerOrigin, kind, nodeId).offer(new PostTask(callerOrigin, action));
+    private static void enqueuePost(String callerOrigin, NodeKind nodeKind, NodeId nodeId, Runnable action) {
+        resolveLane(callerOrigin, nodeKind, nodeId).offer(new PostTask(callerOrigin, action));
     }
 
     /*
      功能：供框架内部或单元测试显式提交同通道异步任务并配合 flushPostLane 验证因果屏障。
      */
-    static void enqueuePostForTest(String callerOrigin, NodeKind kind, NodeId nodeId, Runnable action) {
-        enqueuePost(callerOrigin, kind, nodeId, action);
+    static void enqueuePostForTest(String callerOrigin, NodeKind nodeKind, NodeId nodeId, Runnable action) {
+        enqueuePost(callerOrigin, nodeKind, nodeId, action);
     }
 
     /*
      功能：等待当前调用源发往目标节点的所有在途异步 post 执行完毕，保证 post -> call 严格因果有序。
      */
-    public static void flushPostLane(NodeKind kind, NodeId nodeId) {
+    public static void flushPostLane(NodeKind nodeKind, NodeId nodeId) {
         PostLane[] lanes = postLanes;
         if (lanes == null) {
             return;
         }
         String callerOrigin = CallOrigin.currentOrInfer();
-        int hash = ((callerOrigin.hashCode() * 31 + kind.ordinal()) * 31 + nodeId.id()) & Integer.MAX_VALUE;
+        int hash = ((callerOrigin.hashCode() * 31 + nodeKind.ordinal()) * 31 + nodeId.id()) & Integer.MAX_VALUE;
         lanes[hash % POST_LANE_COUNT].flushBarrier(DEFAULT_TIMEOUT_SEC * 1_000L);
     }
 
@@ -226,69 +226,69 @@ public final class Cluster {
         }
         long deadlineNanos = System.nanoTime() + drainTimeoutMillis * 1_000_000L;
         for (PostLane lane : lanes) {
-            long remainMillis = Math.max(1L, (deadlineNanos - System.nanoTime()) / 1_000_000L);
-            lane.awaitDrain(remainMillis);
+            long remainingMillis = Math.max(1L, (deadlineNanos - System.nanoTime()) / 1_000_000L);
+            lane.awaitDrain(remainingMillis);
         }
         postLanes = null;
     }
 
     public static <S, R> R call(
-            NodeKind kind,
+            NodeKind nodeKind,
             NodeId nodeId,
             Function<RpcClient, S> stubFactory,
             Function<S, R> block
     ) {
-        RpcClient client = getNodeSubscriber(kind).getRpcClient(nodeId);
-        if (client == null) {
+        RpcClient rpcClient = getNodeSubscriber(nodeKind).getRpcClient(nodeId);
+        if (rpcClient == null) {
             return null;
         }
-        flushPostLane(kind, nodeId);
+        flushPostLane(nodeKind, nodeId);
         try {
-            return block.apply(stubFactory.apply(client));
-        } catch (Exception ex) {
-            logger.warn("Cluster.call 失败: kind={}, nodeId={}", kind, nodeId, ex);
+            return block.apply(stubFactory.apply(rpcClient));
+        } catch (Exception exception) {
+            logger.warn("Cluster.call 失败: kind={}, nodeId={}", nodeKind, nodeId, exception);
             return null;
         }
     }
 
     public static <S> void post(
-            NodeKind kind,
+            NodeKind nodeKind,
             NodeId nodeId,
             Function<RpcClient, S> stubFactory,
             Consumer<S> block
     ) {
-        RpcClient client = getNodeSubscriber(kind).getRpcClient(nodeId);
-        if (client == null) {
+        RpcClient rpcClient = getNodeSubscriber(nodeKind).getRpcClient(nodeId);
+        if (rpcClient == null) {
             return;
         }
         String callerOrigin = CallOrigin.currentOrInfer();
-        enqueuePost(callerOrigin, kind, nodeId, () -> {
+        enqueuePost(callerOrigin, nodeKind, nodeId, () -> {
             try {
-                block.accept(stubFactory.apply(client));
-            } catch (Exception ex) {
-                logger.warn("Cluster.post 失败: kind={}, nodeId={}", kind, nodeId, ex);
+                block.accept(stubFactory.apply(rpcClient));
+            } catch (Exception exception) {
+                logger.warn("Cluster.post 失败: kind={}, nodeId={}", nodeKind, nodeId, exception);
             }
         });
     }
 
     public static <S, R> Map<NodeId, RpcResult<R>> callAllByNodeKind(
-            NodeKind kind,
+            NodeKind nodeKind,
             Function<RpcClient, S> stubFactory,
             Function<S, R> block
     ) {
-        Map<NodeId, RpcClient> nodeId2RpcClientMap = getNodeSubscriber(kind).getAllClients();
+        Map<NodeId, RpcClient> nodeId2RpcClientMap = getNodeSubscriber(nodeKind).getAllClients();
         String callerOrigin = CallOrigin.currentOrInfer();
         Map<NodeId, CompletableFuture<RpcResult<R>>> nodeId2FutureMap = new LinkedHashMap<>();
         for (Map.Entry<NodeId, RpcClient> entry : nodeId2RpcClientMap.entrySet()) {
             NodeId nodeId = entry.getKey();
-            RpcClient client = entry.getValue();
+            RpcClient rpcClient = entry.getValue();
             CompletableFuture<RpcResult<R>> future = CompletableFuture.supplyAsync(() -> CallOrigin.withSnapshot(
                     new CallOriginSnapshot(callerOrigin),
                     () -> {
                         try {
-                            return RpcResult.success(block.apply(stubFactory.apply(client)));
-                        } catch (Throwable ex) {
-                            return RpcResult.failure(ex);
+                            return RpcResult.success(block.apply(stubFactory.apply(rpcClient)));
+                        } catch (Throwable throwable) {
+                            return RpcResult.failure(throwable);
                         }
                     }
             ), VirtualExecutors.grpcExecutor());
@@ -298,28 +298,28 @@ public final class Cluster {
         for (Map.Entry<NodeId, CompletableFuture<RpcResult<R>>> entry : nodeId2FutureMap.entrySet()) {
             try {
                 nodeId2ResultMap.put(entry.getKey(), entry.getValue().join());
-            } catch (Throwable ex) {
-                nodeId2ResultMap.put(entry.getKey(), RpcResult.failure(ex));
+            } catch (Throwable throwable) {
+                nodeId2ResultMap.put(entry.getKey(), RpcResult.failure(throwable));
             }
         }
         return nodeId2ResultMap;
     }
 
     public static <S> void postAllByNodeKind(
-            NodeKind kind,
+            NodeKind nodeKind,
             Function<RpcClient, S> stubFactory,
             Consumer<S> block
     ) {
-        Map<NodeId, RpcClient> nodeId2RpcClientMap = getNodeSubscriber(kind).getAllClients();
+        Map<NodeId, RpcClient> nodeId2RpcClientMap = getNodeSubscriber(nodeKind).getAllClients();
         String callerOrigin = CallOrigin.currentOrInfer();
         for (Map.Entry<NodeId, RpcClient> entry : nodeId2RpcClientMap.entrySet()) {
             NodeId nodeId = entry.getKey();
-            RpcClient client = entry.getValue();
-            enqueuePost(callerOrigin, kind, nodeId, () -> {
+            RpcClient rpcClient = entry.getValue();
+            enqueuePost(callerOrigin, nodeKind, nodeId, () -> {
                 try {
-                    block.accept(stubFactory.apply(client));
-                } catch (Exception ex) {
-                    logger.warn("Cluster.postAllByNodeKind 失败: kind={}, nodeId={}", kind, nodeId, ex);
+                    block.accept(stubFactory.apply(rpcClient));
+                } catch (Exception exception) {
+                    logger.warn("Cluster.postAllByNodeKind 失败: kind={}, nodeId={}", nodeKind, nodeId, exception);
                 }
             });
         }
@@ -327,18 +327,18 @@ public final class Cluster {
 
     // ==================== 强类型 BlockingStub 便捷方法 ====================
 
-    private static GameRpcServiceGrpc.GameRpcServiceBlockingStub gameStub(RpcClient client) {
-        return GameRpcServiceGrpc.newBlockingStub(client.getChannel())
+    private static GameRpcServiceGrpc.GameRpcServiceBlockingStub gameStub(RpcClient rpcClient) {
+        return GameRpcServiceGrpc.newBlockingStub(rpcClient.getChannel())
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
-    private static CenterRpcServiceGrpc.CenterRpcServiceBlockingStub centerStub(RpcClient client) {
-        return CenterRpcServiceGrpc.newBlockingStub(client.getChannel())
+    private static CenterRpcServiceGrpc.CenterRpcServiceBlockingStub centerStub(RpcClient rpcClient) {
+        return CenterRpcServiceGrpc.newBlockingStub(rpcClient.getChannel())
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
-    private static DaemonRpcServiceGrpc.DaemonRpcServiceBlockingStub daemonStub(RpcClient client) {
-        return DaemonRpcServiceGrpc.newBlockingStub(client.getChannel())
+    private static DaemonRpcServiceGrpc.DaemonRpcServiceBlockingStub daemonStub(RpcClient rpcClient) {
+        return DaemonRpcServiceGrpc.newBlockingStub(rpcClient.getChannel())
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
@@ -383,9 +383,9 @@ public final class Cluster {
     }
 
     public static <R> Map<NodeId, RpcResult<R>> callAllDaemon(
-            NodeKind kind,
+            NodeKind nodeKind,
             Function<DaemonRpcServiceGrpc.DaemonRpcServiceBlockingStub, R> block
     ) {
-        return callAllByNodeKind(kind, Cluster::daemonStub, block);
+        return callAllByNodeKind(nodeKind, Cluster::daemonStub, block);
     }
 }

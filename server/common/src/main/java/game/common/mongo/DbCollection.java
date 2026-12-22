@@ -43,9 +43,9 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
                     Updates.setOnInsert(fieldName, value),
                     new UpdateOptions().upsert(true)
             );
-        } catch (MongoException ex) {
-            if (ex.getCode() != 11000) {
-                throw ex;
+        } catch (MongoException mongoException) {
+            if (mongoException.getCode() != 11000) {
+                throw mongoException;
             }
         }
         if (upsertResult != null && upsertResult.getUpsertedId() != null) {
@@ -68,12 +68,12 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
         try {
             updatedDocument = mongoCollection.withDocumentClass(BsonDocument.class)
                     .findOneAndUpdate(Filters.eq("_id", id), Updates.inc(fullFieldName, delta), options);
-        } catch (MongoException ex) {
-            if (ex.getCode() == 11000) {
+        } catch (MongoException mongoException) {
+            if (mongoException.getCode() == 11000) {
                 updatedDocument = mongoCollection.withDocumentClass(BsonDocument.class)
                         .findOneAndUpdate(Filters.eq("_id", id), Updates.inc(fullFieldName, delta), options);
             } else {
-                throw ex;
+                throw mongoException;
             }
         }
         if (updatedDocument == null) {
@@ -117,11 +117,11 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
         try {
             mongoCollection.insertOne(data);
             return true;
-        } catch (MongoException ex) {
-            if (ex.getCode() == 11000) {
+        } catch (MongoException mongoException) {
+            if (mongoException.getCode() == 11000) {
                 return false;
             }
-            throw ex;
+            throw mongoException;
         }
     }
 
@@ -133,11 +133,11 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
         ).wasAcknowledged();
     }
 
-    public boolean replaceOne(String field1, Object comp1, String field2, Object comp2, Data data) {
+    public boolean replaceOne(String field1, Object expectedValue1, String field2, Object expectedValue2, Data data) {
         Bson filter = Filters.and(
                 Filters.eq("_id", data.getId()),
-                eqOrNull(field1, comp1),
-                eqOrNull(field2, comp2)
+                eqOrNull(field1, expectedValue1),
+                eqOrNull(field2, expectedValue2)
         );
         return mongoCollection.replaceOne(filter, data, new ReplaceOptions().upsert(false)).getMatchedCount() > 0L;
     }
@@ -149,22 +149,22 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
     public Data findOneNullAndUpdate(
             Id id,
             String field1,
-            Object comp1,
-            Object set1,
+            Object expectedValue1,
+            Object newValue1,
             String field2,
-            Object set2
+            Object newValue2
     ) {
         Bson filter = Filters.and(
                 Filters.eq("_id", id),
                 Filters.or(
-                        Filters.eq(field1, comp1),
+                        Filters.eq(field1, expectedValue1),
                         Filters.eq(field1, null),
                         Filters.exists(field1, false)
                 )
         );
         Bson update = Updates.combine(
-                Updates.set(field1, set1),
-                Updates.set(field2, set2)
+                Updates.set(field1, newValue1),
+                Updates.set(field2, newValue2)
         );
         return mongoCollection.findOneAndUpdate(
                 filter,
@@ -176,27 +176,27 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
     public Data findOneAndUpdate(
             Id id,
             String field1,
-            Object comp1,
-            Object set1,
+            Object expectedValue1,
+            Object newValue1,
             String field2,
-            Object comp2,
-            Object set2
+            Object expectedValue2,
+            Object newValue2
     ) {
         Bson filter = Filters.and(
                 Filters.eq("_id", id),
-                eqOrNull(field1, comp1),
-                eqOrNull(field2, comp2)
+                eqOrNull(field1, expectedValue1),
+                eqOrNull(field2, expectedValue2)
         );
         List<Bson> updates = new ArrayList<>(2);
-        if (set1 == null) {
+        if (newValue1 == null) {
             updates.add(Updates.unset(field1));
         } else {
-            updates.add(Updates.set(field1, set1));
+            updates.add(Updates.set(field1, newValue1));
         }
-        if (set2 == null) {
+        if (newValue2 == null) {
             updates.add(Updates.unset(field2));
         } else {
-            updates.add(Updates.set(field2, set2));
+            updates.add(Updates.set(field2, newValue2));
         }
         return mongoCollection.findOneAndUpdate(
                 filter,
@@ -243,10 +243,10 @@ public final class DbCollection<Id, Data extends DbDocument<Id>> {
     ) {
         try {
             database.createCollection(collectionName);
-        } catch (MongoCommandException ex) {
+        } catch (MongoCommandException mongoCommandException) {
             // MongoDB 5.0 集合已存在返回 NamespaceExists (48)
-            if (ex.getErrorCode() != 48) {
-                throw ex;
+            if (mongoCommandException.getErrorCode() != 48) {
+                throw mongoCommandException;
             }
         }
         return new DbCollection<>(database.getCollection(collectionName, documentClass));

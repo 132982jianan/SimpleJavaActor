@@ -101,10 +101,10 @@ public final class HttpHandlerRegistry {
             if (contractType == null) {
                 throw new IllegalArgumentException("无法解析 IResourceHandler 泛型参数：" + controllerClass.getName());
             }
-            Type[] typeArgs = contractType.getActualTypeArguments();
-            Class<?> pathClass = rawClassOf(typeArgs[0]);
-            JavaType requestType = HTTP_JSON.constructType(typeArgs[1]);
-            JavaType responseType = HTTP_JSON.constructType(typeArgs[2]);
+            Type[] typeArguments = contractType.getActualTypeArguments();
+            Class<?> pathClass = rawClassOf(typeArguments[0]);
+            JavaType requestType = HTTP_JSON.constructType(typeArguments[1]);
+            JavaType responseType = HTTP_JSON.constructType(typeArguments[2]);
 
             boolean emptyRequest = isEmptyType(requestType.getRawClass());
             if (endpoint.value() == HttpVerb.GET && !emptyRequest) {
@@ -121,13 +121,13 @@ public final class HttpHandlerRegistry {
                 throw new IllegalArgumentException("HTTP 路由重复：" + endpoint.value() + " " + pathTemplate);
             }
 
-            List<String> varNames = new ArrayList<>();
-            Pattern regex = compilePathPattern(pathTemplate, varNames);
+            List<String> pathVariableNames = new ArrayList<>();
+            Pattern regex = compilePathPattern(pathTemplate, pathVariableNames);
             bindings.add(new RouteBinding(
                     endpoint.value(),
                     pathTemplate,
                     regex,
-                    varNames,
+                    pathVariableNames,
                     pathClass,
                     requestType,
                     emptyRequest,
@@ -201,7 +201,7 @@ public final class HttpHandlerRegistry {
             }
 
             dispatchBinding(exchange, matchedBinding, requestPath, pathVar2ValueMap, allowMethodsHeader);
-        } catch (Throwable ex) {
+        } catch (Throwable throwable) {
             try {
                 sendBytes(exchange, 500, "{\"error\":\"Internal Server Error\"}".getBytes(StandardCharsets.UTF_8));
             } catch (IOException ignored) {
@@ -256,16 +256,40 @@ public final class HttpHandlerRegistry {
 
             long costMillis = (System.nanoTime() - startNanos) / 1_000_000L;
             if (MsgLog.isHttpInfoEnabled()) {
-                String requestParams = formatRequestParams(binding, pathVar2ValueMap, queryParamName2ValuesMap, requestBody);
-                MsgLog.logHttp(binding.method().name(), requestPath, statusCode, costMillis, requestParams, responseText);
+                String requestParameters = formatRequestParams(
+                        binding,
+                        pathVar2ValueMap,
+                        queryParamName2ValuesMap,
+                        requestBody
+                );
+                MsgLog.logHttp(
+                        binding.method().name(),
+                        requestPath,
+                        statusCode,
+                        costMillis,
+                        requestParameters,
+                        responseText
+                );
             }
-        } catch (Throwable ex) {
+        } catch (Throwable throwable) {
             long costMillis = (System.nanoTime() - startNanos) / 1_000_000L;
-            int errorStatusCode = resolveErrorStatusCode(ex);
-            String requestParams = formatRequestParams(binding, pathVar2ValueMap, queryParamName2ValuesMap, requestBody);
-            MsgLog.logHttpError(binding.method().name(), requestPath, errorStatusCode, costMillis, requestParams, ex);
+            int errorStatusCode = resolveErrorStatusCode(throwable);
+            String requestParameters = formatRequestParams(
+                    binding,
+                    pathVar2ValueMap,
+                    queryParamName2ValuesMap,
+                    requestBody
+            );
+            MsgLog.logHttpError(
+                    binding.method().name(),
+                    requestPath,
+                    errorStatusCode,
+                    costMillis,
+                    requestParameters,
+                    throwable
+            );
 
-            String errorPayload = buildErrorJson(ex);
+            String errorPayload = buildErrorJson(throwable);
             sendBytes(exchange, errorStatusCode, errorPayload.getBytes(StandardCharsets.UTF_8));
         }
     }
@@ -284,8 +308,12 @@ public final class HttpHandlerRegistry {
         }
         try {
             return HTTP_JSON.readValue(rawBytes, requestType);
-        } catch (JsonProcessingException ex) {
-            throw new HttpStatusException(400, "请求体 JSON 解析失败: " + ex.getOriginalMessage(), ex);
+        } catch (JsonProcessingException jsonProcessingException) {
+            throw new HttpStatusException(
+                    400,
+                    "请求体 JSON 解析失败: " + jsonProcessingException.getOriginalMessage(),
+                    jsonProcessingException
+            );
         }
     }
 
@@ -297,11 +325,11 @@ public final class HttpHandlerRegistry {
         try {
             if (pathClass.isRecord()) {
                 RecordComponent[] components = pathClass.getRecordComponents();
-                Class<?>[] paramTypes = new Class<?>[components.length];
-                Object[] args = new Object[components.length];
+                Class<?>[] parameterTypes = new Class<?>[components.length];
+                Object[] arguments = new Object[components.length];
                 for (int i = 0; i < components.length; i++) {
                     RecordComponent component = components[i];
-                    paramTypes[i] = component.getType();
+                    parameterTypes[i] = component.getType();
                     String name = component.getName();
                     String rawValue = pathVar2ValueMap.get(name);
                     if (rawValue == null) {
@@ -310,11 +338,11 @@ public final class HttpHandlerRegistry {
                             rawValue = queryValues.getFirst();
                         }
                     }
-                    args[i] = convertScalar(rawValue, component.getType(), name);
+                    arguments[i] = convertScalar(rawValue, component.getType(), name);
                 }
-                Constructor<?> constructor = pathClass.getDeclaredConstructor(paramTypes);
+                Constructor<?> constructor = pathClass.getDeclaredConstructor(parameterTypes);
                 constructor.setAccessible(true);
-                return constructor.newInstance(args);
+                return constructor.newInstance(arguments);
             }
 
             if (pathVar2ValueMap.isEmpty() && queryParamName2ValuesMap.isEmpty()) {
@@ -331,17 +359,17 @@ public final class HttpHandlerRegistry {
             }
             combined.putAll(pathVar2ValueMap);
             return HTTP_JSON.convertValue(combined, pathClass);
-        } catch (HttpStatusException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new HttpStatusException(400, "路径或查询参数解析失败: " + ex.getMessage(), ex);
+        } catch (HttpStatusException httpStatusException) {
+            throw httpStatusException;
+        } catch (Exception exception) {
+            throw new HttpStatusException(400, "路径或查询参数解析失败: " + exception.getMessage(), exception);
         }
     }
 
-    private static Object convertScalar(String rawValue, Class<?> targetType, String paramName) {
+    private static Object convertScalar(String rawValue, Class<?> targetType, String parameterName) {
         if (rawValue == null) {
             if (targetType.isPrimitive()) {
-                throw new HttpStatusException(400, "缺少必填参数: " + paramName);
+                throw new HttpStatusException(400, "缺少必填参数: " + parameterName);
             }
             return null;
         }
@@ -362,8 +390,8 @@ public final class HttpHandlerRegistry {
                 return Double.parseDouble(rawValue);
             }
             return HTTP_JSON.convertValue(rawValue, targetType);
-        } catch (Exception ex) {
-            throw new HttpStatusException(400, "参数类型不合法: " + paramName + "=" + rawValue, ex);
+        } catch (Exception exception) {
+            throw new HttpStatusException(400, "参数类型不合法: " + parameterName + "=" + rawValue, exception);
         }
     }
 
@@ -398,7 +426,7 @@ public final class HttpHandlerRegistry {
         }
         try {
             return HTTP_JSON.writeValueAsString(sectionName2ValueMap);
-        } catch (JsonProcessingException ex) {
+        } catch (JsonProcessingException jsonProcessingException) {
             return "{}";
         }
     }
@@ -421,23 +449,23 @@ public final class HttpHandlerRegistry {
             if (pair.isEmpty()) {
                 continue;
             }
-            int eqIdx = pair.indexOf('=');
-            String rawKey = eqIdx >= 0 ? pair.substring(0, eqIdx) : pair;
-            String rawVal = eqIdx >= 0 ? pair.substring(eqIdx + 1) : "";
+            int equalsIndex = pair.indexOf('=');
+            String rawKey = equalsIndex >= 0 ? pair.substring(0, equalsIndex) : pair;
+            String rawValue = equalsIndex >= 0 ? pair.substring(equalsIndex + 1) : "";
             String key = URLDecoder.decode(rawKey, StandardCharsets.UTF_8);
-            String value = URLDecoder.decode(rawVal, StandardCharsets.UTF_8);
+            String value = URLDecoder.decode(rawValue, StandardCharsets.UTF_8);
             queryMap.computeIfAbsent(key, ignored -> new ArrayList<>()).add(value);
         }
         return queryMap;
     }
 
-    private static Pattern compilePathPattern(String pathTemplate, List<String> varNamesOut) {
+    private static Pattern compilePathPattern(String pathTemplate, List<String> variableNamesOut) {
         Matcher matcher = PATH_VAR_PATTERN.matcher(pathTemplate);
         StringBuilder regexBuilder = new StringBuilder("^");
         int lastIndex = 0;
         while (matcher.find()) {
             regexBuilder.append(Pattern.quote(pathTemplate.substring(lastIndex, matcher.start())));
-            varNamesOut.add(matcher.group(1));
+            variableNamesOut.add(matcher.group(1));
             regexBuilder.append("([^/]+)");
             lastIndex = matcher.end();
         }
@@ -460,8 +488,8 @@ public final class HttpHandlerRegistry {
         return trimmed;
     }
 
-    private static ParameterizedType resolveResourceHandlerType(Class<?> clazz) {
-        Class<?> current = clazz;
+    private static ParameterizedType resolveResourceHandlerType(Class<?> targetClass) {
+        Class<?> current = targetClass;
         while (current != null && current != Object.class) {
             for (Type genericInterface : current.getGenericInterfaces()) {
                 if (genericInterface instanceof ParameterizedType parameterized
@@ -475,11 +503,11 @@ public final class HttpHandlerRegistry {
     }
 
     private static Class<?> rawClassOf(Type type) {
-        if (type instanceof Class<?> clazz) {
-            return clazz;
+        if (type instanceof Class<?> rawClass) {
+            return rawClass;
         }
-        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
-            return raw;
+        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> rawClass) {
+            return rawClass;
         }
         throw new IllegalArgumentException("不支持的类型声明: " + type);
     }
@@ -488,18 +516,20 @@ public final class HttpHandlerRegistry {
         return rawClass == HttpEmpty.class || rawClass == Void.class || rawClass == void.class;
     }
 
-    private static int resolveErrorStatusCode(Throwable ex) {
-        if (ex instanceof HttpStatusException statusEx) {
-            return statusEx.getStatusCode();
+    private static int resolveErrorStatusCode(Throwable throwable) {
+        if (throwable instanceof HttpStatusException httpStatusException) {
+            return httpStatusException.getStatusCode();
         }
-        if (ex instanceof IllegalArgumentException) {
+        if (throwable instanceof IllegalArgumentException) {
             return 400;
         }
         return 500;
     }
 
-    private static String buildErrorJson(Throwable ex) {
-        String message = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+    private static String buildErrorJson(Throwable throwable) {
+        String message = throwable.getMessage() != null
+                ? throwable.getMessage()
+                : throwable.getClass().getSimpleName();
         try {
             return HTTP_JSON.writeValueAsString(Map.of("error", message));
         } catch (JsonProcessingException ignored) {

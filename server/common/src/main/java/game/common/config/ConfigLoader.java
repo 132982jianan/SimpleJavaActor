@@ -36,8 +36,8 @@ public final class ConfigLoader {
             try {
                 logger.info("从 Nacos 加载配置成功: dataId={}", dataId);
                 return YAML_MAPPER.readValue(remote, configClass);
-            } catch (Exception ex) {
-                logger.warn("解析 Nacos 远程配置失败，回退到本地配置: dataId={}", dataId, ex);
+            } catch (Exception exception) {
+                logger.warn("解析 Nacos 远程配置失败，回退到本地配置: dataId={}", dataId, exception);
             }
         }
         String localRaw = readLocalText(name);
@@ -48,8 +48,8 @@ public final class ConfigLoader {
     private static <T> T parseYaml(String raw, Class<T> configClass, String name) {
         try {
             return YAML_MAPPER.readValue(raw, configClass);
-        } catch (IOException ex) {
-            throw new IllegalStateException("解析 YAML 配置失败: " + name + ".yml", ex);
+        } catch (IOException ioException) {
+            throw new IllegalStateException("解析 YAML 配置失败: " + name + ".yml", ioException);
         }
     }
 
@@ -64,8 +64,8 @@ public final class ConfigLoader {
                 try {
                     logger.info("从本地文件加载配置: {}", candidate.toAbsolutePath());
                     return Files.readString(candidate, StandardCharsets.UTF_8);
-                } catch (IOException ex) {
-                    throw new IllegalStateException("读取本地配置文件失败: " + candidate.toAbsolutePath(), ex);
+                } catch (IOException ioException) {
+                    throw new IllegalStateException("读取本地配置文件失败: " + candidate.toAbsolutePath(), ioException);
                 }
             }
         }
@@ -76,8 +76,8 @@ public final class ConfigLoader {
             }
             logger.info("从 classpath 加载内置配置: {}", resourcePath);
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            throw new IllegalStateException("读取 classpath 配置文件失败: " + resourcePath, ex);
+        } catch (IOException ioException) {
+            throw new IllegalStateException("读取 classpath 配置文件失败: " + resourcePath, ioException);
         }
     }
 }

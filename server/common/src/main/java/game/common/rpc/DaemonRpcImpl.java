@@ -52,10 +52,10 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
      */
     @Override
     public void updateGameTime(
-            DaemonUpdateGameTimeAsk request,
+            DaemonUpdateGameTimeAsk daemonUpdateGameTimeAsk,
             StreamObserver<DaemonUpdateGameTimeAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> handleUpdateGameTime(request));
+        RpcUnary.reply(responseObserver, () -> handleUpdateGameTime(daemonUpdateGameTimeAsk));
     }
 
     /*
@@ -63,10 +63,10 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
      */
     @Override
     public void nodeStatus(
-            DaemonNodeStatusAsk request,
+            DaemonNodeStatusAsk daemonNodeStatusAsk,
             StreamObserver<DaemonNodeStatusAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> handleNodeStatus(request));
+        RpcUnary.reply(responseObserver, () -> handleNodeStatus(daemonNodeStatusAsk));
     }
 
     /*
@@ -74,29 +74,32 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
      */
     @Override
     public void reloadConfig(
-            DaemonReloadConfigAsk request,
+            DaemonReloadConfigAsk daemonReloadConfigAsk,
             StreamObserver<DaemonReloadConfigAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> handleReloadConfig(request));
+        RpcUnary.reply(responseObserver, () -> handleReloadConfig(daemonReloadConfigAsk));
     }
 
-    private DaemonUpdateGameTimeAnswer handleUpdateGameTime(DaemonUpdateGameTimeAsk request) {
+    private DaemonUpdateGameTimeAnswer handleUpdateGameTime(DaemonUpdateGameTimeAsk daemonUpdateGameTimeAsk) {
         // 1. 获取当前节点信息并将目标逻辑时间偏移应用到本机时钟
-        NodeInfo node = currentNodeInfo();
-        boolean applied = gameTimeService.applyNodeOffset(request.getOffsetMillis(), request.getForceReset());
+        NodeInfo nodeInfo = currentNodeInfo();
+        boolean applied = gameTimeService.applyNodeOffset(
+                daemonUpdateGameTimeAsk.getOffsetMillis(),
+                daemonUpdateGameTimeAsk.getForceReset()
+        );
 
         // 2. 记录同步日志并返回本节点最新时钟状态响应
         logger.info(
                 "收到分布式时间同步: node={}, targetOffset={}, forceReset={}, applied={}, dayKey={}",
-                node != null ? node.processName() : "unknown",
-                request.getOffsetMillis(),
-                request.getForceReset(),
+                nodeInfo != null ? nodeInfo.processName() : "unknown",
+                daemonUpdateGameTimeAsk.getOffsetMillis(),
+                daemonUpdateGameTimeAsk.getForceReset(),
                 applied,
                 GameClock.currentDayKey()
         );
         return DaemonUpdateGameTimeAnswer.newBuilder()
-                .setNodeKind(node != null ? node.kind().name() : "unknown")
-                .setNodeId(node != null ? node.nodeId().id() : 0)
+                .setNodeKind(nodeInfo != null ? nodeInfo.kind().name() : "unknown")
+                .setNodeId(nodeInfo != null ? nodeInfo.nodeId().id() : 0)
                 .setApplied(applied)
                 .setCurrentOffsetMillis(GameClock.gmTimeOffsetMillis())
                 .setCurrentGameTimeMillis(GameClock.nowMillis())
@@ -104,48 +107,48 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
                 .build();
     }
 
-    private DaemonNodeStatusAnswer handleNodeStatus(DaemonNodeStatusAsk request) {
+    private DaemonNodeStatusAnswer handleNodeStatus(DaemonNodeStatusAsk daemonNodeStatusAsk) {
         // 1. 采集当前节点元数据与 JVM 堆内存、处理器核数指标
-        NodeInfo node = currentNodeInfo();
+        NodeInfo nodeInfo = currentNodeInfo();
         Runtime runtime = Runtime.getRuntime();
-        long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
-        long maxMb = runtime.maxMemory() / (1024L * 1024L);
+        long usedMemoryMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long maxMemoryMb = runtime.maxMemory() / (1024L * 1024L);
 
         // 2. 结合当前物理与逻辑时间组装巡检状态回包
         return DaemonNodeStatusAnswer.newBuilder()
-                .setNodeKind(node != null ? node.kind().name() : "unknown")
-                .setNodeId(node != null ? node.nodeId().id() : 0)
-                .setProcessName(node != null ? node.processName() : "unknown")
-                .setStartInstant(node != null ? node.startInstant() : 0L)
+                .setNodeKind(nodeInfo != null ? nodeInfo.kind().name() : "unknown")
+                .setNodeId(nodeInfo != null ? nodeInfo.nodeId().id() : 0)
+                .setProcessName(nodeInfo != null ? nodeInfo.processName() : "unknown")
+                .setStartInstant(nodeInfo != null ? nodeInfo.startInstant() : 0L)
                 .setSystemTimeMillis(GameClock.systemNowMillis())
                 .setGameTimeMillis(GameClock.nowMillis())
                 .setOffsetMillis(GameClock.gmTimeOffsetMillis())
-                .setUsedMemoryMb(usedMb)
-                .setMaxMemoryMb(maxMb)
+                .setUsedMemoryMb(usedMemoryMb)
+                .setMaxMemoryMb(maxMemoryMb)
                 .setAvailableProcessors(runtime.availableProcessors())
                 .build();
     }
 
-    private DaemonReloadConfigAnswer handleReloadConfig(DaemonReloadConfigAsk request) {
+    private DaemonReloadConfigAnswer handleReloadConfig(DaemonReloadConfigAsk daemonReloadConfigAsk) {
         // 1. 获取本节点元数据并触发 Luban 策划配置表热重载
-        NodeInfo node = currentNodeInfo();
+        NodeInfo nodeInfo = currentNodeInfo();
         try {
             configService.reload();
 
             // 2. 重载成功返回确认响应，失败时捕获异常并上报错误原因
             return DaemonReloadConfigAnswer.newBuilder()
-                    .setNodeKind(node != null ? node.kind().name() : "unknown")
-                    .setNodeId(node != null ? node.nodeId().id() : 0)
+                    .setNodeKind(nodeInfo != null ? nodeInfo.kind().name() : "unknown")
+                    .setNodeId(nodeInfo != null ? nodeInfo.nodeId().id() : 0)
                     .setOk(true)
                     .setMessage("配置重载成功")
                     .build();
-        } catch (Exception ex) {
-            logger.error("热重载 Luban 全局配置失败", ex);
+        } catch (Exception exception) {
+            logger.error("热重载 Luban 全局配置失败", exception);
             return DaemonReloadConfigAnswer.newBuilder()
-                    .setNodeKind(node != null ? node.kind().name() : "unknown")
-                    .setNodeId(node != null ? node.nodeId().id() : 0)
+                    .setNodeKind(nodeInfo != null ? nodeInfo.kind().name() : "unknown")
+                    .setNodeId(nodeInfo != null ? nodeInfo.nodeId().id() : 0)
                     .setOk(false)
-                    .setMessage(ex.getMessage() != null ? ex.getMessage() : "配置重载失败")
+                    .setMessage(exception.getMessage() != null ? exception.getMessage() : "配置重载失败")
                     .build();
         }
     }

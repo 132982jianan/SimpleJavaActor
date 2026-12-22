@@ -45,21 +45,21 @@ public final class ActorGroup<
         this.onBufferOverflow = onBufferOverflow;
     }
 
-    public <Ask extends MessageLite> boolean postProto(ActorId actorId, Ask proto) {
-        return postProto(actorId, proto, null);
+    public <Ask extends MessageLite> boolean postProto(ActorId actorId, Ask ask) {
+        return postProto(actorId, ask, null);
     }
 
-    public <Ask extends MessageLite> boolean postProto(ActorId actorId, Ask proto, ActorState initialState) {
-        ActorTask<ActorId, ActorState, A, MessageLite, Ask> task = registry.getProtoTask(proto.getClass());
+    public <Ask extends MessageLite> boolean postProto(ActorId actorId, Ask ask, ActorState initialState) {
+        ActorTask<ActorId, ActorState, A, MessageLite, Ask> task = registry.getProtoTask(ask.getClass());
         if (task == null) {
-            logger.warn("未找到 Protobuf 消息处理器: actorId={}, proto={}", actorId, proto.getClass().getSimpleName());
+            logger.warn("未找到 Protobuf 消息处理器: actorId={}, proto={}", actorId, ask.getClass().getSimpleName());
             return false;
         }
         if (initialState != null && !(task.spawn() && !task.request())) {
             throw new IllegalArgumentException("初始状态只能随创建 Actor 的消息传入");
         }
         ActorInvoke<ActorId, ActorState, A, MessageLite, Ask> invoke = new ActorInvoke<>(
-                proto,
+                ask,
                 task,
                 CallOrigin.currentOrInfer(),
                 CallOrigin.currentRpcServicePrefix()
@@ -67,14 +67,14 @@ public final class ActorGroup<
         return dispatchAsync(actorId, invoke, initialState);
     }
 
-    public <Ask extends MessageLite, Answer extends MessageLite> Answer callProto(ActorId actorId, Ask proto) {
-        ActorTask<ActorId, ActorState, A, Answer, Ask> task = registry.getProtoTask(proto.getClass());
+    public <Ask extends MessageLite, Answer extends MessageLite> Answer callProto(ActorId actorId, Ask ask) {
+        ActorTask<ActorId, ActorState, A, Answer, Ask> task = registry.getProtoTask(ask.getClass());
         if (task == null) {
-            logger.warn("未找到 Protobuf 消息处理器: actorId={}, proto={}", actorId, proto.getClass().getSimpleName());
+            logger.warn("未找到 Protobuf 消息处理器: actorId={}, proto={}", actorId, ask.getClass().getSimpleName());
             return null;
         }
         ActorInvoke<ActorId, ActorState, A, Answer, Ask> invoke = new ActorInvoke<>(
-                proto,
+                ask,
                 task,
                 CallOrigin.currentOrInfer(),
                 CallOrigin.currentRpcServicePrefix()
@@ -85,7 +85,7 @@ public final class ActorGroup<
         }
         try {
             return invoke.callAwait();
-        } catch (ActorNotFoundException ex) {
+        } catch (ActorNotFoundException actorNotFoundException) {
             return null;
         }
     }
@@ -179,20 +179,20 @@ public final class ActorGroup<
         }
     }
 
-    public <Ask extends MessageLite> int broadcastProto(Ask proto) {
-        ActorTask<ActorId, ActorState, A, MessageLite, Ask> task = registry.getProtoTask(proto.getClass());
+    public <Ask extends MessageLite> int broadcastProto(Ask ask) {
+        ActorTask<ActorId, ActorState, A, MessageLite, Ask> task = registry.getProtoTask(ask.getClass());
         if (task == null) {
             return 0;
         }
         if (!task.request()) {
-            logger.warn("忽略向已存在 Actor 广播纯 spawn 消息: proto={}", proto.getClass().getSimpleName());
+            logger.warn("忽略向已存在 Actor 广播纯 spawn 消息: proto={}", ask.getClass().getSimpleName());
             return 0;
         }
         String callerOrigin = CallOrigin.currentOrInfer();
         String rpcServicePrefix = CallOrigin.currentRpcServicePrefix();
         int count = 0;
         for (A actor : actorId2ActorMap.values()) {
-            if (actor.send(new ActorInvoke<>(proto, task, callerOrigin, rpcServicePrefix))) {
+            if (actor.send(new ActorInvoke<>(ask, task, callerOrigin, rpcServicePrefix))) {
                 count++;
             }
         }

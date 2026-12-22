@@ -18,7 +18,7 @@ public final class MsgTransferLoginHandler extends AbsPlayerRequestHandler<Sessi
     }
 
     @Override
-    public void handlePlayerRequest(SessionActor actor, TransferLoginReq request) {
-        sessionService.handleSessionTransferLogin(actor, request);
+    public void handlePlayerRequest(SessionActor sessionActor, TransferLoginReq transferLoginReq) {
+        sessionService.handleSessionTransferLogin(sessionActor, transferLoginReq);
     }
 }

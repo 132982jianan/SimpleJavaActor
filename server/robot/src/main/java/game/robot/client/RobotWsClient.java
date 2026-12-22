@@ -67,63 +67,67 @@ public final class RobotWsClient {
      功能：向 Portal HTTP GET /servers 拉取全部在线区服（1服~5服）的 WebSocket 接入地址列表。
      */
     public static java.util.List<PortalServerItem> fetchOnlineServers(String portalBaseUrl) throws Exception {
-        String base = portalBaseUrl.trim();
-        while (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
+        String baseUrl = portalBaseUrl.trim();
+        while (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
         }
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(base + "/servers"))
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/servers"))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
-        HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException("请求 Portal /servers 失败: HTTP " + response.statusCode());
+        HttpResponse<String> httpResponse = HTTP_CLIENT.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (httpResponse.statusCode() < 200 || httpResponse.statusCode() >= 300) {
+            throw new IllegalStateException("请求 Portal /servers 失败: HTTP " + httpResponse.statusCode());
         }
-        PortalServerListReply reply = JSON_MAPPER.readValue(response.body(), PortalServerListReply.class);
-        if (reply.servers() == null || reply.servers().isEmpty()) {
+        PortalServerListReply portalServerListReply =
+                JSON_MAPPER.readValue(httpResponse.body(), PortalServerListReply.class);
+        if (portalServerListReply.servers() == null || portalServerListReply.servers().isEmpty()) {
             throw new IllegalStateException("Portal /servers 返回为空");
         }
-        return reply.servers().stream()
-                .filter(item -> item.online() && item.ip() != null && !item.ip().isBlank() && item.wsPort() > 0)
+        return portalServerListReply.servers().stream()
+                .filter(serverItem -> serverItem.online()
+                        && serverItem.ip() != null
+                        && !serverItem.ip().isBlank()
+                        && serverItem.wsPort() > 0)
                 .toList();
     }
 
     /*
      功能：按区服项拼装加密 WebSocket 接入地址。
      */
-    public static String toWsUrl(PortalServerItem item) {
-        String host = (item.ip().contains(":") && !item.ip().startsWith("["))
-                ? "[" + item.ip() + "]"
-                : item.ip();
-        return "ws://" + host + ":" + item.wsPort() + "/ws";
+    public static String toWsUrl(PortalServerItem portalServerItem) {
+        String host = (portalServerItem.ip().contains(":") && !portalServerItem.ip().startsWith("["))
+                ? "[" + portalServerItem.ip() + "]"
+                : portalServerItem.ip();
+        return "ws://" + host + ":" + portalServerItem.wsPort() + "/ws";
     }
 
     /*
      功能：向 Portal HTTP GET /game 拉取可用 Game 节点的 WebSocket 接入地址。
      */
     public static String fetchGameWsUrl(String portalBaseUrl) throws Exception {
-        String base = portalBaseUrl.trim();
-        while (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
+        String baseUrl = portalBaseUrl.trim();
+        while (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
         }
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(base + "/game"))
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/game"))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
-        HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException("请求 Portal 失败: HTTP " + response.statusCode());
+        HttpResponse<String> httpResponse = HTTP_CLIENT.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        if (httpResponse.statusCode() < 200 || httpResponse.statusCode() >= 300) {
+            throw new IllegalStateException("请求 Portal 失败: HTTP " + httpResponse.statusCode());
         }
-        PortalAddressReply reply = JSON_MAPPER.readValue(response.body(), PortalAddressReply.class);
-        if (reply.ip() == null || reply.ip().isBlank() || reply.port() <= 0) {
-            throw new IllegalStateException("Portal 未返回可用 Game 节点: " + response.body());
+        PortalAddressReply portalAddressReply = JSON_MAPPER.readValue(httpResponse.body(), PortalAddressReply.class);
+        if (portalAddressReply.ip() == null || portalAddressReply.ip().isBlank() || portalAddressReply.port() <= 0) {
+            throw new IllegalStateException("Portal 未返回可用 Game 节点: " + httpResponse.body());
         }
-        String host = (reply.ip().contains(":") && !reply.ip().startsWith("["))
-                ? "[" + reply.ip() + "]"
-                : reply.ip();
-        return "ws://" + host + ":" + reply.port() + "/ws";
+        String host = (portalAddressReply.ip().contains(":") && !portalAddressReply.ip().startsWith("["))
+                ? "[" + portalAddressReply.ip() + "]"
+                : portalAddressReply.ip();
+        return "ws://" + host + ":" + portalAddressReply.port() + "/ws";
     }
 
     /*
@@ -154,36 +158,36 @@ public final class RobotWsClient {
                 .channel(NioSocketChannel.class)
                 .handler(new ChannelInitializer<SocketChannel>() {
                     @Override
-                    protected void initChannel(SocketChannel ch) {
-                        ChannelPipeline p = ch.pipeline();
-                        p.addLast(new HttpClientCodec());
-                        p.addLast(new HttpObjectAggregator(65536));
-                        p.addLast(new WebSocketClientProtocolHandler(handshaker));
-                        p.addLast(new WebSocketFrameCodec());
-                        p.addLast(new ProtobufVarint32FrameDecoder());
-                        p.addLast(new ProtobufVarint32LengthFieldPrepender());
-                        p.addLast(new CryptClientCodec(handshakeFuture));
-                        p.addLast(new ProtobufDecoder(ClientMsg.getDefaultInstance()));
-                        p.addLast(new ProtobufEncoder());
-                        p.addLast(new SimpleChannelInboundHandler<ClientMsg>() {
+                    protected void initChannel(SocketChannel socketChannel) {
+                        ChannelPipeline channelPipeline = socketChannel.pipeline();
+                        channelPipeline.addLast(new HttpClientCodec());
+                        channelPipeline.addLast(new HttpObjectAggregator(65536));
+                        channelPipeline.addLast(new WebSocketClientProtocolHandler(handshaker));
+                        channelPipeline.addLast(new WebSocketFrameCodec());
+                        channelPipeline.addLast(new ProtobufVarint32FrameDecoder());
+                        channelPipeline.addLast(new ProtobufVarint32LengthFieldPrepender());
+                        channelPipeline.addLast(new CryptClientCodec(handshakeFuture));
+                        channelPipeline.addLast(new ProtobufDecoder(ClientMsg.getDefaultInstance()));
+                        channelPipeline.addLast(new ProtobufEncoder());
+                        channelPipeline.addLast(new SimpleChannelInboundHandler<ClientMsg>() {
                             @Override
-                            protected void channelRead0(ChannelHandlerContext ctx, ClientMsg msg) {
-                                onMessage.accept(msg);
+                            protected void channelRead0(ChannelHandlerContext channelHandlerContext, ClientMsg clientMsg) {
+                                onMessage.accept(clientMsg);
                             }
 
                             @Override
-                            public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+                            public void channelInactive(ChannelHandlerContext channelHandlerContext) throws Exception {
                                 onDisconnect.accept(null);
-                                super.channelInactive(ctx);
+                                super.channelInactive(channelHandlerContext);
                             }
 
                             @Override
-                            public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+                            public void exceptionCaught(ChannelHandlerContext channelHandlerContext, Throwable cause) {
                                 if (!handshakeFuture.isDone()) {
                                     handshakeFuture.completeExceptionally(cause);
                                 }
                                 onDisconnect.accept(cause);
-                                ctx.close();
+                                channelHandlerContext.close();
                             }
                         });
                     }
@@ -191,17 +195,19 @@ public final class RobotWsClient {
 
         CompletableFuture<Channel> connectedFuture = new CompletableFuture<>();
         ChannelFuture connectFuture = bootstrap.connect(uri.getHost(), port);
-        connectFuture.addListener((ChannelFuture f) -> {
-            if (f.isSuccess()) {
-                connectedFuture.complete(f.channel());
+        connectFuture.addListener((ChannelFuture channelFuture) -> {
+            if (channelFuture.isSuccess()) {
+                connectedFuture.complete(channelFuture.channel());
             } else {
-                Throwable cause = f.cause() != null ? f.cause() : new IllegalStateException("连接失败: " + wsUrl);
+                Throwable cause = channelFuture.cause() != null
+                        ? channelFuture.cause()
+                        : new IllegalStateException("连接失败: " + wsUrl);
                 connectedFuture.completeExceptionally(cause);
             }
         });
 
-        Channel ch = connectedFuture.get(timeoutMillis, TimeUnit.MILLISECONDS);
-        this.channel = ch;
+        Channel connectedChannel = connectedFuture.get(timeoutMillis, TimeUnit.MILLISECONDS);
+        this.channel = connectedChannel;
         handshakeFuture.get(timeoutMillis, TimeUnit.MILLISECONDS);
         startHeartbeat();
     }
@@ -210,45 +216,45 @@ public final class RobotWsClient {
      功能：封装并发送加密后的 ClientMsg 业务请求。
      */
     public void sendProto(MsgId msgId, MessageLite body) {
-        Channel ch = this.channel;
-        if (ch == null || !ch.isActive()) {
+        Channel currentChannel = this.channel;
+        if (currentChannel == null || !currentChannel.isActive()) {
             return;
         }
-        ClientMsg packet = ClientMsg.newBuilder()
+        ClientMsg clientMsg = ClientMsg.newBuilder()
                 .setMsgId(msgId)
                 .setBody(body.toByteString())
                 .build();
-        ch.writeAndFlush(packet);
+        currentChannel.writeAndFlush(clientMsg);
     }
 
     /*
      功能：返回底层连接是否活跃。
      */
     public boolean isConnected() {
-        Channel ch = this.channel;
-        return ch != null && ch.isActive();
+        Channel currentChannel = this.channel;
+        return currentChannel != null && currentChannel.isActive();
     }
 
     /*
      功能：停止虚拟线程心跳并关闭底层 Netty 通道。
      */
     public void close() {
-        ScheduledFuture<?> future = this.heartbeatFuture;
+        ScheduledFuture<?> currentHeartbeatFuture = this.heartbeatFuture;
         this.heartbeatFuture = null;
-        if (future != null) {
-            future.cancel(false);
+        if (currentHeartbeatFuture != null) {
+            currentHeartbeatFuture.cancel(false);
         }
-        Channel ch = this.channel;
+        Channel currentChannel = this.channel;
         this.channel = null;
-        if (ch != null && ch.isOpen()) {
-            ch.close();
+        if (currentChannel != null && currentChannel.isOpen()) {
+            currentChannel.close();
         }
     }
 
     private void startHeartbeat() {
-        ScheduledFuture<?> old = this.heartbeatFuture;
-        if (old != null) {
-            old.cancel(false);
+        ScheduledFuture<?> previousHeartbeatFuture = this.heartbeatFuture;
+        if (previousHeartbeatFuture != null) {
+            previousHeartbeatFuture.cancel(false);
         }
         this.heartbeatFuture = VirtualExecutors.scheduleAtFixedRate(() -> {
             if (!isConnected()) {

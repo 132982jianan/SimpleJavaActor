@@ -299,7 +299,7 @@ class CrossTransferStateMachineTest {
         home.commitTransferOut(new CrossOutRecord(30002L, "LoginDebug_b", "b", 102, epoch2, GameClock.nowMillis()));
         DbRole latestInCross = sampleRole(30002L, 77777L, 15);
         latestInCross.setAccountId("LoginDebug_b");
-        boolean kicked = home.kickCrossPlayerForRelogin("LoginDebug_b", rec -> GameKickCrossPlayerAnswer.newBuilder()
+        boolean kicked = home.callCrossGameKickPlayerForRelogin("LoginDebug_b", rec -> GameKickCrossPlayerAnswer.newBuilder()
                 .setOk(true)
                 .setHasRoleSnapshot(true)
                 .setRoleSnapshotJson(ByteString.copyFrom(RoleSnapshotCodec.encode(latestInCross)))

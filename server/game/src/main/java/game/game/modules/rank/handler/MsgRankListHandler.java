@@ -18,7 +18,7 @@ public final class MsgRankListHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, RankListReq request) {
-        rankService.handleRankList(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, RankListReq rankListReq) {
+        rankService.handleRankList(playerActor, rankListReq);
     }
 }

@@ -79,9 +79,9 @@ public class NacosConfig {
         int envPort = parseIntOrDefault(System.getenv("NACOS_PORT"), port);
         String envNamespace = nonBlankOrDefault(System.getenv("NACOS_NAMESPACE"), namespace);
         String envGroup = nonBlankOrDefault(System.getenv("NACOS_GROUP"), group);
-        String envUser = nonBlankOrDefault(System.getenv("NACOS_USERNAME"), username);
-        String envPass = nonBlankOrDefault(System.getenv("NACOS_PASSWORD"), password);
-        return new NacosConfig(envHost, envPort, envNamespace, envGroup, envUser, envPass);
+        String envUsername = nonBlankOrDefault(System.getenv("NACOS_USERNAME"), username);
+        String envPassword = nonBlankOrDefault(System.getenv("NACOS_PASSWORD"), password);
+        return new NacosConfig(envHost, envPort, envNamespace, envGroup, envUsername, envPassword);
     }
 
     public String serverAddr() {
@@ -101,7 +101,7 @@ public class NacosConfig {
         }
         try {
             return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException numberFormatException) {
             return fallback;
         }
     }

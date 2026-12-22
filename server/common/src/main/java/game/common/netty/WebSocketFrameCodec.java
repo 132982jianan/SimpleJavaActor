@@ -11,12 +11,12 @@ import java.util.List;
  */
 public final class WebSocketFrameCodec extends MessageToMessageCodec<BinaryWebSocketFrame, ByteBuf> {
     @Override
-    protected void encode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) {
-        out.add(new BinaryWebSocketFrame(msg.retain()));
+    protected void encode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> output) {
+        output.add(new BinaryWebSocketFrame(byteBuf.retain()));
     }
 
     @Override
-    protected void decode(ChannelHandlerContext ctx, BinaryWebSocketFrame msg, List<Object> out) {
-        out.add(msg.content().retain());
+    protected void decode(ChannelHandlerContext channelHandlerContext, BinaryWebSocketFrame binaryWebSocketFrame, List<Object> output) {
+        output.add(binaryWebSocketFrame.content().retain());
     }
 }

@@ -41,22 +41,22 @@ public final class SubLineRegistry {
     /*
      功能：启动时按 MapConfig.initLines 预创建并激活基础常驻分线。
      */
-    public void initBaseLines(MapConfig cfg) {
-        if (cfg == null || cfg.isCopy != 0) {
+    public void initBaseLines(MapConfig mapConfig) {
+        if (mapConfig == null || mapConfig.isCopy != 0) {
             return;
         }
-        int initLines = MapLineIdCodec.resolveInitLines(cfg);
+        int initLines = MapLineIdCodec.resolveInitLines(mapConfig);
         long nowMillis = GameClock.nowMillis();
         List<SubLineSlot> toStart = new ArrayList<>(initLines);
         lock.lock();
         try {
             TreeMap<Integer, SubLineSlot> lineId2SlotMap = mapId2LineSlotsMap.computeIfAbsent(
-                    cfg.id, ignored -> new TreeMap<>()
+                    mapConfig.id, ignored -> new TreeMap<>()
             );
             for (int lineId = MapLineIdCodec.LINE_START; lineId <= initLines; lineId++) {
-                long mapIndex = MapLineIdCodec.encodeStaticMapIndex(cfg.id, lineId);
+                long mapIndex = MapLineIdCodec.encodeStaticMapIndex(mapConfig.id, lineId);
                 SubLineSlot slot = lineId2SlotMap.computeIfAbsent(
-                        lineId, key -> new SubLineSlot(cfg.id, key, mapIndex, nowMillis)
+                        lineId, key -> new SubLineSlot(mapConfig.id, key, mapIndex, nowMillis)
                 );
                 slot.markActivated(nowMillis);
                 toStart.add(slot);
@@ -65,8 +65,8 @@ public final class SubLineRegistry {
             lock.unlock();
         }
         for (SubLineSlot slot : toStart) {
-            boolean ok = lifecycleCallback.ensureMapActorStarted(slot.getMapId(), slot.getLineId(), slot.getMapIndex());
-            if (!ok) {
+            boolean started = lifecycleCallback.ensureMapActorStarted(slot.getMapId(), slot.getLineId(), slot.getMapIndex());
+            if (!started) {
                 logger.warn("初始化静态地图基础分线失败: mapId={}, lineId={}, mapIndex={}",
                         slot.getMapId(), slot.getLineId(), slot.getMapIndex());
             }
@@ -82,20 +82,20 @@ public final class SubLineRegistry {
             boolean requireExactLine,
             boolean ignoreLoad
     ) {
-        MapConfig cfg = LegendConfigModule.getMap(mapId);
-        if (cfg == null || cfg.isCopy != 0) {
+        MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+        if (mapConfig == null || mapConfig.isCopy != 0) {
             return SubLineRouteResult.fail(ErrorCode.MapNotFound, mapId);
         }
         if (requireExactLine && preferredLineId <= 0) {
             return SubLineRouteResult.fail(ErrorCode.ErrInvalidParam, mapId);
         }
-        if (requireExactLine && !MapLineIdCodec.supportsSubLine(cfg)) {
+        if (requireExactLine && !MapLineIdCodec.supportsSubLine(mapConfig)) {
             return SubLineRouteResult.fail(ErrorCode.MapLineNotSupported, mapId);
         }
 
-        int maxLines = MapLineIdCodec.resolveMaxLines(cfg);
-        int lineMaxPlayers = MapLineIdCodec.resolveLineMaxPlayers(cfg);
-        boolean autoSubline = cfg.autoSubline == 1;
+        int maxLines = MapLineIdCodec.resolveMaxLines(mapConfig);
+        int lineMaxPlayers = MapLineIdCodec.resolveLineMaxPlayers(mapConfig);
+        boolean autoSubline = mapConfig.autoSubline == 1;
         long nowMillis = GameClock.nowMillis();
         long token = tokenSeq.getAndIncrement();
 
@@ -237,13 +237,15 @@ public final class SubLineRegistry {
      功能：纯只读查询指定地图所有活跃分线摘要（修复 rj_server 查询时误关闭无人分线的副作用 Bug）。
      */
     public List<MapLineInfo> queryActiveLines(int mapId) {
-        MapConfig cfg = LegendConfigModule.getMap(mapId);
-        if (cfg == null || cfg.isCopy != 0) {
+        MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+        if (mapConfig == null || mapConfig.isCopy != 0) {
             return List.of();
         }
-        int lineMaxPlayers = MapLineIdCodec.resolveLineMaxPlayers(cfg);
-        GlobalConfig global = LegendConfigModule.getGlobal();
-        int heavyRatio = global != null && global.subLineHeavyRatio > 0 ? global.subLineHeavyRatio : 60;
+        int lineMaxPlayers = MapLineIdCodec.resolveLineMaxPlayers(mapConfig);
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
+        int heavyRatio = globalConfig != null && globalConfig.subLineHeavyRatio > 0
+                ? globalConfig.subLineHeavyRatio
+                : 60;
         long nowMillis = GameClock.nowMillis();
 
         lock.lock();
@@ -325,20 +327,20 @@ public final class SubLineRegistry {
      功能：周期回收超出基础线且无人、无预占、过保护期且空闲超时的动态分线（修复 rj_server 提前 break/return 与漏检 preEnterCounter 的缺陷）。
      */
     public int collectIdleDynamicLines(long nowMillis) {
-        GlobalConfig global = LegendConfigModule.getGlobal();
-        long protectMillis = Math.max(1, global.subLineProtectSec) * 1000L;
-        long idleRecycleMillis = Math.max(1, global.subLineIdleRecycleSec) * 1000L;
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
+        long protectMillis = Math.max(1, globalConfig.subLineProtectSec) * 1000L;
+        long idleRecycleMillis = Math.max(1, globalConfig.subLineIdleRecycleSec) * 1000L;
 
         List<SubLineSlot> toRecycle = new ArrayList<>();
         lock.lock();
         try {
             for (Map.Entry<Integer, TreeMap<Integer, SubLineSlot>> entry : mapId2LineSlotsMap.entrySet()) {
                 int mapId = entry.getKey();
-                MapConfig cfg = LegendConfigModule.getMap(mapId);
-                if (cfg == null || cfg.isCopy != 0 || cfg.autoSubline != 1) {
+                MapConfig mapConfig = LegendConfigModule.getMap(mapId);
+                if (mapConfig == null || mapConfig.isCopy != 0 || mapConfig.autoSubline != 1) {
                     continue;
                 }
-                int initLines = MapLineIdCodec.resolveInitLines(cfg);
+                int initLines = MapLineIdCodec.resolveInitLines(mapConfig);
                 TreeMap<Integer, SubLineSlot> lineId2SlotMap = entry.getValue();
                 for (SubLineSlot slot : lineId2SlotMap.values()) {
                     if (slot.getLineId() <= initLines) {

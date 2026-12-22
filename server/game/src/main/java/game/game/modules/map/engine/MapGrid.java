@@ -70,17 +70,17 @@ public final class MapGrid {
             JsonArray root = JsonParser.parseReader(reader).getAsJsonArray();
             int rowCount = root.size();
             int[][] grid = new int[rowCount][];
-            for (int r = 0; r < rowCount; r++) {
-                JsonArray rowArr = root.get(r).getAsJsonArray();
-                int colCount = rowArr.size();
-                grid[r] = new int[colCount];
-                for (int c = 0; c < colCount; c++) {
-                    grid[r][c] = rowArr.get(c).getAsInt();
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+                JsonArray rowArray = root.get(rowIndex).getAsJsonArray();
+                int colCount = rowArray.size();
+                grid[rowIndex] = new int[colCount];
+                for (int colIndex = 0; colIndex < colCount; colIndex++) {
+                    grid[rowIndex][colIndex] = rowArray.get(colIndex).getAsInt();
                 }
             }
             return new MapGrid(grid);
-        } catch (Exception ex) {
-            throw new IllegalStateException("解析地图寻路网格失败: " + resourcePath, ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("解析地图寻路网格失败: " + resourcePath, exception);
         }
     }
 
@@ -134,11 +134,11 @@ public final class MapGrid {
         return clamped;
     }
 
-    public boolean isTileWalkable(int tx, int ty) {
-        if (tx < 0 || ty < 0 || ty >= rows || tx >= cols) {
+    public boolean isTileWalkable(int tileX, int tileY) {
+        if (tileX < 0 || tileY < 0 || tileY >= rows || tileX >= cols) {
             return false;
         }
-        return tiles[ty][tx] == 0;
+        return tiles[tileY][tileX] == 0;
     }
 
     public boolean isPixelWalkable(double x, double y) {
@@ -152,14 +152,14 @@ public final class MapGrid {
      功能：使用 A* 算法在 32px 网格内寻路并抽稀共线中间点，返回像素坐标路径列表。
      */
     public List<MapPoint> findPath(double startX, double startY, double goalX, double goalY) {
-        int sx = Math.max(0, Math.min(cols - 1, toTile(startX)));
-        int sy = Math.max(0, Math.min(rows - 1, toTile(startY)));
-        int gx = Math.max(0, Math.min(cols - 1, toTile(goalX)));
-        int gy = Math.max(0, Math.min(rows - 1, toTile(goalY)));
-        if (sx == gx && sy == gy) {
+        int startTileX = Math.max(0, Math.min(cols - 1, toTile(startX)));
+        int startTileY = Math.max(0, Math.min(rows - 1, toTile(startY)));
+        int goalTileX = Math.max(0, Math.min(cols - 1, toTile(goalX)));
+        int goalTileY = Math.max(0, Math.min(rows - 1, toTile(goalY)));
+        if (startTileX == goalTileX && startTileY == goalTileY) {
             return List.of();
         }
-        if (!isTileWalkable(gx, gy)) {
+        if (!isTileWalkable(goalTileX, goalTileY)) {
             return List.of();
         }
 
@@ -167,8 +167,8 @@ public final class MapGrid {
         Map<Integer, Node> key2NodeMap = new HashMap<>();
         Set<Integer> closedSet = new HashSet<>();
 
-        int startKey = sy * cols + sx;
-        Node startNode = new Node(sx, sy, 0, heuristic(sx, sy, gx, gy), null);
+        int startKey = startTileY * cols + startTileX;
+        Node startNode = new Node(startTileX, startTileY, 0, heuristic(startTileX, startTileY, goalTileX, goalTileY), null);
         openSet.add(startNode);
         key2NodeMap.put(startKey, startNode);
 
@@ -181,30 +181,37 @@ public final class MapGrid {
                 continue;
             }
             explored++;
-            if (current.x == gx && current.y == gy) {
+            if (current.x == goalTileX && current.y == goalTileY) {
                 reached = current;
                 break;
             }
-            for (int[] dir : DIRS) {
-                int nx = current.x + dir[0];
-                int ny = current.y + dir[1];
-                if (!isTileWalkable(nx, ny)) {
+            for (int[] direction : DIRS) {
+                int neighborTileX = current.x + direction[0];
+                int neighborTileY = current.y + direction[1];
+                if (!isTileWalkable(neighborTileX, neighborTileY)) {
                     continue;
                 }
-                if (dir[0] != 0 && dir[1] != 0) {
-                    if (!isTileWalkable(current.x + dir[0], current.y) || !isTileWalkable(current.x, current.y + dir[1])) {
+                if (direction[0] != 0 && direction[1] != 0) {
+                    if (!isTileWalkable(current.x + direction[0], current.y)
+                            || !isTileWalkable(current.x, current.y + direction[1])) {
                         continue;
                     }
                 }
-                int neighborKey = ny * cols + nx;
+                int neighborKey = neighborTileY * cols + neighborTileX;
                 if (closedSet.contains(neighborKey)) {
                     continue;
                 }
-                int stepCost = (dir[0] != 0 && dir[1] != 0) ? 14 : 10;
-                int tentativeG = current.g + stepCost;
+                int stepCost = (direction[0] != 0 && direction[1] != 0) ? 14 : 10;
+                int tentativeCost = current.g + stepCost;
                 Node existing = key2NodeMap.get(neighborKey);
-                if (existing == null || tentativeG < existing.g) {
-                    Node updated = new Node(nx, ny, tentativeG, tentativeG + heuristic(nx, ny, gx, gy), current);
+                if (existing == null || tentativeCost < existing.g) {
+                    Node updated = new Node(
+                            neighborTileX,
+                            neighborTileY,
+                            tentativeCost,
+                            tentativeCost + heuristic(neighborTileX, neighborTileY, goalTileX, goalTileY),
+                            current
+                    );
                     key2NodeMap.put(neighborKey, updated);
                     openSet.add(updated);
                 }
@@ -216,7 +223,7 @@ public final class MapGrid {
         }
         List<int[]> rawTiles = new ArrayList<>();
         Node cursor = reached;
-        while (cursor != null && !(cursor.x == sx && cursor.y == sy)) {
+        while (cursor != null && !(cursor.x == startTileX && cursor.y == startTileY)) {
             rawTiles.add(new int[]{cursor.x, cursor.y});
             cursor = cursor.parent;
         }
@@ -228,15 +235,15 @@ public final class MapGrid {
         List<int[]> simplified = new ArrayList<>();
         simplified.add(rawTiles.getFirst());
         for (int i = 1; i < rawTiles.size() - 1; i++) {
-            int[] prev = simplified.getLast();
-            int[] mid = rawTiles.get(i);
-            int[] next = rawTiles.get(i + 1);
-            int dx1 = mid[0] - prev[0];
-            int dy1 = mid[1] - prev[1];
-            int dx2 = next[0] - mid[0];
-            int dy2 = next[1] - mid[1];
+            int[] previousTile = simplified.getLast();
+            int[] middleTile = rawTiles.get(i);
+            int[] nextTile = rawTiles.get(i + 1);
+            int dx1 = middleTile[0] - previousTile[0];
+            int dy1 = middleTile[1] - previousTile[1];
+            int dx2 = nextTile[0] - middleTile[0];
+            int dy2 = nextTile[1] - middleTile[1];
             if (dx1 * dy2 != dx2 * dy1) {
-                simplified.add(mid);
+                simplified.add(middleTile);
             }
         }
         if (rawTiles.size() > 1) {

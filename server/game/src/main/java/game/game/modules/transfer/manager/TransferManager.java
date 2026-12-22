@@ -110,15 +110,15 @@ public final class TransferManager implements IService {
     @Override
     public void onShutdown() {
         markShuttingDown();
-        ScheduledFuture<?> current = cleanupTask;
+        ScheduledFuture<?> currentCleanupTask = cleanupTask;
         cleanupTask = null;
-        if (current != null) {
-            current.cancel(false);
+        if (currentCleanupTask != null) {
+            currentCleanupTask.cancel(false);
         }
-        INodeChangeSubscriber sub = nodeChangeSubscriber;
+        INodeChangeSubscriber currentSubscriber = nodeChangeSubscriber;
         nodeChangeSubscriber = null;
-        if (sub != null) {
-            NacosServiceDiscovery.unsubscribe(NodeKind.game, sub);
+        if (currentSubscriber != null) {
+            NacosServiceDiscovery.unsubscribe(NodeKind.game, currentSubscriber);
         }
     }
 
@@ -177,8 +177,8 @@ public final class TransferManager implements IService {
     /*
      功能：查询当前未消费的待接入迁移凭证（主要用于诊断与单元测试）。
      */
-    public PendingTransfer peekPendingTransfer(String token) {
-        return token != null ? token2PendingMap.get(token) : null;
+    public PendingTransfer peekPendingTransfer(String transferToken) {
+        return transferToken != null ? token2PendingMap.get(transferToken) : null;
     }
 
     /*
@@ -187,8 +187,8 @@ public final class TransferManager implements IService {
     public long beginTransferOut(long roleId) {
         stateLock.lock();
         try {
-            RoleTransferState current = roleId2StateMap.getOrDefault(roleId, RoleTransferState.LOCAL);
-            if (current != RoleTransferState.LOCAL) {
+            RoleTransferState currentState = roleId2StateMap.getOrDefault(roleId, RoleTransferState.LOCAL);
+            if (currentState != RoleTransferState.LOCAL) {
                 return -1L;
             }
             roleId2StateMap.put(roleId, RoleTransferState.TRANSFERRING_OUT);
@@ -217,29 +217,31 @@ public final class TransferManager implements IService {
     /*
      功能：PrepareTransferIn 成功后在本服正式登记 CrossOutRecord 并将状态切换为 IN_CROSS。
      */
-    public void commitTransferOut(CrossOutRecord record) {
+    public void commitTransferOut(CrossOutRecord crossOutRecord) {
         stateLock.lock();
         try {
-            roleId2StateMap.put(record.roleId(), RoleTransferState.IN_CROSS);
-            roleId2CrossOutMap.put(record.roleId(), record);
-            accountId2CrossOutMap.put(record.accountId(), record);
-            observedCrossNodeIds.add(record.crossNodeId());
+            roleId2StateMap.put(crossOutRecord.roleId(), RoleTransferState.IN_CROSS);
+            roleId2CrossOutMap.put(crossOutRecord.roleId(), crossOutRecord);
+            accountId2CrossOutMap.put(crossOutRecord.accountId(), crossOutRecord);
+            observedCrossNodeIds.add(crossOutRecord.crossNodeId());
         } finally {
             stateLock.unlock();
         }
         logger.info("本服登记跨服迁出主权: roleId={}, accountId={}, crossNodeId={}, epoch={}",
-                record.roleId(), record.accountId(), record.crossNodeId(), record.transferEpoch());
+                crossOutRecord.roleId(), crossOutRecord.accountId(), crossOutRecord.crossNodeId(), crossOutRecord.transferEpoch());
     }
 
     /*
      功能：目标服受理 PrepareTransferIn RPC，缓存 30 秒 TTL 迁移上下文并签发一次性 transferToken 与权威 WS 地址。
      */
-    public GameTransferInAnswer handlePrepareTransferIn(GameTransferInAsk ask) {
+    public GameTransferInAnswer handlePrepareTransferIn(GameTransferInAsk gameTransferInAsk) {
         // 1. 校验停服状态、基础参数合法性与本节点公网 WS 地址可用性
         if (shuttingDown.get()) {
             return GameTransferInAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
-        if (ask.getRoleId() <= 0L || ask.getAccountId().isBlank() || ask.getRoleSnapshotJson().isEmpty()) {
+        if (gameTransferInAsk.getRoleId() <= 0L
+                || gameTransferInAsk.getAccountId().isBlank()
+                || gameTransferInAsk.getRoleSnapshotJson().isEmpty()) {
             return GameTransferInAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build();
         }
         String wsUrl = resolveSelfPublicWsUrl();
@@ -248,36 +250,40 @@ public final class TransferManager implements IService {
         }
 
         // 2. 预校验 DbRole JSON 快照可完整反序列化，避免签发损坏凭证
-        byte[] snapshotBytes = ask.getRoleSnapshotJson().toByteArray();
+        byte[] snapshotBytes = gameTransferInAsk.getRoleSnapshotJson().toByteArray();
         RoleSnapshotCodec.decode(snapshotBytes);
 
         // 3. 生成一次性 transferToken 并登记 30 秒 TTL 的 PendingTransfer 上下文后返回权威 WS 地址
-        String token = UUID.randomUUID().toString().replace("-", "");
+        String transferToken = UUID.randomUUID().toString().replace("-", "");
         long expireAt = GameClock.nowMillis() + TRANSFER_TOKEN_TTL_MILLIS;
-        PendingTransfer pending = new PendingTransfer(
-                token,
-                ask.getRoleId(),
-                ask.getAccountId(),
-                ask.getLoginName(),
-                ask.getHomeSectorId(),
-                ask.getTransferEpoch(),
+        PendingTransfer pendingTransfer = new PendingTransfer(
+                transferToken,
+                gameTransferInAsk.getRoleId(),
+                gameTransferInAsk.getAccountId(),
+                gameTransferInAsk.getLoginName(),
+                gameTransferInAsk.getHomeSectorId(),
+                gameTransferInAsk.getTransferEpoch(),
                 snapshotBytes,
-                ask.getTeamId(),
-                ask.getTargetMapId(),
-                ask.getTargetMapIndex(),
-                ask.getTargetLineId(),
-                ask.getSpawnX(),
-                ask.getSpawnY(),
-                ask.getReservationToken(),
+                gameTransferInAsk.getTeamId(),
+                gameTransferInAsk.getTargetMapId(),
+                gameTransferInAsk.getTargetMapIndex(),
+                gameTransferInAsk.getTargetLineId(),
+                gameTransferInAsk.getSpawnX(),
+                gameTransferInAsk.getSpawnY(),
+                gameTransferInAsk.getReservationToken(),
                 true,
                 expireAt
         );
-        token2PendingMap.put(token, pending);
+        token2PendingMap.put(transferToken, pendingTransfer);
         logger.info("跨服预接入成功: roleId={}, homeSector={}服, mapId={}, lineId={}, epoch={}",
-                ask.getRoleId(), ask.getHomeSectorId(), ask.getTargetMapId(), ask.getTargetLineId(), ask.getTransferEpoch());
+                gameTransferInAsk.getRoleId(),
+                gameTransferInAsk.getHomeSectorId(),
+                gameTransferInAsk.getTargetMapId(),
+                gameTransferInAsk.getTargetLineId(),
+                gameTransferInAsk.getTransferEpoch());
         return GameTransferInAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setTransferToken(token)
+                .setTransferToken(transferToken)
                 .setTargetWsUrl(wsUrl)
                 .build();
     }
@@ -285,27 +291,27 @@ public final class TransferManager implements IService {
     /*
      功能：客户端凭 transferToken 直连目标服时原子消费待接入上下文，并同步更新本服回迁主权状态。
      */
-    public PendingTransfer consumePendingTransfer(String token, long roleId) {
+    public PendingTransfer consumePendingTransfer(String transferToken, long roleId) {
         // 1. 原子移除令牌对应上下文，缺失或参数非法直接拒绝
-        if (token == null || token.isBlank() || roleId <= 0L) {
+        if (transferToken == null || transferToken.isBlank() || roleId <= 0L) {
             return null;
         }
-        PendingTransfer pending = token2PendingMap.remove(token);
-        if (pending == null) {
+        PendingTransfer pendingTransfer = token2PendingMap.remove(transferToken);
+        if (pendingTransfer == null) {
             return null;
         }
 
         // 2. 校验有效期与角色 ID 一致性，失效时立即释放关联的分线预占令牌
         long nowMillis = GameClock.nowMillis();
-        if (pending.isExpired(nowMillis) || pending.roleId() != roleId) {
-            if (pending.reservationToken() > 0L && pending.targetLineId() > 0) {
-                reservationReleaser.accept(pending);
+        if (pendingTransfer.isExpired(nowMillis) || pendingTransfer.roleId() != roleId) {
+            if (pendingTransfer.reservationToken() > 0L && pendingTransfer.targetLineId() > 0) {
+                reservationReleaser.accept(pendingTransfer);
             }
             return null;
         }
 
         // 3. 若为回服令牌，将本服角色主权状态从 TRANSFERRING_BACK 恢复为 LOCAL
-        if (!pending.isCrossTarget()) {
+        if (!pendingTransfer.isCrossTarget()) {
             stateLock.lock();
             try {
                 roleId2StateMap.put(roleId, RoleTransferState.LOCAL);
@@ -313,7 +319,7 @@ public final class TransferManager implements IService {
                 stateLock.unlock();
             }
         }
-        return pending;
+        return pendingTransfer;
     }
 
     /*
@@ -321,12 +327,12 @@ public final class TransferManager implements IService {
      */
     public PendingTransfer cancelPendingTransferByRole(long roleId) {
         for (Map.Entry<String, PendingTransfer> entry : token2PendingMap.entrySet()) {
-            PendingTransfer pending = entry.getValue();
-            if (pending.roleId() == roleId && token2PendingMap.remove(entry.getKey(), pending)) {
-                if (pending.reservationToken() > 0L && pending.targetLineId() > 0) {
-                    reservationReleaser.accept(pending);
+            PendingTransfer pendingTransfer = entry.getValue();
+            if (pendingTransfer.roleId() == roleId && token2PendingMap.remove(entry.getKey(), pendingTransfer)) {
+                if (pendingTransfer.reservationToken() > 0L && pendingTransfer.targetLineId() > 0) {
+                    reservationReleaser.accept(pendingTransfer);
                 }
-                return pending;
+                return pendingTransfer;
             }
         }
         return null;
@@ -335,19 +341,23 @@ public final class TransferManager implements IService {
     /*
      功能：本服受理跨服定期/稀有掉落快照回写 RPC，严格校验 transferEpoch 与 crossNodeId 后落库并刷新三榜。
      */
-    public GameSyncRoleSnapshotAnswer handleSyncCrossRoleSnapshot(GameSyncRoleSnapshotAsk ask) {
+    public GameSyncRoleSnapshotAnswer handleSyncCrossRoleSnapshot(GameSyncRoleSnapshotAsk gameSyncRoleSnapshotAsk) {
         // 1. 校验本服存在活跃 CrossOutRecord 且 crossNodeId 与 transferEpoch 严格匹配（防旧包覆盖）
-        CrossOutRecord record = roleId2CrossOutMap.get(ask.getRoleId());
-        if (record == null) {
+        CrossOutRecord crossOutRecord = roleId2CrossOutMap.get(gameSyncRoleSnapshotAsk.getRoleId());
+        if (crossOutRecord == null) {
             return GameSyncRoleSnapshotAnswer.newBuilder()
                     .setOk(false)
                     .setMessage("角色未处于跨服托管状态")
                     .build();
         }
-        if (record.crossNodeId() != ask.getCrossNodeId() || record.transferEpoch() != ask.getTransferEpoch()) {
+        if (crossOutRecord.crossNodeId() != gameSyncRoleSnapshotAsk.getCrossNodeId()
+                || crossOutRecord.transferEpoch() != gameSyncRoleSnapshotAsk.getTransferEpoch()) {
             logger.warn("拒绝过期的跨服快照同步: roleId={}, reqNode={}, reqEpoch={}, activeNode={}, activeEpoch={}",
-                    ask.getRoleId(), ask.getCrossNodeId(), ask.getTransferEpoch(),
-                    record.crossNodeId(), record.transferEpoch());
+                    gameSyncRoleSnapshotAsk.getRoleId(),
+                    gameSyncRoleSnapshotAsk.getCrossNodeId(),
+                    gameSyncRoleSnapshotAsk.getTransferEpoch(),
+                    crossOutRecord.crossNodeId(),
+                    crossOutRecord.transferEpoch());
             return GameSyncRoleSnapshotAnswer.newBuilder()
                     .setOk(false)
                     .setMessage("transferEpoch 或 crossNodeId 不匹配，拒绝旧包覆盖")
@@ -355,7 +365,7 @@ public final class TransferManager implements IService {
         }
 
         // 2. 反序列化最新 DbRole 落库至本服 MongoDB 并刷新本服 Redis 三榜
-        DbRole role = RoleSnapshotCodec.decode(ask.getRoleSnapshotJson().toByteArray());
+        DbRole role = RoleSnapshotCodec.decode(gameSyncRoleSnapshotAsk.getRoleSnapshotJson().toByteArray());
         if (!rolePersister.test(role)) {
             return GameSyncRoleSnapshotAnswer.newBuilder()
                     .setOk(false)
@@ -369,36 +379,39 @@ public final class TransferManager implements IService {
     /*
      功能：本服受理跨服回传 RPC（主动回本服地图或跨服内登出），强校验 epoch 后落库、刷新三榜并按类型签发回服令牌或释放账号占位。
      */
-    public GameTransferBackAnswer handleCommitTransferBack(GameTransferBackAsk ask) {
+    public GameTransferBackAnswer handleCommitTransferBack(GameTransferBackAsk gameTransferBackAsk) {
         // 1. 强校验角色跨服托管记录与 transferEpoch / crossNodeId 一致性
-        CrossOutRecord record = roleId2CrossOutMap.get(ask.getRoleId());
-        if (record == null
-                || record.crossNodeId() != ask.getCrossNodeId()
-                || record.transferEpoch() != ask.getTransferEpoch()) {
+        CrossOutRecord crossOutRecord = roleId2CrossOutMap.get(gameTransferBackAsk.getRoleId());
+        if (crossOutRecord == null
+                || crossOutRecord.crossNodeId() != gameTransferBackAsk.getCrossNodeId()
+                || crossOutRecord.transferEpoch() != gameTransferBackAsk.getTransferEpoch()) {
             logger.warn("拒绝非法或过期 CommitTransferBack: roleId={}, reqNode={}, reqEpoch={}, record={}",
-                    ask.getRoleId(), ask.getCrossNodeId(), ask.getTransferEpoch(), record);
+                    gameTransferBackAsk.getRoleId(),
+                    gameTransferBackAsk.getCrossNodeId(),
+                    gameTransferBackAsk.getTransferEpoch(),
+                    crossOutRecord);
             return GameTransferBackAnswer.newBuilder().setCode(ErrorCode.ErrTransferInvalid).build();
         }
 
         // 2. 反序列化最新 DbRole 强制落库至本服 mmo_sN 并刷新本服 Redis 三榜
-        DbRole role = RoleSnapshotCodec.decode(ask.getRoleSnapshotJson().toByteArray());
+        DbRole role = RoleSnapshotCodec.decode(gameTransferBackAsk.getRoleSnapshotJson().toByteArray());
         if (!rolePersister.test(role)) {
             return GameTransferBackAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
         rankSyncer.accept(role);
 
         // 3. 根据回传类型执行主权状态流转
-        if (ask.getBackType() == TransferBackType.TRANSFER_BACK_LOGOUT) {
-            removeCrossOutRecord(record, RoleTransferState.LOCAL);
-            accountOccupancyReleaser.accept(record.accountId());
-            offlineNotifier.accept(record);
+        if (gameTransferBackAsk.getBackType() == TransferBackType.TRANSFER_BACK_LOGOUT) {
+            removeCrossOutRecord(crossOutRecord, RoleTransferState.LOCAL);
+            accountOccupancyReleaser.accept(crossOutRecord.accountId());
+            offlineNotifier.accept(crossOutRecord);
             logger.info("跨服下线回传落库完成并释放占位: roleId={}, accountId={}, epoch={}",
-                    record.roleId(), record.accountId(), record.transferEpoch());
+                    crossOutRecord.roleId(), crossOutRecord.accountId(), crossOutRecord.transferEpoch());
             return GameTransferBackAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
         }
 
         // 4. 主动切回本服地图：路由目标本服地图分线、登记回服 PendingTransfer(TTL=30s) 并签发一次性回服令牌
-        int targetMapId = ask.getTargetMapId() > 0 ? ask.getTargetMapId() : 1;
+        int targetMapId = gameTransferBackAsk.getTargetMapId() > 0 ? gameTransferBackAsk.getTargetMapId() : 1;
         SubLineRouteResult lineRoute = localLineRouter.apply(targetMapId);
         int targetLineId = (lineRoute != null && lineRoute.isOk()) ? lineRoute.lineId() : 1;
         long targetMapIndex = (lineRoute != null && lineRoute.isOk())
@@ -408,23 +421,23 @@ public final class TransferManager implements IService {
 
         role.setMapId(targetMapId);
         role.setLineId(targetLineId);
-        if (ask.getSpawnX() > 0 || ask.getSpawnY() > 0) {
-            role.setX(ask.getSpawnX());
-            role.setY(ask.getSpawnY());
+        if (gameTransferBackAsk.getSpawnX() > 0 || gameTransferBackAsk.getSpawnY() > 0) {
+            role.setX(gameTransferBackAsk.getSpawnX());
+            role.setY(gameTransferBackAsk.getSpawnY());
         }
         rolePersister.test(role);
 
         String homeWsUrl = resolveSelfPublicWsUrl();
-        String token = UUID.randomUUID().toString().replace("-", "");
-        PendingTransfer backPending = new PendingTransfer(
-                token,
-                record.roleId(),
-                record.accountId(),
-                record.loginName(),
+        String transferToken = UUID.randomUUID().toString().replace("-", "");
+        PendingTransfer backPendingTransfer = new PendingTransfer(
+                transferToken,
+                crossOutRecord.roleId(),
+                crossOutRecord.accountId(),
+                crossOutRecord.loginName(),
                 role.getSectorId(),
-                record.transferEpoch(),
+                crossOutRecord.transferEpoch(),
                 RoleSnapshotCodec.encode(role),
-                ask.getTeamId(),
+                gameTransferBackAsk.getTeamId(),
                 targetMapId,
                 targetMapIndex,
                 targetLineId,
@@ -434,15 +447,15 @@ public final class TransferManager implements IService {
                 false,
                 GameClock.nowMillis() + TRANSFER_TOKEN_TTL_MILLIS
         );
-        removeCrossOutRecord(record, RoleTransferState.TRANSFERRING_BACK);
-        token2PendingMap.put(token, backPending);
+        removeCrossOutRecord(crossOutRecord, RoleTransferState.TRANSFERRING_BACK);
+        token2PendingMap.put(transferToken, backPendingTransfer);
 
         logger.info("跨服回城落库完成并签发回服令牌: roleId={}, targetMapId={}, lineId={}, epoch={}",
-                record.roleId(), targetMapId, targetLineId, record.transferEpoch());
+                crossOutRecord.roleId(), targetMapId, targetLineId, crossOutRecord.transferEpoch());
         return GameTransferBackAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setHomeWsUrl(homeWsUrl)
-                .setTransferToken(token)
+                .setTransferToken(transferToken)
                 .setTargetMapId(targetMapId)
                 .setTargetLineId(targetLineId)
                 .build();
@@ -451,80 +464,87 @@ public final class TransferManager implements IService {
     /*
      功能：本服受理跨服侧 30 秒未连上超时中止回调，清理跨服主权并释放全局账号占位。
      */
-    public GameAbortTransferOutAnswer handleAbortTransferOut(GameAbortTransferOutAsk ask) {
+    public GameAbortTransferOutAnswer handleAbortTransferOut(GameAbortTransferOutAsk gameAbortTransferOutAsk) {
         // 1. 校验本服跨服托管记录与 epoch / crossNodeId 匹配
-        CrossOutRecord record = roleId2CrossOutMap.get(ask.getRoleId());
-        if (record == null) {
+        CrossOutRecord crossOutRecord = roleId2CrossOutMap.get(gameAbortTransferOutAsk.getRoleId());
+        if (crossOutRecord == null) {
             return GameAbortTransferOutAnswer.newBuilder().setOk(false).build();
         }
-        if (ask.getTransferEpoch() > 0L && record.transferEpoch() != ask.getTransferEpoch()) {
+        if (gameAbortTransferOutAsk.getTransferEpoch() > 0L
+                && crossOutRecord.transferEpoch() != gameAbortTransferOutAsk.getTransferEpoch()) {
             return GameAbortTransferOutAnswer.newBuilder().setOk(false).build();
         }
-        if (ask.getCrossNodeId() > 0 && record.crossNodeId() != ask.getCrossNodeId()) {
+        if (gameAbortTransferOutAsk.getCrossNodeId() > 0
+                && crossOutRecord.crossNodeId() != gameAbortTransferOutAsk.getCrossNodeId()) {
             return GameAbortTransferOutAnswer.newBuilder().setOk(false).build();
         }
 
         // 2. 移除跨服托管记录、恢复 LOCAL 主权并释放全局账号占位及通知 Center 离线
-        removeCrossOutRecord(record, RoleTransferState.LOCAL);
-        accountOccupancyReleaser.accept(record.accountId());
-        offlineNotifier.accept(record);
+        removeCrossOutRecord(crossOutRecord, RoleTransferState.LOCAL);
+        accountOccupancyReleaser.accept(crossOutRecord.accountId());
+        offlineNotifier.accept(crossOutRecord);
         logger.warn("跨服连接超时中止，已清理本服跨服主权并释放账号占位: roleId={}, accountId={}, epoch={}, reason={}",
-                record.roleId(), record.accountId(), record.transferEpoch(), ask.getReason());
+                crossOutRecord.roleId(),
+                crossOutRecord.accountId(),
+                crossOutRecord.transferEpoch(),
+                gameAbortTransferOutAsk.getReason());
         return GameAbortTransferOutAnswer.newBuilder().setOk(true).build();
     }
 
     /*
      功能：本服检测到跨服在线账号被另一设备顶号时，同步通知跨服强踢并回收落库最新角色快照，随后解锁本服占位。
      */
-    public boolean kickCrossPlayerForRelogin(
+    public boolean callCrossGameKickPlayerForRelogin(
             String accountId,
             Function<CrossOutRecord, GameKickCrossPlayerAnswer> remoteKickInvoker
     ) {
         // 1. 查找账号对应的跨服托管记录，不存在则直接返回
-        CrossOutRecord record = accountId2CrossOutMap.get(accountId);
-        if (record == null) {
+        CrossOutRecord crossOutRecord = accountId2CrossOutMap.get(accountId);
+        if (crossOutRecord == null) {
             return false;
         }
         logger.info("本服顶号触发跨服强踢回收: accountId={}, roleId={}, crossNodeId={}, epoch={}",
-                accountId, record.roleId(), record.crossNodeId(), record.transferEpoch());
+                accountId, crossOutRecord.roleId(), crossOutRecord.crossNodeId(), crossOutRecord.transferEpoch());
 
         // 2. 同步调用目标 CrossGame 强踢旧连接并尝试回收最新 DbRole 快照（跨服不可达时容错继续解锁）
-        GameKickCrossPlayerAnswer kickAns = null;
+        GameKickCrossPlayerAnswer gameKickCrossPlayerAnswer = null;
         try {
-            kickAns = remoteKickInvoker.apply(record);
-        } catch (Exception ex) {
+            gameKickCrossPlayerAnswer = remoteKickInvoker.apply(crossOutRecord);
+        } catch (Exception exception) {
             logger.warn("调用跨服 KickCrossPlayer 异常，直接解锁本地占位: accountId={}, crossNodeId={}",
-                    accountId, record.crossNodeId(), ex);
+                    accountId, crossOutRecord.crossNodeId(), exception);
         }
-        if (kickAns != null && kickAns.getHasRoleSnapshot() && !kickAns.getRoleSnapshotJson().isEmpty()) {
+        if (gameKickCrossPlayerAnswer != null
+                && gameKickCrossPlayerAnswer.getHasRoleSnapshot()
+                && !gameKickCrossPlayerAnswer.getRoleSnapshotJson().isEmpty()) {
             try {
-                DbRole latestRole = RoleSnapshotCodec.decode(kickAns.getRoleSnapshotJson().toByteArray());
+                DbRole latestRole = RoleSnapshotCodec.decode(gameKickCrossPlayerAnswer.getRoleSnapshotJson().toByteArray());
                 rolePersister.test(latestRole);
                 rankSyncer.accept(latestRole);
                 logger.info("跨服顶号已回收并落库最新角色快照: roleId={}, level={}, gold={}",
                         latestRole.getId(), latestRole.getLevel(), latestRole.getGold());
-            } catch (Exception ex) {
-                logger.error("跨服顶号回收快照落库失败: roleId={}", record.roleId(), ex);
+            } catch (Exception exception) {
+                logger.error("跨服顶号回收快照落库失败: roleId={}", crossOutRecord.roleId(), exception);
             }
         }
 
         // 3. 清理跨服托管记录、释放旧账号占位并通知 Center 旧会话离线
-        removeCrossOutRecord(record, RoleTransferState.LOCAL);
-        accountOccupancyReleaser.accept(record.accountId());
-        offlineNotifier.accept(record);
+        removeCrossOutRecord(crossOutRecord, RoleTransferState.LOCAL);
+        accountOccupancyReleaser.accept(crossOutRecord.accountId());
+        offlineNotifier.accept(crossOutRecord);
         return true;
     }
 
     /*
      功能：默认通过 Cluster.callGame 调用目标 CrossGame 强踢跨服玩家并回收快照。
      */
-    public boolean kickCrossPlayerForRelogin(String accountId) {
-        return kickCrossPlayerForRelogin(accountId, record -> Cluster.callGame(
-                new NodeId(record.crossNodeId()),
+    public boolean callCrossGameKickPlayerForRelogin(String accountId) {
+        return callCrossGameKickPlayerForRelogin(accountId, crossOutRecord -> Cluster.callGame(
+                new NodeId(crossOutRecord.crossNodeId()),
                 stub -> stub.kickCrossPlayer(GameKickCrossPlayerAsk.newBuilder()
-                        .setAccountId(record.accountId())
-                        .setRoleId(record.roleId())
-                        .setTransferEpoch(record.transferEpoch())
+                        .setAccountId(crossOutRecord.accountId())
+                        .setRoleId(crossOutRecord.roleId())
+                        .setTransferEpoch(crossOutRecord.transferEpoch())
                         .setReason(LogoutReason.LogoutOtherLogin)
                         .setMessage("您的账号在其他设备登录，已被迫下线")
                         .build())
@@ -536,44 +556,44 @@ public final class TransferManager implements IService {
      */
     public int sweepExpiredPendingTransfers(long nowMillis) {
         // 1. 扫描并原子移除全部已超过 30 秒 TTL 的待消费凭证
-        List<PendingTransfer> expiredList = new ArrayList<>();
+        List<PendingTransfer> expiredTransfers = new ArrayList<>();
         for (Map.Entry<String, PendingTransfer> entry : token2PendingMap.entrySet()) {
-            PendingTransfer pending = entry.getValue();
-            if (pending.isExpired(nowMillis) && token2PendingMap.remove(entry.getKey(), pending)) {
-                expiredList.add(pending);
+            PendingTransfer pendingTransfer = entry.getValue();
+            if (pendingTransfer.isExpired(nowMillis) && token2PendingMap.remove(entry.getKey(), pendingTransfer)) {
+                expiredTransfers.add(pendingTransfer);
             }
         }
 
         // 2. 逐一释放关联的分线预占令牌，并按跨服或回服分支回调中止或释放本服占位
-        for (PendingTransfer expired : expiredList) {
-            if (expired.reservationToken() > 0L && expired.targetLineId() > 0) {
-                reservationReleaser.accept(expired);
+        for (PendingTransfer expiredTransfer : expiredTransfers) {
+            if (expiredTransfer.reservationToken() > 0L && expiredTransfer.targetLineId() > 0) {
+                reservationReleaser.accept(expiredTransfer);
             }
-            if (expired.isCrossTarget()) {
-                remoteAbortNotifier.accept(expired);
+            if (expiredTransfer.isCrossTarget()) {
+                remoteAbortNotifier.accept(expiredTransfer);
             } else {
                 stateLock.lock();
                 try {
-                    if (roleId2StateMap.get(expired.roleId()) == RoleTransferState.TRANSFERRING_BACK) {
-                        roleId2StateMap.put(expired.roleId(), RoleTransferState.LOCAL);
+                    if (roleId2StateMap.get(expiredTransfer.roleId()) == RoleTransferState.TRANSFERRING_BACK) {
+                        roleId2StateMap.put(expiredTransfer.roleId(), RoleTransferState.LOCAL);
                     }
                 } finally {
                     stateLock.unlock();
                 }
-                accountOccupancyReleaser.accept(expired.accountId());
+                accountOccupancyReleaser.accept(expiredTransfer.accountId());
                 offlineNotifier.accept(new CrossOutRecord(
-                        expired.roleId(),
-                        expired.accountId(),
-                        expired.loginName(),
+                        expiredTransfer.roleId(),
+                        expiredTransfer.accountId(),
+                        expiredTransfer.loginName(),
                         0,
-                        expired.transferEpoch(),
-                        expired.expireAtMillis()
+                        expiredTransfer.transferEpoch(),
+                        expiredTransfer.expireAtMillis()
                 ));
                 logger.warn("回服令牌 30 秒超时未消费，已释放账号占位: roleId={}, accountId={}",
-                        expired.roleId(), expired.accountId());
+                        expiredTransfer.roleId(), expiredTransfer.accountId());
             }
         }
-        return expiredList.size();
+        return expiredTransfers.size();
     }
 
     /*
@@ -581,31 +601,31 @@ public final class TransferManager implements IService {
      */
     public int unlockByDeadCrossNode(int deadCrossNodeId) {
         // 1. 加锁收集并原子移除归属宕机跨服节点的全部 CrossOutRecord，将主权恢复为 LOCAL
-        List<CrossOutRecord> affected = new ArrayList<>();
+        List<CrossOutRecord> affectedRecords = new ArrayList<>();
         stateLock.lock();
         try {
-            for (CrossOutRecord record : roleId2CrossOutMap.values()) {
-                if (record.crossNodeId() == deadCrossNodeId) {
-                    affected.add(record);
+            for (CrossOutRecord crossOutRecord : roleId2CrossOutMap.values()) {
+                if (crossOutRecord.crossNodeId() == deadCrossNodeId) {
+                    affectedRecords.add(crossOutRecord);
                 }
             }
-            for (CrossOutRecord record : affected) {
-                roleId2CrossOutMap.remove(record.roleId(), record);
-                accountId2CrossOutMap.remove(record.accountId(), record);
-                roleId2StateMap.put(record.roleId(), RoleTransferState.LOCAL);
+            for (CrossOutRecord crossOutRecord : affectedRecords) {
+                roleId2CrossOutMap.remove(crossOutRecord.roleId(), crossOutRecord);
+                accountId2CrossOutMap.remove(crossOutRecord.accountId(), crossOutRecord);
+                roleId2StateMap.put(crossOutRecord.roleId(), RoleTransferState.LOCAL);
             }
         } finally {
             stateLock.unlock();
         }
 
         // 2. 锁外依次释放全局账号占位并通知 Center 离线，保证玩家重登本服立即恢复
-        for (CrossOutRecord record : affected) {
-            accountOccupancyReleaser.accept(record.accountId());
-            offlineNotifier.accept(record);
+        for (CrossOutRecord crossOutRecord : affectedRecords) {
+            accountOccupancyReleaser.accept(crossOutRecord.accountId());
+            offlineNotifier.accept(crossOutRecord);
             logger.warn("检测到跨服节点宕机，已自动解锁本服跨服主权并释放账号占位: deadCrossNodeId={}, roleId={}, accountId={}",
-                    deadCrossNodeId, record.roleId(), record.accountId());
+                    deadCrossNodeId, crossOutRecord.roleId(), crossOutRecord.accountId());
         }
-        return affected.size();
+        return affectedRecords.size();
     }
 
     /*
@@ -643,39 +663,39 @@ public final class TransferManager implements IService {
         }
     }
 
-    private void removeCrossOutRecord(CrossOutRecord record, RoleTransferState nextState) {
+    private void removeCrossOutRecord(CrossOutRecord crossOutRecord, RoleTransferState nextState) {
         stateLock.lock();
         try {
-            roleId2CrossOutMap.remove(record.roleId(), record);
-            accountId2CrossOutMap.remove(record.accountId(), record);
-            roleId2StateMap.put(record.roleId(), nextState);
+            roleId2CrossOutMap.remove(crossOutRecord.roleId(), crossOutRecord);
+            accountId2CrossOutMap.remove(crossOutRecord.accountId(), crossOutRecord);
+            roleId2StateMap.put(crossOutRecord.roleId(), nextState);
         } finally {
             stateLock.unlock();
         }
     }
 
     private void refreshObservedCrossNodes() {
-        for (NodeId id : NacosServiceDiscovery.getCrossGameNodes().keySet()) {
-            observedCrossNodeIds.add(id.id());
+        for (NodeId nodeId : NacosServiceDiscovery.getCrossGameNodes().keySet()) {
+            observedCrossNodeIds.add(nodeId.id());
         }
     }
 
     private void onGameNodesChanged() {
         Map<NodeId, NodeInfo> healthyCrossNodes = NacosServiceDiscovery.getCrossGameNodes();
-        Set<Integer> healthyIds = new HashSet<>();
-        for (NodeId id : healthyCrossNodes.keySet()) {
-            healthyIds.add(id.id());
-            observedCrossNodeIds.add(id.id());
+        Set<Integer> healthyNodeIds = new HashSet<>();
+        for (NodeId nodeId : healthyCrossNodes.keySet()) {
+            healthyNodeIds.add(nodeId.id());
+            observedCrossNodeIds.add(nodeId.id());
         }
-        List<Integer> deadIds = new ArrayList<>();
-        for (Integer observedId : observedCrossNodeIds) {
-            if (!healthyIds.contains(observedId)) {
-                deadIds.add(observedId);
+        List<Integer> deadNodeIds = new ArrayList<>();
+        for (Integer observedNodeId : observedCrossNodeIds) {
+            if (!healthyNodeIds.contains(observedNodeId)) {
+                deadNodeIds.add(observedNodeId);
             }
         }
-        for (Integer deadId : deadIds) {
-            observedCrossNodeIds.remove(deadId);
-            unlockByDeadCrossNode(deadId);
+        for (Integer deadNodeId : deadNodeIds) {
+            observedCrossNodeIds.remove(deadNodeId);
+            unlockByDeadCrossNode(deadNodeId);
         }
     }
 
@@ -711,46 +731,48 @@ public final class TransferManager implements IService {
             return;
         }
         try {
-            DbAccount existing = Db.dbAccount.findOne(accountId);
-            if (existing == null || existing.getGameId() == null) {
+            DbAccount existingAccount = Db.dbAccount.findOne(accountId);
+            if (existingAccount == null || existingAccount.getGameId() == null) {
                 return;
             }
-            int selfSectorId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : existing.getGameId();
-            if (existing.getGameId() != selfSectorId) {
+            int selfSectorId = NodeContext.isIdentityInitialized()
+                    ? NodeContext.getNodeId().id()
+                    : existingAccount.getGameId();
+            if (existingAccount.getGameId() != selfSectorId) {
                 return;
             }
-            DbAccount cleared = new DbAccount(
-                    existing.getId(),
-                    existing.getLoginName(),
+            DbAccount clearedAccount = new DbAccount(
+                    existingAccount.getId(),
+                    existingAccount.getLoginName(),
                     null,
                     null,
-                    existing.getLastSectorId(),
-                    existing.getCreatedAt()
+                    existingAccount.getLastSectorId(),
+                    existingAccount.getCreatedAt()
             );
-            cleared.setSector2LastRoleIdMap(existing.getSector2LastRoleIdMap());
+            clearedAccount.setSector2LastRoleIdMap(existingAccount.getSector2LastRoleIdMap());
             Db.dbAccount.replaceOne(
                     "gameId",
-                    existing.getGameId(),
+                    existingAccount.getGameId(),
                     "loginInstant",
-                    existing.getLoginInstant(),
-                    cleared
+                    existingAccount.getLoginInstant(),
+                    clearedAccount
             );
-        } catch (Exception ex) {
-            logger.warn("释放跨服账号全局占位失败: accountId={}", accountId, ex);
+        } catch (Exception exception) {
+            logger.warn("释放跨服账号全局占位失败: accountId={}", accountId, exception);
         }
     }
 
-    private void defaultNotifyOffline(CrossOutRecord record) {
+    private void defaultNotifyOffline(CrossOutRecord crossOutRecord) {
         if (playerOnlineService != null) {
             try {
-                playerOnlineService.removePlayerOnline(record.roleId());
+                playerOnlineService.removePlayerOnline(crossOutRecord.roleId());
             } catch (Exception ignored) {
                 // 无 Redis 环境忽略
             }
         }
         int sectorId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : 1;
         Cluster.postCenter(stub -> stub.playerOffline(CenterPlayerOfflineAsk.newBuilder()
-                .setRoleId(record.roleId())
+                .setRoleId(crossOutRecord.roleId())
                 .setSectorId(sectorId)
                 .build()));
     }
@@ -762,20 +784,24 @@ public final class TransferManager implements IService {
         return mapService.routeLine(mapId, 0, false, false);
     }
 
-    private void defaultReleaseReservation(PendingTransfer pending) {
+    private void defaultReleaseReservation(PendingTransfer pendingTransfer) {
         if (mapService != null) {
-            mapService.releaseLineReservation(pending.targetMapId(), pending.targetLineId(), pending.reservationToken());
+            mapService.releaseLineReservation(
+                    pendingTransfer.targetMapId(),
+                    pendingTransfer.targetLineId(),
+                    pendingTransfer.reservationToken()
+            );
         }
     }
 
-    private void defaultNotifyRemoteAbort(PendingTransfer pending) {
+    private void defaultNotifyRemoteAbort(PendingTransfer pendingTransfer) {
         int selfCrossNodeId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : 0;
-        Cluster.postGame(new NodeId(pending.homeSectorId()), stub -> stub.abortTransferOut(
+        Cluster.postGame(new NodeId(pendingTransfer.homeSectorId()), stub -> stub.abortTransferOut(
                 GameAbortTransferOutAsk.newBuilder()
-                        .setRoleId(pending.roleId())
-                        .setAccountId(pending.accountId())
+                        .setRoleId(pendingTransfer.roleId())
+                        .setAccountId(pendingTransfer.accountId())
                         .setCrossNodeId(selfCrossNodeId)
-                        .setTransferEpoch(pending.transferEpoch())
+                        .setTransferEpoch(pendingTransfer.transferEpoch())
                         .setReason("跨服令牌 30 秒超时未消费")
                         .build()
         ));

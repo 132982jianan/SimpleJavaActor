@@ -46,17 +46,17 @@ public final class ConfigManager implements IService {
         reloadLock.lock();
         try {
             // 1. 扫描全部配置模块并读取 Luban 导出表集合
-            List<IConfigModule> modulesTmp = ModuleConfigRegistry.scan();
-            Tables tablesTmp = readTables();
+            List<IConfigModule> loadedConfigModules = ModuleConfigRegistry.scan();
+            Tables loadedTables = readTables();
 
             // 2. 依次加载校验各领域配置模块
-            for (IConfigModule module : modulesTmp) {
-                module.loadConfig(tablesTmp);
+            for (IConfigModule module : loadedConfigModules) {
+                module.loadConfig(loadedTables);
             }
 
             // 3. 全部校验通过后原子切换当前配置快照
-            this.configModules = modulesTmp;
-            this.lubanTables = tablesTmp;
+            this.configModules = loadedConfigModules;
+            this.lubanTables = loadedTables;
             logger.info("Luban 配置加载完成，配置模块数={}", configModules.size());
         } finally {
             reloadLock.unlock();
@@ -76,11 +76,11 @@ public final class ConfigManager implements IService {
             }
 
             // 2. 重新读取配置表并逐个刷新已注册配置模块，失败时回滚已更新模块
-            Tables tablesTmp = readTables();
+            Tables loadedTables = readTables();
             List<IConfigModule> updatedModules = new ArrayList<>();
             try {
                 for (IConfigModule module : configModules) {
-                    module.loadConfig(tablesTmp);
+                    module.loadConfig(loadedTables);
                     updatedModules.add(module);
                 }
             } catch (RuntimeException failure) {
@@ -93,7 +93,7 @@ public final class ConfigManager implements IService {
             }
 
             // 3. 全部模块重载成功后更新生效表引用
-            this.lubanTables = tablesTmp;
+            this.lubanTables = loadedTables;
             logger.info("Luban 配置重载完成，配置模块数={}", configModules.size());
         } finally {
             reloadLock.unlock();
@@ -103,8 +103,8 @@ public final class ConfigManager implements IService {
     private Tables readTables() {
         try {
             return new Tables(jsonLoader);
-        } catch (IOException ex) {
-            throw new IllegalStateException("读取 Luban 导出配置表失败", ex);
+        } catch (IOException ioException) {
+            throw new IllegalStateException("读取 Luban 导出配置表失败", ioException);
         }
     }
 

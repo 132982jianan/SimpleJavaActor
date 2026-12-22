@@ -30,45 +30,45 @@ public final class SessionActorManager implements IService {
      */
     public boolean postSessionActorConnected(
             long sessionId,
-            SessionConnectedAsk request,
+            SessionConnectedAsk sessionConnectedAsk,
             SessionActorState initialState
     ) {
-        return actorManagerService.postProto(new SessionActorId(sessionId), request, initialState);
+        return actorManagerService.postProto(new SessionActorId(sessionId), sessionConnectedAsk, initialState);
     }
 
     /*
      功能：向指定 SessionActor 异步投递客户端上行消息。
      */
-    public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk request) {
-        return actorManagerService.postProto(new SessionActorId(sessionId), request);
+    public boolean postSessionActorClientMsg(long sessionId, SessionClientMsgAsk sessionClientMsgAsk) {
+        return actorManagerService.postProto(new SessionActorId(sessionId), sessionClientMsgAsk);
     }
 
     /*
      功能：向指定 SessionActor 异步投递连接断开事件。
      */
-    public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk request) {
-        return actorManagerService.postProto(new SessionActorId(sessionId), request);
+    public boolean postSessionActorDisconnected(long sessionId, SessionDisconnectedAsk sessionDisconnectedAsk) {
+        return actorManagerService.postProto(new SessionActorId(sessionId), sessionDisconnectedAsk);
     }
 
     /*
      功能：向指定 SessionActor 异步投递下行客户端推送字节。
      */
-    public boolean postSessionActorPush(SessionPushAsk request) {
-        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
+    public boolean postSessionActorPush(SessionPushAsk sessionPushAsk) {
+        return actorManagerService.postProto(new SessionActorId(sessionPushAsk.getSessionId()), sessionPushAsk);
     }
 
     /*
      功能：向指定 SessionActor 异步投递踢出连接通知。
      */
-    public boolean postSessionActorKick(SessionKickAsk request) {
-        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
+    public boolean postSessionActorKick(SessionKickAsk sessionKickAsk) {
+        return actorManagerService.postProto(new SessionActorId(sessionKickAsk.getSessionId()), sessionKickAsk);
     }
 
     /*
      功能：向指定 SessionActor 异步投递跨服重定向推送与静默关闭连接指令。
      */
-    public boolean postSessionActorTransferClose(SessionTransferCloseAsk request) {
-        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
+    public boolean postSessionActorTransferClose(SessionTransferCloseAsk sessionTransferCloseAsk) {
+        return actorManagerService.postProto(new SessionActorId(sessionTransferCloseAsk.getSessionId()), sessionTransferCloseAsk);
     }
 
     /*

@@ -18,7 +18,7 @@ public final class MsgMapCopyMatchCancelHandler extends AbsPlayerRequestHandler<
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapCopyMatchCancelReq request) {
-        mapService.handleCopyMatchCancel(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapCopyMatchCancelReq mapCopyMatchCancelReq) {
+        mapService.handleCopyMatchCancel(playerActor, mapCopyMatchCancelReq);
     }
 }

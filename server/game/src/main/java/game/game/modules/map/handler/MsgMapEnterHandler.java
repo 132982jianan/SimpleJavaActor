@@ -18,7 +18,7 @@ public final class MsgMapEnterHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapEnterReq request) {
-        mapService.handleMapEnter(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapEnterReq mapEnterReq) {
+        mapService.handleMapEnter(playerActor, mapEnterReq);
     }
 }

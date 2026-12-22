@@ -23,7 +23,7 @@ public final class MsgRoleCreateHandler extends AbsPlayerRequestHandler<AccountA
     }
 
     @Override
-    public void handlePlayerRequest(AccountActor actor, RoleCreateReq request) {
-        accountService.handleRoleCreate(actor, request);
+    public void handlePlayerRequest(AccountActor accountActor, RoleCreateReq roleCreateReq) {
+        accountService.handleRoleCreate(accountActor, roleCreateReq);
     }
 }

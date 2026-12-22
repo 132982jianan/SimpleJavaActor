@@ -27,12 +27,12 @@ public final class ActorInvoke<
     private CompletableFuture<Answer> answerFuture;
 
     public ActorInvoke(
-            Ask req,
+            Ask ask,
             ActorTask<ActorId, ActorState, A, Answer, Ask> task,
             String callerOrigin,
             String rpcServicePrefix
     ) {
-        this.req = req;
+        this.req = ask;
         this.task = task;
         this.callerOrigin = callerOrigin;
         this.rpcServicePrefix = rpcServicePrefix;
@@ -49,13 +49,13 @@ public final class ActorInvoke<
         }
         try {
             return pendingFuture.get();
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException("等待 Actor 回包时线程被中断", ex);
-        } catch (ExecutionException ex) {
-            Throwable cause = ex.getCause();
-            if (cause instanceof RuntimeException runtimeEx) {
-                throw runtimeEx;
+            throw new RuntimeException("等待 Actor 回包时线程被中断", interruptedException);
+        } catch (ExecutionException executionException) {
+            Throwable cause = executionException.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
             }
             if (cause instanceof Error error) {
                 throw error;
@@ -80,14 +80,14 @@ public final class ActorInvoke<
                 MsgLog.logActorSend(targetActorOrigin, callerOrigin, askName, answer, costMillis, includeAnswerBody);
                 answerFuture.complete(answer);
             }
-        } catch (Throwable ex) {
-            logger.error("Actor[{}] 处理消息 {} 异常 (from={})", targetActorOrigin, askName, callerOrigin, ex);
+        } catch (Throwable throwable) {
+            logger.error("Actor[{}] 处理消息 {} 异常 (from={})", targetActorOrigin, askName, callerOrigin, throwable);
             if (spawning) {
                 // 首条初始化消息抛异常时自动关闭 Actor，防止未初始化状态的僵尸 Actor 残留于 Map
                 actor.close();
             }
             if (answerFuture != null) {
-                answerFuture.completeExceptionally(ex);
+                answerFuture.completeExceptionally(throwable);
             }
         }
     }

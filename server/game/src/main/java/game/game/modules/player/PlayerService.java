@@ -57,36 +57,39 @@ public final class PlayerService implements IService {
     /*
      功能：触发指定角色的本服 PlayerActor 登录初始化。
      */
-    public PlayerLoginAnswer callPlayerActorLogin(long roleId, PlayerLoginAsk ask) {
-        return playerActorManager.callPlayerActorLogin(roleId, ask);
+    public PlayerLoginAnswer callPlayerActorLogin(long roleId, PlayerLoginAsk playerLoginAsk) {
+        return playerActorManager.callPlayerActorLogin(roleId, playerLoginAsk);
     }
 
     /*
      功能：触发跨服或回服直连令牌接入的 PlayerActor 创建与初始化。
      */
-    public PlayerTransferLoginAnswer callPlayerActorTransferLogin(long roleId, PlayerTransferLoginAsk ask) {
-        return playerActorManager.callPlayerActorTransferLogin(roleId, ask);
+    public PlayerTransferLoginAnswer callPlayerActorTransferLogin(
+            long roleId,
+            PlayerTransferLoginAsk playerTransferLoginAsk
+    ) {
+        return playerActorManager.callPlayerActorTransferLogin(roleId, playerTransferLoginAsk);
     }
 
     /*
      功能：跨服中被本服顶号时强踢跨服 PlayerActor 并回收最新角色快照。
      */
-    public PlayerCrossKickAnswer callPlayerActorCrossKick(long roleId, PlayerCrossKickAsk ask) {
-        return playerActorManager.callPlayerActorCrossKick(roleId, ask);
+    public PlayerCrossKickAnswer callPlayerActorCrossKick(long roleId, PlayerCrossKickAsk playerCrossKickAsk) {
+        return playerActorManager.callPlayerActorCrossKick(roleId, playerCrossKickAsk);
     }
 
     /*
      功能：同步执行角色离图、下线通知与强制落库或跨服回传。
      */
-    public void callPlayerActorLogout(long roleId, PlayerLogoutAsk ask) {
-        playerActorManager.callPlayerActorLogout(roleId, ask);
+    public void callPlayerActorLogout(long roleId, PlayerLogoutAsk playerLogoutAsk) {
+        playerActorManager.callPlayerActorLogout(roleId, playerLogoutAsk);
     }
 
     /*
      功能：异步转发客户端上行业务消息至 PlayerActor。
      */
-    public void postPlayerActorClientMsg(long roleId, PlayerClientMsgAsk ask) {
-        playerActorManager.postPlayerActorClientMsg(roleId, ask);
+    public void postPlayerActorClientMsg(long roleId, PlayerClientMsgAsk playerClientMsgAsk) {
+        playerActorManager.postPlayerActorClientMsg(roleId, playerClientMsgAsk);
     }
 
     /*
@@ -99,113 +102,124 @@ public final class PlayerService implements IService {
     /*
      功能：向在线玩家异步推送客户端下行消息。
      */
-    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk ask) {
-        return playerActorManager.postPlayerActorPush(ask);
+    public GamePushPlayerAnswer postPlayerActorPush(GamePushPlayerAsk gamePushPlayerAsk) {
+        return playerActorManager.postPlayerActorPush(gamePushPlayerAsk);
     }
 
     /*
      功能：向本节点全部在线玩家广播消息。
      */
-    public GameBroadcastAnswer broadcastOnlinePlayers(GameBroadcastAsk ask) {
-        return playerActorManager.broadcastOnlinePlayers(ask);
+    public GameBroadcastAnswer broadcastOnlinePlayers(GameBroadcastAsk gameBroadcastAsk) {
+        return playerActorManager.broadcastOnlinePlayers(gameBroadcastAsk);
     }
 
     /*
      功能：向在线 PlayerActor 投递来自同进程 MapActor 的结算回调。
      */
-    public GameMapCallbackAnswer postPlayerActorMapCallback(GameMapCallbackAsk ask) {
-        return playerActorManager.postPlayerActorMapCallback(ask);
+    public GameMapCallbackAnswer postPlayerActorMapCallback(GameMapCallbackAsk gameMapCallbackAsk) {
+        return playerActorManager.postPlayerActorMapCallback(gameMapCallbackAsk);
     }
 
     /*
      功能：向在线 PlayerActor 投递来自 Center 的队伍或跨服副本匹配通知。
      */
-    public GameTeamOrMatchNotifyAnswer postPlayerActorTeamOrMatchNotify(GameTeamOrMatchNotifyAsk ask) {
-        return playerActorManager.postPlayerActorTeamOrMatchNotify(ask);
+    public GameTeamOrMatchNotifyAnswer postPlayerActorTeamOrMatchNotify(
+            GameTeamOrMatchNotifyAsk gameTeamOrMatchNotifyAsk
+    ) {
+        return playerActorManager.postPlayerActorTeamOrMatchNotify(gameTeamOrMatchNotifyAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内执行本服角色登录上线。
      */
-    public PlayerLoginAnswer handlePlayerLogin(PlayerActor actor, PlayerLoginAsk ask) {
-        return playerActorManager.handleLogin(actor, ask);
+    public PlayerLoginAnswer handlePlayerLogin(PlayerActor playerActor, PlayerLoginAsk playerLoginAsk) {
+        return playerActorManager.handleLogin(playerActor, playerLoginAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内执行跨服或回服令牌直连上线。
      */
-    public PlayerTransferLoginAnswer handlePlayerTransferLogin(PlayerActor actor, PlayerTransferLoginAsk ask) {
-        return playerActorManager.handleTransferLogin(actor, ask);
+    public PlayerTransferLoginAnswer handlePlayerTransferLogin(
+            PlayerActor playerActor,
+            PlayerTransferLoginAsk playerTransferLoginAsk
+    ) {
+        return playerActorManager.handleTransferLogin(playerActor, playerTransferLoginAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内执行跨服顶号强踢并回收最新快照。
      */
-    public PlayerCrossKickAnswer handlePlayerCrossKick(PlayerActor actor, PlayerCrossKickAsk ask) {
-        return playerActorManager.handleCrossKick(actor, ask);
+    public PlayerCrossKickAnswer handlePlayerCrossKick(
+            PlayerActor playerActor,
+            PlayerCrossKickAsk playerCrossKickAsk
+    ) {
+        return playerActorManager.handleCrossKick(playerActor, playerCrossKickAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内执行角色下线清理。
      */
-    public void handlePlayerLogout(PlayerActor actor, PlayerLogoutAsk ask) {
-        playerActorManager.handleLogout(actor, ask);
+    public void handlePlayerLogout(PlayerActor playerActor, PlayerLogoutAsk playerLogoutAsk) {
+        playerActorManager.handleLogout(playerActor, playerLogoutAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内分发客户端请求。
      */
-    public void handlePlayerClientMsg(PlayerActor actor, PlayerClientMsgAsk ask) {
-        playerActorManager.handleClientMsg(actor, ask);
+    public void handlePlayerClientMsg(PlayerActor playerActor, PlayerClientMsgAsk playerClientMsgAsk) {
+        playerActorManager.handleClientMsg(playerActor, playerClientMsgAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内处理心跳事件。
      */
-    public void handlePlayerHeartbeat(PlayerActor actor) {
-        playerActorManager.handleHeartbeat(actor);
+    public void handlePlayerHeartbeat(PlayerActor playerActor) {
+        playerActorManager.handleHeartbeat(playerActor);
     }
 
     /*
      功能：PlayerActor 邮箱内检查业务日期跨天。
      */
-    public void handlePlayerCheckDay(PlayerActor actor) {
-        playerActorManager.handleCheckDay(actor);
+    public void handlePlayerCheckDay(PlayerActor playerActor) {
+        playerActorManager.handleCheckDay(playerActor);
     }
 
     /*
      功能：PlayerActor 邮箱内定时脏存盘检查。
      */
-    public void handlePlayerSaveProfile(PlayerActor actor) {
-        playerActorManager.handleSaveProfile(actor);
+    public void handlePlayerSaveProfile(PlayerActor playerActor) {
+        playerActorManager.handleSaveProfile(playerActor);
     }
 
     /*
      功能：PlayerActor 邮箱内转发下行推送字节。
      */
-    public void handlePlayerPush(PlayerActor actor, GamePushPlayerAsk ask) {
-        playerActorManager.handlePushToPlayer(actor, ask);
+    public void handlePlayerPush(PlayerActor playerActor, GamePushPlayerAsk gamePushPlayerAsk) {
+        playerActorManager.handlePushToPlayer(playerActor, gamePushPlayerAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内接收广播消息。
      */
-    public void handlePlayerBroadcast(PlayerActor actor, GameBroadcastAsk ask) {
-        playerActorManager.handleBroadcastOnline(actor, ask);
+    public void handlePlayerBroadcast(PlayerActor playerActor, GameBroadcastAsk gameBroadcastAsk) {
+        playerActorManager.handleBroadcastOnline(playerActor, gameBroadcastAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内结算地图回调。
      */
-    public void handlePlayerMapCallback(PlayerActor actor, GameMapCallbackAsk ask) {
-        playerActorManager.handleMapCallback(actor, ask);
+    public void handlePlayerMapCallback(PlayerActor playerActor, GameMapCallbackAsk gameMapCallbackAsk) {
+        playerActorManager.handleMapCallback(playerActor, gameMapCallbackAsk);
     }
 
     /*
      功能：PlayerActor 邮箱内受理队伍/副本匹配通知。
      */
-    public void handlePlayerTeamOrMatchNotify(PlayerActor actor, GameTeamOrMatchNotifyAsk ask) {
-        playerActorManager.handleTeamOrMatchNotify(actor, ask);
+    public void handlePlayerTeamOrMatchNotify(
+            PlayerActor playerActor,
+            GameTeamOrMatchNotifyAsk gameTeamOrMatchNotifyAsk
+    ) {
+        playerActorManager.handleTeamOrMatchNotify(playerActor, gameTeamOrMatchNotifyAsk);
     }
 
     // ==================== 供同进程各业务领域在 PlayerActor 邮箱内调用的安全服务方法 ====================
@@ -213,8 +227,8 @@ public final class PlayerService implements IService {
     /*
      功能：发起带数据直连切入目标跨服 Game 节点（流程 A）。
      */
-    public ErrorCode initiateTransferToCross(
-            PlayerActor actor,
+    public ErrorCode callCrossGameInitiateTransfer(
+            PlayerActor playerActor,
             int crossNodeId,
             int targetMapId,
             long targetMapIndex,
@@ -224,8 +238,8 @@ public final class PlayerService implements IService {
             long reservationToken,
             Message preResponse
     ) {
-        return playerActorManager.initiateTransferToCross(
-                actor,
+        return playerActorManager.callCrossGameInitiateTransfer(
+                playerActor,
                 crossNodeId,
                 targetMapId,
                 targetMapIndex,
@@ -240,16 +254,16 @@ public final class PlayerService implements IService {
     /*
      功能：发起带数据直连切回归属本服 Game 节点（流程 B）。
      */
-    public ErrorCode initiateTransferBackToHome(
-            PlayerActor actor,
+    public ErrorCode callHomeGameInitiateTransferBack(
+            PlayerActor playerActor,
             int targetMapId,
             int preferredLineId,
             int spawnX,
             int spawnY,
             Message preResponse
     ) {
-        return playerActorManager.initiateTransferBackToHome(
-                actor,
+        return playerActorManager.callHomeGameInitiateTransferBack(
+                playerActor,
                 targetMapId,
                 preferredLineId,
                 spawnX,
@@ -296,8 +310,8 @@ public final class PlayerService implements IService {
     /*
      功能：使玩家安全离开当前同进程地图。
      */
-    public void leaveCurrentMap(Player player) {
-        playerActorManager.leaveCurrentMap(player);
+    public void callMapActorLeaveCurrent(Player player) {
+        playerActorManager.callMapActorLeaveCurrent(player);
     }
 
     /*
@@ -310,22 +324,22 @@ public final class PlayerService implements IService {
     /*
      功能：向背包发放道具或金币；背包已满时自动转为系统邮件补发。
      */
-    public boolean addItemOrDeliverMail(Player player, int itemId, int num, String mailFallbackReason) {
-        return playerActorManager.addItemOrDeliverMail(player, itemId, num, mailFallbackReason);
+    public boolean addItemOrDeliverMail(Player player, int itemId, int itemCount, String mailFallbackReason) {
+        return playerActorManager.addItemOrDeliverMail(player, itemId, itemCount, mailFallbackReason);
     }
 
     /*
      功能：查找背包首个空闲格位（满则返回 -1）。
      */
-    public int findFreeBagIndex(DbRole role) {
-        return playerActorManager.findFreeBagIndex(role);
+    public int findFreeBagIndex(DbRole dbRole) {
+        return playerActorManager.findFreeBagIndex(dbRole);
     }
 
     /*
      功能：向角色投递一封系统/奖励邮件并推送红点通知。
      */
-    public MailDoc deliverMail(Player player, String title, String content, long gold, int itemId, int itemNum) {
-        return playerActorManager.deliverMail(player, title, content, gold, itemId, itemNum);
+    public MailDoc deliverMail(Player player, String title, String content, long gold, int itemId, int itemCount) {
+        return playerActorManager.deliverMail(player, title, content, gold, itemId, itemCount);
     }
 
     /*

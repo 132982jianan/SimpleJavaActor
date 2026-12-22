@@ -92,12 +92,12 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
             Thread.ofVirtual()
                     .name("actor-" + actorId)
                     .start(() -> mainLoop(self, firstInvoke));
-        } catch (Throwable ex) {
+        } catch (Throwable throwable) {
             closed.set(true);
             drainRemaining();
             actorGroup.remove(actorId, this);
             completed.complete(null);
-            throw ex;
+            throw throwable;
         }
     }
 
@@ -114,7 +114,7 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
                 Object rawItem;
                 try {
                     rawItem = mailbox.take();
-                } catch (InterruptedException ex) {
+                } catch (InterruptedException interruptedException) {
                     if (closed.get()) {
                         break;
                     }
@@ -130,8 +130,8 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
                 }
                 invoke.callProcess(self, false);
             }
-        } catch (Throwable ex) {
-            logger.error("Actor[{}] 主循环异常退出", actorId, ex);
+        } catch (Throwable throwable) {
+            logger.error("Actor[{}] 主循环异常退出", actorId, throwable);
         } finally {
             closed.set(true);
             drainRemaining();
@@ -140,8 +140,8 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
             for (Runnable hook : closeHooks) {
                 try {
                     hook.run();
-                } catch (Throwable ex) {
-                    logger.error("Actor[{}] 执行关闭钩子异常", actorId, ex);
+                } catch (Throwable throwable) {
+                    logger.error("Actor[{}] 执行关闭钩子异常", actorId, throwable);
                 }
             }
             actorGroup.remove(actorId, this);
@@ -208,11 +208,11 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
     public void join() {
         try {
             completed.get();
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException("等待 Actor 退出被中断: " + actorId, ex);
-        } catch (ExecutionException ex) {
-            throw new RuntimeException("等待 Actor 退出异常: " + actorId, ex.getCause());
+            throw new RuntimeException("等待 Actor 退出被中断: " + actorId, interruptedException);
+        } catch (ExecutionException executionException) {
+            throw new RuntimeException("等待 Actor 退出异常: " + actorId, executionException.getCause());
         }
     }
 
@@ -220,12 +220,12 @@ public class Actor<ActorId extends ActorIdBase, ActorState extends ActorStateBas
         try {
             completed.get(timeoutMillis, TimeUnit.MILLISECONDS);
             return true;
-        } catch (TimeoutException ex) {
+        } catch (TimeoutException timeoutException) {
             return false;
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
             return false;
-        } catch (ExecutionException ex) {
+        } catch (ExecutionException executionException) {
             return true;
         }
     }

@@ -23,7 +23,7 @@ public final class MsgAccountLoginHandler extends AbsPlayerRequestHandler<Sessio
     }
 
     @Override
-    public void handlePlayerRequest(SessionActor actor, AccountLoginReq request) {
-        sessionService.handleSessionAccountLogin(actor, request);
+    public void handlePlayerRequest(SessionActor sessionActor, AccountLoginReq accountLoginReq) {
+        sessionService.handleSessionAccountLogin(sessionActor, accountLoginReq);
     }
 }

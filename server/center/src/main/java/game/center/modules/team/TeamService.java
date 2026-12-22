@@ -32,76 +32,92 @@ public final class TeamService implements IService {
     }
 
     /*
-     功能：受理跨服组队动作请求。
+     功能：同步调用 TeamActor 执行跨服组队动作请求。
      */
-    public CenterTeamActionAnswer teamAction(CenterTeamActionAsk ask) {
-        return teamActorManager.dispatchTeamAction(ask);
+    public CenterTeamActionAnswer callTeamActorAction(CenterTeamActionAsk centerTeamActionAsk) {
+        return teamActorManager.callTeamActorAction(centerTeamActionAsk);
     }
 
     /*
-     功能：玩家上线时同步队伍在线状态并返回所属队伍 ID。
+     功能：同步调用 TeamActor 更新玩家上线状态并返回所属队伍 ID。
      */
-    public long onPlayerOnline(CenterPlayerOnlineAsk ask) {
-        return teamActorManager.notifyPlayerOnline(ask);
+    public long callTeamActorPlayerOnline(CenterPlayerOnlineAsk centerPlayerOnlineAsk) {
+        return teamActorManager.callTeamActorPlayerOnline(centerPlayerOnlineAsk);
     }
 
     /*
-     功能：玩家下线时同步队伍离线状态（队长离线自动顺延）。
+     功能：异步向 TeamActor 投递玩家离线通知（队长离线自动顺延）。
      */
-    public void onPlayerOffline(CenterPlayerOfflineAsk ask) {
-        teamActorManager.notifyPlayerOffline(ask);
+    public void postTeamActorPlayerOffline(CenterPlayerOfflineAsk centerPlayerOfflineAsk) {
+        teamActorManager.postTeamActorPlayerOffline(centerPlayerOfflineAsk);
     }
 
     /*
-     功能：同步在线队员的等级、战力、所在地图与分线变更。
+     功能：异步向 TeamActor 投递在线队员等级、战力、地图与分线变更。
      */
-    public void onPlayerUpdate(CenterPlayerUpdateAsk ask) {
-        teamActorManager.notifyPlayerUpdate(ask);
+    public void postTeamActorPlayerUpdate(CenterPlayerUpdateAsk centerPlayerUpdateAsk) {
+        teamActorManager.postTeamActorPlayerUpdate(centerPlayerUpdateAsk);
     }
 
     /*
-     功能：查询玩家所属队伍的队长实时地图与分线位置。
+     功能：同步调用 TeamActor 查询玩家所属队伍的队长实时地图与分线位置。
      */
-    public CenterTeamLeaderLocAnswer queryTeamLeaderLocation(CenterTeamLeaderLocAsk ask) {
-        return teamActorManager.queryTeamLeaderLocation(ask);
+    public CenterTeamLeaderLocAnswer callTeamActorQueryLeaderLocation(CenterTeamLeaderLocAsk centerTeamLeaderLocAsk) {
+        return teamActorManager.callTeamActorQueryLeaderLocation(centerTeamLeaderLocAsk);
     }
 
     /*
      功能：TeamActor 邮箱内处理组队操作。
      */
-    public CenterTeamActionAnswer handleTeamAction(TeamActor actor, CenterTeamActionAsk ask, boolean spawning) {
-        return teamActorManager.handleTeamAction(actor, ask, spawning);
+    public CenterTeamActionAnswer handleTeamAction(
+            TeamActor teamActor,
+            CenterTeamActionAsk centerTeamActionAsk,
+            boolean spawning
+    ) {
+        return teamActorManager.handleTeamAction(teamActor, centerTeamActionAsk, spawning);
     }
 
     /*
      功能：TeamActor 邮箱内处理玩家上线。
      */
-    public CenterPlayerOnlineAnswer handlePlayerOnline(TeamActor actor, CenterPlayerOnlineAsk ask, boolean spawning) {
-        return teamActorManager.handlePlayerOnline(actor, ask, spawning);
+    public CenterPlayerOnlineAnswer handlePlayerOnline(
+            TeamActor teamActor,
+            CenterPlayerOnlineAsk centerPlayerOnlineAsk,
+            boolean spawning
+    ) {
+        return teamActorManager.handlePlayerOnline(teamActor, centerPlayerOnlineAsk, spawning);
     }
 
     /*
      功能：TeamActor 邮箱内处理玩家下线。
      */
-    public CenterPlayerOfflineAnswer handlePlayerOffline(TeamActor actor, CenterPlayerOfflineAsk ask, boolean spawning) {
-        return teamActorManager.handlePlayerOffline(actor, ask, spawning);
+    public CenterPlayerOfflineAnswer handlePlayerOffline(
+            TeamActor teamActor,
+            CenterPlayerOfflineAsk centerPlayerOfflineAsk,
+            boolean spawning
+    ) {
+        return teamActorManager.handlePlayerOffline(teamActor, centerPlayerOfflineAsk, spawning);
     }
 
     /*
      功能：TeamActor 邮箱内处理玩家状态更新。
      */
-    public CenterPlayerUpdateAnswer handlePlayerUpdate(TeamActor actor, CenterPlayerUpdateAsk ask, boolean spawning) {
-        return teamActorManager.handlePlayerUpdate(actor, ask, spawning);
+    public CenterPlayerUpdateAnswer handlePlayerUpdate(
+            TeamActor teamActor,
+            CenterPlayerUpdateAsk centerPlayerUpdateAsk,
+            boolean spawning
+    ) {
+        return teamActorManager.handlePlayerUpdate(teamActor, centerPlayerUpdateAsk, spawning);
     }
 
     /*
      功能：TeamActor 邮箱内查询队长位置。
      */
     public CenterTeamLeaderLocAnswer handleQueryTeamLeaderLocation(
-            TeamActor actor,
-            CenterTeamLeaderLocAsk ask,
+            TeamActor teamActor,
+            CenterTeamLeaderLocAsk centerTeamLeaderLocAsk,
             boolean spawning
     ) {
-        return teamActorManager.handleQueryTeamLeaderLocation(actor, ask, spawning);
+        return teamActorManager.handleQueryTeamLeaderLocation(teamActor, centerTeamLeaderLocAsk, spawning);
     }
 }

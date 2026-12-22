@@ -67,48 +67,51 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      功能：处理跨服顶号踢出旧账号占位 RPC，透传至 AccountService 执行。
      */
     @Override
-    public void kickAccount(GameKickAccountAsk request, StreamObserver<GameKickAccountAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> accountService.callAccountActorKick(request));
+    public void kickAccount(GameKickAccountAsk gameKickAccountAsk, StreamObserver<GameKickAccountAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> accountService.callAccountActorKick(gameKickAccountAsk));
     }
 
     /*
      功能：处理跨服定向推送客户端消息 RPC，透传至 PlayerService 执行。
      */
     @Override
-    public void pushToPlayer(GamePushPlayerAsk request, StreamObserver<GamePushPlayerAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorPush(request));
+    public void pushToPlayer(GamePushPlayerAsk gamePushPlayerAsk, StreamObserver<GamePushPlayerAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorPush(gamePushPlayerAsk));
     }
 
     /*
      功能：处理本节点全体在线玩家广播 RPC，透传至 PlayerService 执行。
      */
     @Override
-    public void broadcastOnline(GameBroadcastAsk request, StreamObserver<GameBroadcastAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> playerService.broadcastOnlinePlayers(request));
+    public void broadcastOnline(GameBroadcastAsk gameBroadcastAsk, StreamObserver<GameBroadcastAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> playerService.broadcastOnlinePlayers(gameBroadcastAsk));
     }
 
     /*
      功能：处理来自 Center 的队伍或跨服副本匹配通知 RPC，透传至 PlayerService 执行。
      */
     @Override
-    public void notifyTeamOrMatch(GameTeamOrMatchNotifyAsk request, StreamObserver<GameTeamOrMatchNotifyAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorTeamOrMatchNotify(request));
+    public void notifyTeamOrMatch(
+            GameTeamOrMatchNotifyAsk gameTeamOrMatchNotifyAsk,
+            StreamObserver<GameTeamOrMatchNotifyAnswer> responseObserver
+    ) {
+        RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorTeamOrMatchNotify(gameTeamOrMatchNotifyAsk));
     }
 
     /*
      功能：处理源服向目标跨服发起的带数据预接入 RPC。
      */
     @Override
-    public void prepareTransferIn(GameTransferInAsk request, StreamObserver<GameTransferInAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> transferService.handlePrepareTransferIn(request));
+    public void prepareTransferIn(GameTransferInAsk gameTransferInAsk, StreamObserver<GameTransferInAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> transferService.handlePrepareTransferIn(gameTransferInAsk));
     }
 
     /*
      功能：处理跨服向归属本服发起的最新角色数据回传落库 RPC（回城签发回服令牌或跨服登出释放占位）。
      */
     @Override
-    public void commitTransferBack(GameTransferBackAsk request, StreamObserver<GameTransferBackAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> transferService.handleCommitTransferBack(request));
+    public void commitTransferBack(GameTransferBackAsk gameTransferBackAsk, StreamObserver<GameTransferBackAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> transferService.handleCommitTransferBack(gameTransferBackAsk));
     }
 
     /*
@@ -116,10 +119,10 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void syncCrossRoleSnapshot(
-            GameSyncRoleSnapshotAsk request,
+            GameSyncRoleSnapshotAsk gameSyncRoleSnapshotAsk,
             StreamObserver<GameSyncRoleSnapshotAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> transferService.handleSyncCrossRoleSnapshot(request));
+        RpcUnary.reply(responseObserver, () -> transferService.handleSyncCrossRoleSnapshot(gameSyncRoleSnapshotAsk));
     }
 
     /*
@@ -127,26 +130,26 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void kickCrossPlayer(
-            GameKickCrossPlayerAsk request,
+            GameKickCrossPlayerAsk gameKickCrossPlayerAsk,
             StreamObserver<GameKickCrossPlayerAnswer> responseObserver
     ) {
         RpcUnary.reply(responseObserver, () -> {
             // 1. 先取消可能尚未消费的一次性迁移令牌（避免旧客户端稍后再连上）
-            transferService.cancelPendingTransferByRole(request.getRoleId());
+            transferService.cancelPendingTransferByRole(gameKickCrossPlayerAsk.getRoleId());
 
             // 2. 强踢当前在线的跨服 PlayerActor 并回收最新完整 DbRole JSON 快照
-            PlayerCrossKickAnswer kickAns = playerService.callPlayerActorCrossKick(
-                    request.getRoleId(),
+            PlayerCrossKickAnswer playerCrossKickAnswer = playerService.callPlayerActorCrossKick(
+                    gameKickCrossPlayerAsk.getRoleId(),
                     PlayerCrossKickAsk.newBuilder()
-                            .setTransferEpoch(request.getTransferEpoch())
-                            .setReason(request.getReason())
-                            .setMessage(request.getMessage())
+                            .setTransferEpoch(gameKickCrossPlayerAsk.getTransferEpoch())
+                            .setReason(gameKickCrossPlayerAsk.getReason())
+                            .setMessage(gameKickCrossPlayerAsk.getMessage())
                             .build()
             );
             return GameKickCrossPlayerAnswer.newBuilder()
-                    .setOk(kickAns.getOk())
-                    .setHasRoleSnapshot(kickAns.getHasRoleSnapshot())
-                    .setRoleSnapshotJson(kickAns.getRoleSnapshotJson())
+                    .setOk(playerCrossKickAnswer.getOk())
+                    .setHasRoleSnapshot(playerCrossKickAnswer.getHasRoleSnapshot())
+                    .setRoleSnapshotJson(playerCrossKickAnswer.getRoleSnapshotJson())
                     .build();
         });
     }
@@ -156,34 +159,34 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void abortTransferOut(
-            GameAbortTransferOutAsk request,
+            GameAbortTransferOutAsk gameAbortTransferOutAsk,
             StreamObserver<GameAbortTransferOutAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> transferService.handleAbortTransferOut(request));
+        RpcUnary.reply(responseObserver, () -> transferService.handleAbortTransferOut(gameAbortTransferOutAsk));
     }
 
     /*
      功能：处理 Center 指令跨服 Game 创建动态副本实例 RPC。
      */
     @Override
-    public void createCopyMap(MapCreateCopyAsk request, StreamObserver<MapCreateCopyAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> mapService.createCopyMap(request));
+    public void createCopyMap(MapCreateCopyAsk mapCreateCopyAsk, StreamObserver<MapCreateCopyAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> mapService.callMapActorCreateCopy(mapCreateCopyAsk));
     }
 
     /*
      功能：处理 Center 发起的跨服公共大地图分线路由、扩线与原子预占 RPC。
      */
     @Override
-    public void routeCrossLine(MapRouteLineAsk request, StreamObserver<MapRouteLineAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> mapService.routeLine(request));
+    public void routeCrossLine(MapRouteLineAsk mapRouteLineAsk, StreamObserver<MapRouteLineAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> mapService.routeLine(mapRouteLineAsk));
     }
 
     /*
      功能：处理 Center 发起的跨服公共大地图活跃分线查询 RPC。
      */
     @Override
-    public void queryCrossLines(MapQueryLinesAsk request, StreamObserver<MapQueryLinesAnswer> responseObserver) {
-        RpcUnary.reply(responseObserver, () -> mapService.queryLines(request));
+    public void queryCrossLines(MapQueryLinesAsk mapQueryLinesAsk, StreamObserver<MapQueryLinesAnswer> responseObserver) {
+        RpcUnary.reply(responseObserver, () -> mapService.queryLines(mapQueryLinesAsk));
     }
 
     /*
@@ -191,9 +194,9 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
      */
     @Override
     public void releaseLineReservation(
-            MapReleaseLineReserveAsk request,
+            MapReleaseLineReserveAsk mapReleaseLineReserveAsk,
             StreamObserver<MapReleaseLineReserveAnswer> responseObserver
     ) {
-        RpcUnary.reply(responseObserver, () -> mapService.releaseLineReservation(request));
+        RpcUnary.reply(responseObserver, () -> mapService.releaseLineReservation(mapReleaseLineReserveAsk));
     }
 }

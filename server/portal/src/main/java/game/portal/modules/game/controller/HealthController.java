@@ -32,7 +32,7 @@ public final class HealthController
      功能：处理 GET /health 请求，返回核心业务节点健康存活统计。
      */
     @Override
-    public HealthResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
+    public HealthResponse handlerCall(HttpCallContext httpCallContext, Path path, HttpEmpty httpEmpty) {
         return gameRouteService.getHealthStatus();
     }
 }

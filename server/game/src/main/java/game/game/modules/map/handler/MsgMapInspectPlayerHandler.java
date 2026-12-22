@@ -18,7 +18,7 @@ public final class MsgMapInspectPlayerHandler extends AbsPlayerRequestHandler<Pl
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapInspectPlayerReq request) {
-        mapService.handleMapInspectPlayer(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapInspectPlayerReq mapInspectPlayerReq) {
+        mapService.handleMapInspectPlayer(playerActor, mapInspectPlayerReq);
     }
 }

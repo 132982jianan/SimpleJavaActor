@@ -32,52 +32,52 @@ public final class CryptServerCodec extends MessageToMessageCodec<ByteBuf, ByteB
         try {
             this.aesEncryptor = Cipher.getInstance("AES/ECB/PKCS5Padding");
             this.aesDecryptor = Cipher.getInstance("AES/ECB/PKCS5Padding");
-        } catch (Exception ex) {
-            throw new IllegalStateException("初始化 AES Cipher 失败", ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("初始化 AES Cipher 失败", exception);
         }
     }
 
     @Override
-    public void channelActive(ChannelHandlerContext ctx) {
+    public void channelActive(ChannelHandlerContext channelHandlerContext) {
         // 握手完成前抑制 channelActive，避免尚未完成密钥交换就创建 SessionActor
     }
 
     @Override
-    public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+    public void channelInactive(ChannelHandlerContext channelHandlerContext) throws Exception {
         if (aesKey == null) {
             return;
         }
-        super.channelInactive(ctx);
+        super.channelInactive(channelHandlerContext);
     }
 
     @Override
-    protected void decode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) throws Exception {
-        byte[] bytes = new byte[msg.readableBytes()];
-        msg.readBytes(bytes);
+    protected void decode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> output) throws Exception {
+        byte[] bytes = new byte[byteBuf.readableBytes()];
+        byteBuf.readBytes(bytes);
         if (bytes.length == 0) {
             return;
         }
         if (aesKey == null) {
-            handleHandshake(ctx, bytes);
+            handleHandshake(channelHandlerContext, bytes);
             return;
         }
-        byte[] decrypted = aesDecryptor.doFinal(bytes);
-        out.add(Unpooled.wrappedBuffer(decrypted));
+        byte[] decryptedBytes = aesDecryptor.doFinal(bytes);
+        output.add(Unpooled.wrappedBuffer(decryptedBytes));
     }
 
     @Override
-    protected void encode(ChannelHandlerContext ctx, ByteBuf msg, List<Object> out) throws Exception {
+    protected void encode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> output) throws Exception {
         if (aesKey == null) {
-            logger.error("AES 密钥尚未初始化，丢弃下行帧: channel={}", ctx.channel().id().asShortText());
+            logger.error("AES 密钥尚未初始化，丢弃下行帧: channel={}", channelHandlerContext.channel().id().asShortText());
             return;
         }
-        byte[] plain = new byte[msg.readableBytes()];
-        msg.readBytes(plain);
-        byte[] encrypted = aesEncryptor.doFinal(plain);
-        out.add(Unpooled.wrappedBuffer(encrypted));
+        byte[] plainBytes = new byte[byteBuf.readableBytes()];
+        byteBuf.readBytes(plainBytes);
+        byte[] encryptedBytes = aesEncryptor.doFinal(plainBytes);
+        output.add(Unpooled.wrappedBuffer(encryptedBytes));
     }
 
-    private void handleHandshake(ChannelHandlerContext ctx, byte[] rsaPubKeyBytes) {
+    private void handleHandshake(ChannelHandlerContext channelHandlerContext, byte[] rsaPublicKeyBytes) {
         try {
             KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
             SecureRandom secureRandom = SecureRandom.getInstance("SHA1PRNG");
@@ -89,7 +89,7 @@ public final class CryptServerCodec extends MessageToMessageCodec<ByteBuf, ByteB
             aesEncryptor.init(Cipher.ENCRYPT_MODE, secretKey);
 
             KeyFactory keyFactory = KeyFactory.getInstance("RSA");
-            RSAPublicKey rsaPublicKey = (RSAPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(rsaPubKeyBytes));
+            RSAPublicKey rsaPublicKey = (RSAPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(rsaPublicKeyBytes));
             int keyBits = rsaPublicKey.getModulus().bitLength();
             if (keyBits < MIN_RSA_KEY_BITS || keyBits > MAX_RSA_KEY_BITS) {
                 throw new IllegalArgumentException("非法的 RSA 公钥长度: " + keyBits + "bits");
@@ -99,12 +99,12 @@ public final class CryptServerCodec extends MessageToMessageCodec<ByteBuf, ByteB
             byte[] encryptedAesKey = rsaCipher.doFinal(rawAesKey);
 
             this.aesKey = secretKey;
-            ctx.writeAndFlush(Unpooled.wrappedBuffer(encryptedAesKey));
-            ctx.fireChannelActive();
-            logger.debug("RSA/AES 密钥交换完成: channel={}", ctx.channel().id().asShortText());
-        } catch (Exception ex) {
-            logger.warn("RSA/AES 握手失败，关闭连接: channel={}", ctx.channel().id().asShortText(), ex);
-            ctx.close();
+            channelHandlerContext.writeAndFlush(Unpooled.wrappedBuffer(encryptedAesKey));
+            channelHandlerContext.fireChannelActive();
+            logger.debug("RSA/AES 密钥交换完成: channel={}", channelHandlerContext.channel().id().asShortText());
+        } catch (Exception exception) {
+            logger.warn("RSA/AES 握手失败，关闭连接: channel={}", channelHandlerContext.channel().id().asShortText(), exception);
+            channelHandlerContext.close();
         }
     }
 }

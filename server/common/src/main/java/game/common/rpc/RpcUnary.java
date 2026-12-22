@@ -24,12 +24,16 @@ public final class RpcUnary {
             Resp response = action.get();
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-        } catch (StatusRuntimeException ex) {
-            responseObserver.onError(ex);
-        } catch (Throwable ex) {
-            logger.error("gRPC 一元服务端处理异常", ex);
-            String desc = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
-            responseObserver.onError(Status.INTERNAL.withDescription(desc).withCause(ex).asRuntimeException());
+        } catch (StatusRuntimeException statusRuntimeException) {
+            responseObserver.onError(statusRuntimeException);
+        } catch (Throwable throwable) {
+            logger.error("gRPC 一元服务端处理异常", throwable);
+            String description = throwable.getMessage() != null
+                    ? throwable.getMessage()
+                    : throwable.getClass().getSimpleName();
+            responseObserver.onError(
+                    Status.INTERNAL.withDescription(description).withCause(throwable).asRuntimeException()
+            );
         }
     }
 }

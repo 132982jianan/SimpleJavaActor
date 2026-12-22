@@ -18,7 +18,7 @@ public final class MsgTeamKickHandler extends AbsPlayerRequestHandler<PlayerActo
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamKickReq request) {
-        teamProxyService.handleTeamKick(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamKickReq teamKickReq) {
+        teamProxyService.handleTeamKick(playerActor, teamKickReq);
     }
 }

@@ -48,7 +48,7 @@ public final class PlayerOnlineRedisManager implements IService {
         try {
             int parsed = Integer.parseInt(raw.trim());
             return parsed > 0 ? parsed : null;
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException numberFormatException) {
             return null;
         }
     }

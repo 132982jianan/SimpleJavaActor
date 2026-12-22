@@ -18,7 +18,7 @@ public final class MsgHeartBeatHandler extends AbsPlayerRequestHandler<SessionAc
     }
 
     @Override
-    public void handlePlayerRequest(SessionActor actor, HeartBeatReq request) {
-        sessionService.handleSessionHeartBeat(actor, request);
+    public void handlePlayerRequest(SessionActor sessionActor, HeartBeatReq heartBeatReq) {
+        sessionService.handleSessionHeartBeat(sessionActor, heartBeatReq);
     }
 }

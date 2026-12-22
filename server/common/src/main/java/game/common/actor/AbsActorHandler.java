@@ -21,9 +21,9 @@ public abstract class AbsActorHandler<
     @SuppressWarnings("unchecked")
     protected AbsActorHandler() {
         ParameterizedType superType = resolveSuperType(getClass());
-        Type[] typeArgs = superType.getActualTypeArguments();
-        this.actorIdClass = (Class<ActorId>) rawClassOf(typeArgs[0]);
-        this.actorClass = (Class<A>) rawClassOf(typeArgs[2]);
+        Type[] typeArguments = superType.getActualTypeArguments();
+        this.actorIdClass = (Class<ActorId>) rawClassOf(typeArguments[0]);
+        this.actorClass = (Class<A>) rawClassOf(typeArguments[2]);
         this.actorFactory = resolveActorFactory(this.actorClass);
     }
 
@@ -57,11 +57,11 @@ public abstract class AbsActorHandler<
                     && parameterized.getRawType() == AbsActorHandler.class) {
                 return parameterized;
             }
-            if (current instanceof Class<?> clazz) {
-                current = clazz.getGenericSuperclass();
+            if (current instanceof Class<?> currentClass) {
+                current = currentClass.getGenericSuperclass();
             } else if (current instanceof ParameterizedType parameterized
-                    && parameterized.getRawType() instanceof Class<?> raw) {
-                current = raw.getGenericSuperclass();
+                    && parameterized.getRawType() instanceof Class<?> rawClass) {
+                current = rawClass.getGenericSuperclass();
             } else {
                 break;
             }
@@ -70,11 +70,11 @@ public abstract class AbsActorHandler<
     }
 
     private static Class<?> rawClassOf(Type type) {
-        if (type instanceof Class<?> clazz) {
-            return clazz;
+        if (type instanceof Class<?> rawClass) {
+            return rawClass;
         }
-        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
-            return raw;
+        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> rawClass) {
+            return rawClass;
         }
         throw new IllegalArgumentException("AbsActorHandler 泛型参数必须为具体类型: " + type);
     }
@@ -86,18 +86,18 @@ public abstract class AbsActorHandler<
             A extends Actor<ActorId, ActorState>
     > IActorFactory<ActorId, ActorState, A> resolveActorFactory(Class<A> actorClass) {
         if (Actor.class.equals(actorClass)) {
-            return (actorId, actorGroup, capacity, overflow) ->
-                    (A) new Actor<>(actorId, actorGroup, capacity, overflow);
+            return (actorId, actorGroup, capacity, bufferOverflow) ->
+                    (A) new Actor<>(actorId, actorGroup, capacity, bufferOverflow);
         }
         try {
             Constructor<A> constructor = null;
             for (Constructor<?> candidate : actorClass.getDeclaredConstructors()) {
-                Class<?>[] paramTypes = candidate.getParameterTypes();
-                if (paramTypes.length == 4
-                        && ActorIdBase.class.isAssignableFrom(paramTypes[0])
-                        && ActorGroup.class.isAssignableFrom(paramTypes[1])
-                        && paramTypes[2] == int.class
-                        && paramTypes[3] == BufferOverflow.class) {
+                Class<?>[] parameterTypes = candidate.getParameterTypes();
+                if (parameterTypes.length == 4
+                        && ActorIdBase.class.isAssignableFrom(parameterTypes[0])
+                        && ActorGroup.class.isAssignableFrom(parameterTypes[1])
+                        && parameterTypes[2] == int.class
+                        && parameterTypes[3] == BufferOverflow.class) {
                     constructor = (Constructor<A>) candidate;
                     break;
                 }
@@ -110,15 +110,15 @@ public abstract class AbsActorHandler<
             }
             constructor.setAccessible(true);
             Constructor<A> targetConstructor = constructor;
-            return (actorId, actorGroup, capacity, overflow) -> {
+            return (actorId, actorGroup, capacity, bufferOverflow) -> {
                 try {
-                    return targetConstructor.newInstance(actorId, actorGroup, capacity, overflow);
-                } catch (Exception ex) {
-                    throw new IllegalStateException("实例化 Actor 失败: " + actorClass.getName(), ex);
+                    return targetConstructor.newInstance(actorId, actorGroup, capacity, bufferOverflow);
+                } catch (Exception exception) {
+                    throw new IllegalStateException("实例化 Actor 失败: " + actorClass.getName(), exception);
                 }
             };
-        } catch (RuntimeException ex) {
-            throw ex;
+        } catch (RuntimeException runtimeException) {
+            throw runtimeException;
         }
     }
 }

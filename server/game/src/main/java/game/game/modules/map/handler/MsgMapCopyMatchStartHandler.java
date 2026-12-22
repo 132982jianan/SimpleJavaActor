@@ -18,7 +18,7 @@ public final class MsgMapCopyMatchStartHandler extends AbsPlayerRequestHandler<P
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapCopyMatchStartReq request) {
-        mapService.handleCopyMatchStart(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapCopyMatchStartReq mapCopyMatchStartReq) {
+        mapService.handleCopyMatchStart(playerActor, mapCopyMatchStartReq);
     }
 }

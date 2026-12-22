@@ -40,58 +40,58 @@ public final class RankService implements IService {
     /*
      功能：处理玩家拉取本服战力榜/等级榜/财富榜请求。
      */
-    public void handleRankList(PlayerActor actor, RankListReq req) {
+    public void handleRankList(PlayerActor playerActor, RankListReq rankListReq) {
         // 1. 解析目标榜单配置并从本服 Redis ZSet 拉取 Top N 排名与角色元数据
-        Player player = actor.getState().getPlayer();
-        DbRole role = player.getDbRole();
-        int sectorId = role.getSectorId();
-        RankConfig cfg = rankRedisService.resolveRankConfig(req.getRankId());
+        Player player = playerActor.getState().getPlayer();
+        DbRole dbRole = player.getDbRole();
+        int sectorId = dbRole.getSectorId();
+        RankConfig rankConfig = rankRedisService.resolveRankConfig(rankListReq.getRankId());
 
-        List<RankStanding> topList = rankRedisService.getTopRank(sectorId, cfg.rankId, req.getLimit());
+        List<RankStanding> topList = rankRedisService.getTopRank(sectorId, rankConfig.rankId, rankListReq.getLimit());
         List<Long> roleIds = topList.stream().map(RankStanding::playerId).toList();
-        Map<Long, RankPlayerMeta> metaMap = rankRedisService.getRankMetas(sectorId, roleIds);
+        Map<Long, RankPlayerMeta> rankMetaMap = rankRedisService.getRankMetas(sectorId, roleIds);
 
         // 2. 组装排行榜头部信息与前 N 名条目列表
-        RankListResp.Builder resp = RankListResp.newBuilder()
+        RankListResp.Builder rankListRespBuilder = RankListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
-                .setRankId(cfg.rankId)
-                .setRankName(cfg.name)
+                .setRankId(rankConfig.rankId)
+                .setRankName(rankConfig.name)
                 .setSectorId(sectorId)
                 .setUpdatedAtMillis(GameClock.nowMillis());
 
-        int rankNo = 1;
+        int rankNumber = 1;
         for (RankStanding standing : topList) {
-            RankPlayerMeta meta = metaMap.get(standing.playerId());
-            resp.addEntries(RankEntry.newBuilder()
-                    .setRank(rankNo++)
+            RankPlayerMeta rankPlayerMeta = rankMetaMap.get(standing.playerId());
+            rankListRespBuilder.addEntries(RankEntry.newBuilder()
+                    .setRank(rankNumber++)
                     .setRoleId(standing.playerId())
-                    .setNickname(meta != null ? meta.nickname() : ("勇士" + standing.playerId()))
-                    .setHeroId(meta != null ? meta.heroId() : 1)
-                    .setLevel(meta != null ? meta.level() : 1)
-                    .setPower(meta != null ? meta.power() : 0)
+                    .setNickname(rankPlayerMeta != null ? rankPlayerMeta.nickname() : ("勇士" + standing.playerId()))
+                    .setHeroId(rankPlayerMeta != null ? rankPlayerMeta.heroId() : 1)
+                    .setLevel(rankPlayerMeta != null ? rankPlayerMeta.level() : 1)
+                    .setPower(rankPlayerMeta != null ? rankPlayerMeta.power() : 0)
                     .setValue(standing.score())
-                    .setTitleId(meta != null ? meta.titleId() : 0)
+                    .setTitleId(rankPlayerMeta != null ? rankPlayerMeta.titleId() : 0)
                     .build());
         }
 
         // 3. 查询并补充当前玩家自身排名条目后回包客户端
-        int myRank = rankRedisService.getPlayerRank(sectorId, cfg.rankId, role.getId());
-        long myValue = switch (cfg.rankId) {
-            case 2 -> role.getLevel();
-            case 3 -> role.getGold();
-            default -> role.getPower();
+        int myRank = rankRedisService.getPlayerRank(sectorId, rankConfig.rankId, dbRole.getId());
+        long myValue = switch (rankConfig.rankId) {
+            case 2 -> dbRole.getLevel();
+            case 3 -> dbRole.getGold();
+            default -> dbRole.getPower();
         };
-        resp.setMyEntry(RankEntry.newBuilder()
+        rankListRespBuilder.setMyEntry(RankEntry.newBuilder()
                 .setRank(myRank)
-                .setRoleId(role.getId())
-                .setNickname(role.getNickname())
-                .setHeroId(role.getHeroId())
-                .setLevel(role.getLevel())
-                .setPower(role.getPower())
+                .setRoleId(dbRole.getId())
+                .setNickname(dbRole.getNickname())
+                .setHeroId(dbRole.getHeroId())
+                .setLevel(dbRole.getLevel())
+                .setPower(dbRole.getPower())
                 .setValue(myValue)
-                .setTitleId(role.getEquippedTitleId())
+                .setTitleId(dbRole.getEquippedTitleId())
                 .build());
 
-        playerService.postToClient(player, resp.build());
+        playerService.postToClient(player, rankListRespBuilder.build());
     }
 }

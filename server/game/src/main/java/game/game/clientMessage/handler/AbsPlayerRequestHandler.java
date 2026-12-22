@@ -22,15 +22,15 @@ public abstract class AbsPlayerRequestHandler<Owner, Request extends Message> im
     @SuppressWarnings("unchecked")
     protected AbsPlayerRequestHandler() {
         ParameterizedType superType = resolveSuperType(getClass());
-        Type[] typeArgs = superType.getActualTypeArguments();
-        this.ownerClass = (Class<Owner>) rawClassOf(typeArgs[0]);
-        this.requestClass = (Class<Request>) rawClassOf(typeArgs[1]);
+        Type[] typeArguments = superType.getActualTypeArguments();
+        this.ownerClass = (Class<Owner>) rawClassOf(typeArguments[0]);
+        this.requestClass = (Class<Request>) rawClassOf(typeArguments[1]);
         try {
             Request defaultRequest = (Request) requestClass.getMethod("getDefaultInstance").invoke(null);
             this.requestParser = (Parser<Request>) defaultRequest.getParserForType();
             this.msgId = MsgId.valueOf("Msg" + defaultRequest.getDescriptorForType().getName());
-        } catch (Exception ex) {
-            throw new IllegalStateException("初始化客户端请求处理器失败: " + getClass().getName(), ex);
+        } catch (Exception exception) {
+            throw new IllegalStateException("初始化客户端请求处理器失败: " + getClass().getName(), exception);
         }
     }
 
@@ -54,7 +54,7 @@ public abstract class AbsPlayerRequestHandler<Owner, Request extends Message> im
         Request request;
         try {
             request = requestParser.parseFrom(body);
-        } catch (InvalidProtocolBufferException ex) {
+        } catch (InvalidProtocolBufferException invalidProtocolBufferException) {
             MsgLog.logClientRecvInvalid(accountId, playerId, msgId, body.size());
             return false;
         }
@@ -66,17 +66,17 @@ public abstract class AbsPlayerRequestHandler<Owner, Request extends Message> im
     public abstract void handlePlayerRequest(Owner owner, Request request);
 
     private static ParameterizedType resolveSuperType(Class<?> handlerClass) {
-        Type current = handlerClass.getGenericSuperclass();
-        while (current != null) {
-            if (current instanceof ParameterizedType parameterized
-                    && parameterized.getRawType() == AbsPlayerRequestHandler.class) {
-                return parameterized;
+        Type currentType = handlerClass.getGenericSuperclass();
+        while (currentType != null) {
+            if (currentType instanceof ParameterizedType parameterizedType
+                    && parameterizedType.getRawType() == AbsPlayerRequestHandler.class) {
+                return parameterizedType;
             }
-            if (current instanceof Class<?> clazz) {
-                current = clazz.getGenericSuperclass();
-            } else if (current instanceof ParameterizedType parameterized
-                    && parameterized.getRawType() instanceof Class<?> raw) {
-                current = raw.getGenericSuperclass();
+            if (currentType instanceof Class<?> currentClass) {
+                currentType = currentClass.getGenericSuperclass();
+            } else if (currentType instanceof ParameterizedType parameterizedType
+                    && parameterizedType.getRawType() instanceof Class<?> rawClass) {
+                currentType = rawClass.getGenericSuperclass();
             } else {
                 break;
             }
@@ -85,11 +85,12 @@ public abstract class AbsPlayerRequestHandler<Owner, Request extends Message> im
     }
 
     private static Class<?> rawClassOf(Type type) {
-        if (type instanceof Class<?> clazz) {
-            return clazz;
+        if (type instanceof Class<?> targetClass) {
+            return targetClass;
         }
-        if (type instanceof ParameterizedType parameterized && parameterized.getRawType() instanceof Class<?> raw) {
-            return raw;
+        if (type instanceof ParameterizedType parameterizedType
+                && parameterizedType.getRawType() instanceof Class<?> rawClass) {
+            return rawClass;
         }
         throw new IllegalArgumentException("AbsPlayerRequestHandler 泛型参数必须为具体类型: " + type);
     }

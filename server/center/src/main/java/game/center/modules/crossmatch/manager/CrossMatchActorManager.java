@@ -110,26 +110,36 @@ public final class CrossMatchActorManager implements IService {
     /*
      功能：向 CrossMatchActor 同步投递发起跨服副本匹配请求。
      */
-    public CenterStartCopyMatchAnswer startCopyMatch(CenterStartCopyMatchAsk ask) {
-        CenterStartCopyMatchAnswer ans = actorManagerService.callProto(CrossMatchActorId.INSTANCE, ask);
-        return ans != null ? ans : CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
+    public CenterStartCopyMatchAnswer callCrossMatchActorStartCopyMatch(CenterStartCopyMatchAsk centerStartCopyMatchAsk) {
+        CenterStartCopyMatchAnswer centerStartCopyMatchAnswer = actorManagerService.callProto(
+                CrossMatchActorId.INSTANCE,
+                centerStartCopyMatchAsk
+        );
+        return centerStartCopyMatchAnswer != null
+                ? centerStartCopyMatchAnswer
+                : CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
     }
 
     /*
      功能：向 CrossMatchActor 同步投递取消跨服副本匹配请求。
      */
-    public CenterCancelCopyMatchAnswer cancelCopyMatch(CenterCancelCopyMatchAsk ask) {
-        CenterCancelCopyMatchAnswer ans = actorManagerService.callProto(CrossMatchActorId.INSTANCE, ask);
-        return ans != null ? ans : CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
+    public CenterCancelCopyMatchAnswer callCrossMatchActorCancelCopyMatch(CenterCancelCopyMatchAsk centerCancelCopyMatchAsk) {
+        CenterCancelCopyMatchAnswer centerCancelCopyMatchAnswer = actorManagerService.callProto(
+                CrossMatchActorId.INSTANCE,
+                centerCancelCopyMatchAsk
+        );
+        return centerCancelCopyMatchAnswer != null
+                ? centerCancelCopyMatchAnswer
+                : CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
     /*
-     功能：为玩家路由跨服公共大地图目标节点与分线并预占名额。
+     功能：同步调用目标 CrossGame 节点为玩家路由跨服公共大地图与分线并预占名额。
      */
-    public CenterRouteCrossMapAnswer routeCrossPublicMap(CenterRouteCrossMapAsk ask) {
+    public CenterRouteCrossMapAnswer callCrossGameRoutePublicMap(CenterRouteCrossMapAsk centerRouteCrossMapAsk) {
         // 1. 校验目标地图为跨服公共大地图并选取健康 CrossGame 节点
-        MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
-        if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
+        MapConfig mapConfig = LegendConfigModule.getMap(centerRouteCrossMapAsk.getMapId());
+        if (mapConfig == null || mapConfig.isCross != 1 || mapConfig.isCopy != 0) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
         NodeInfo crossGameNode = NacosServiceDiscovery.chooseSingleCrossGame();
@@ -138,26 +148,26 @@ public final class CrossMatchActorManager implements IService {
         }
 
         // 2. 调用目标 CrossGame 节点完成选线、动态扩线与入图名额预占
-        MapRouteLineAnswer lineAns = Cluster.callGame(crossGameNode.nodeId(), stub -> stub.routeCrossLine(
+        MapRouteLineAnswer mapRouteLineAnswer = Cluster.callGame(crossGameNode.nodeId(), stub -> stub.routeCrossLine(
                 MapRouteLineAsk.newBuilder()
-                        .setMapId(ask.getMapId())
-                        .setPreferredLineId(ask.getPreferredLineId())
-                        .setRequireExactLine(ask.getRequireExactLine())
-                        .setIgnoreLoad(ask.getIgnoreLoad())
-                        .setRoleId(ask.getRoleId())
+                        .setMapId(centerRouteCrossMapAsk.getMapId())
+                        .setPreferredLineId(centerRouteCrossMapAsk.getPreferredLineId())
+                        .setRequireExactLine(centerRouteCrossMapAsk.getRequireExactLine())
+                        .setIgnoreLoad(centerRouteCrossMapAsk.getIgnoreLoad())
+                        .setRoleId(centerRouteCrossMapAsk.getRoleId())
                         .build()
         ));
-        if (lineAns == null) {
+        if (mapRouteLineAnswer == null) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
 
         // 3. 封装 CrossGame 节点 ID、WS 地址、分线号与预占令牌返回给调用方 Game 服
         return CenterRouteCrossMapAnswer.newBuilder()
-                .setCode(lineAns.getCode())
+                .setCode(mapRouteLineAnswer.getCode())
                 .setMapNodeId(crossGameNode.nodeId().id())
-                .setMapIndex(lineAns.getMapIndex())
-                .setLineId(lineAns.getLineId())
-                .setReservationToken(lineAns.getReservationToken())
+                .setMapIndex(mapRouteLineAnswer.getMapIndex())
+                .setLineId(mapRouteLineAnswer.getLineId())
+                .setReservationToken(mapRouteLineAnswer.getReservationToken())
                 .setCrossWsUrl(crossGameNode.publicWsUrl())
                 .build();
     }
@@ -165,10 +175,10 @@ public final class CrossMatchActorManager implements IService {
     /*
      功能：查询跨服公共大地图当前活跃分线与负载列表。
      */
-    public CenterQueryCrossLinesAnswer queryCrossMapLines(CenterQueryCrossLinesAsk ask) {
+    public CenterQueryCrossLinesAnswer callCrossGameQueryMapLines(CenterQueryCrossLinesAsk centerQueryCrossLinesAsk) {
         // 1. 校验目标地图支持跨服分线查询并定位可用 CrossGame 节点
-        MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
-        if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
+        MapConfig mapConfig = LegendConfigModule.getMap(centerQueryCrossLinesAsk.getMapId());
+        if (mapConfig == null || mapConfig.isCross != 1 || mapConfig.isCopy != 0) {
             return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.MapLineNotSupported).build();
         }
         NodeInfo crossGameNode = NacosServiceDiscovery.chooseSingleCrossGame();
@@ -177,17 +187,17 @@ public final class CrossMatchActorManager implements IService {
         }
 
         // 2. 透传查询跨服地图活跃分线列表并组装响应
-        MapQueryLinesAnswer ans = Cluster.callGame(crossGameNode.nodeId(), stub -> stub.queryCrossLines(
-                MapQueryLinesAsk.newBuilder().setMapId(ask.getMapId()).build()
+        MapQueryLinesAnswer mapQueryLinesAnswer = Cluster.callGame(crossGameNode.nodeId(), stub -> stub.queryCrossLines(
+                MapQueryLinesAsk.newBuilder().setMapId(centerQueryCrossLinesAsk.getMapId()).build()
         ));
-        if (ans == null) {
+        if (mapQueryLinesAnswer == null) {
             return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
         return CenterQueryCrossLinesAnswer.newBuilder()
-                .setCode(ans.getCode())
-                .setMapId(ans.getMapId())
-                .setMaxLines(ans.getMaxLines())
-                .addAllLines(ans.getLinesList())
+                .setCode(mapQueryLinesAnswer.getCode())
+                .setMapId(mapQueryLinesAnswer.getMapId())
+                .setMaxLines(mapQueryLinesAnswer.getMaxLines())
+                .addAllLines(mapQueryLinesAnswer.getLinesList())
                 .build();
     }
 
@@ -197,60 +207,69 @@ public final class CrossMatchActorManager implements IService {
      功能：在 CrossMatchActor 邮箱内串行受理单人或整队副本匹配入队并尝试触发开房。
      */
     public CenterStartCopyMatchAnswer handleStartCopyMatch(
-            CrossMatchActor actor,
-            CenterStartCopyMatchAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterStartCopyMatchAsk centerStartCopyMatchAsk,
             boolean spawning
     ) {
         // 1. 初始化 Actor 状态并校验传送门与目标跨服副本配置
-        ensureState(actor, spawning);
-        CrossMatchActorState state = actor.getState();
+        ensureState(crossMatchActor, spawning);
+        CrossMatchActorState crossMatchActorState = crossMatchActor.getState();
 
-        MapDoorConfig doorCfg = LegendConfigModule.getDoor(ask.getDoorId());
-        if (doorCfg == null) {
+        MapDoorConfig mapDoorConfig = LegendConfigModule.getDoor(centerStartCopyMatchAsk.getDoorId());
+        if (mapDoorConfig == null) {
             return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
-        MapConfig targetMap = LegendConfigModule.getMap(doorCfg.mapId2);
-        if (targetMap == null || targetMap.isCopy != 1) {
+        MapConfig targetMapConfig = LegendConfigModule.getMap(mapDoorConfig.mapId2);
+        if (targetMapConfig == null || targetMapConfig.isCopy != 1) {
             return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
 
         // 2. 组装本次匹配成员列表（有队伍时校验队长身份并携带在线队员）并排查重复排队
         List<MatchEntry.MatchedMember> members = new ArrayList<>();
-        if (ask.getTeamId() > 0) {
-            CenterTeamActionAnswer teamAns = teamService.teamAction(CenterTeamActionAsk.newBuilder()
+        if (centerStartCopyMatchAsk.getTeamId() > 0) {
+            CenterTeamActionAnswer centerTeamActionAnswer = teamService.callTeamActorAction(CenterTeamActionAsk.newBuilder()
                     .setActionType(10)
-                    .setRoleId(ask.getRoleId())
+                    .setRoleId(centerStartCopyMatchAsk.getRoleId())
                     .build());
-            if (teamAns.getCode() == ErrorCode.ErrOk && teamAns.hasTeam()) {
-                TeamInfo team = teamAns.getTeam();
-                if (team.getLeaderRoleId() != ask.getRoleId()) {
+            if (centerTeamActionAnswer.getCode() == ErrorCode.ErrOk && centerTeamActionAnswer.hasTeam()) {
+                TeamInfo teamInfo = centerTeamActionAnswer.getTeam();
+                if (teamInfo.getLeaderRoleId() != centerStartCopyMatchAsk.getRoleId()) {
                     return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.TeamNotLeader).build();
                 }
-                for (TeamMemberInfo m : team.getMembersList()) {
-                    if (m.getOnline()) {
-                        members.add(new MatchEntry.MatchedMember(m.getRoleId(), m.getSectorId()));
+                for (TeamMemberInfo teamMemberInfo : teamInfo.getMembersList()) {
+                    if (teamMemberInfo.getOnline()) {
+                        members.add(new MatchEntry.MatchedMember(teamMemberInfo.getRoleId(), teamMemberInfo.getSectorId()));
                     }
                 }
             }
         }
         if (members.isEmpty()) {
-            members.add(new MatchEntry.MatchedMember(ask.getRoleId(), ask.getSectorId()));
+            members.add(new MatchEntry.MatchedMember(
+                    centerStartCopyMatchAsk.getRoleId(),
+                    centerStartCopyMatchAsk.getSectorId()
+            ));
         }
         for (MatchEntry.MatchedMember member : members) {
-            if (state.getRoleId2DoorIdMap().containsKey(member.roleId())) {
+            if (crossMatchActorState.getRoleId2DoorIdMap().containsKey(member.roleId())) {
                 return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.MapCopyAlreadyMatch).build();
             }
         }
 
         // 3. 写入目标传送门匹配队列并立即尝试凑齐开房
         long nowMillis = GameClock.nowMillis();
-        MatchEntry entry = new MatchEntry(doorCfg.id, targetMap.id, ask.getRoleId(), List.copyOf(members), nowMillis);
-        state.getOrCreateQueue(doorCfg.id).add(entry);
+        MatchEntry matchEntry = new MatchEntry(
+                mapDoorConfig.id,
+                targetMapConfig.id,
+                centerStartCopyMatchAsk.getRoleId(),
+                List.copyOf(members),
+                nowMillis
+        );
+        crossMatchActorState.getOrCreateQueue(mapDoorConfig.id).add(matchEntry);
         for (MatchEntry.MatchedMember member : members) {
-            state.getRoleId2DoorIdMap().put(member.roleId(), doorCfg.id);
+            crossMatchActorState.getRoleId2DoorIdMap().put(member.roleId(), mapDoorConfig.id);
         }
 
-        tryDispatchQueue(state, doorCfg, targetMap, nowMillis);
+        tryDispatchQueue(crossMatchActorState, mapDoorConfig, targetMapConfig, nowMillis);
         return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
@@ -258,29 +277,30 @@ public final class CrossMatchActorManager implements IService {
      功能：在 CrossMatchActor 邮箱内串行移除角色及同组队伍的匹配排队记录。
      */
     public CenterCancelCopyMatchAnswer handleCancelCopyMatch(
-            CrossMatchActor actor,
-            CenterCancelCopyMatchAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterCancelCopyMatchAsk centerCancelCopyMatchAsk,
             boolean spawning
     ) {
         // 1. 查询角色当前所在的副本匹配传送门，未在队列中则直接返回成功
-        ensureState(actor, spawning);
-        CrossMatchActorState state = actor.getState();
-        Integer doorId = state.getRoleId2DoorIdMap().get(ask.getRoleId());
+        ensureState(crossMatchActor, spawning);
+        CrossMatchActorState crossMatchActorState = crossMatchActor.getState();
+        Integer doorId = crossMatchActorState.getRoleId2DoorIdMap().get(centerCancelCopyMatchAsk.getRoleId());
         if (doorId == null) {
             return CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
         }
 
         // 2. 从匹配队列移除包含该角色的条目并同步清理同组队员排队索引
-        List<MatchEntry> queue = state.getDoorId2QueueMap().get(doorId);
+        List<MatchEntry> queue = crossMatchActorState.getDoorId2QueueMap().get(doorId);
         if (queue != null) {
-            Iterator<MatchEntry> it = queue.iterator();
-            while (it.hasNext()) {
-                MatchEntry entry = it.next();
-                boolean contains = entry.members().stream().anyMatch(m -> m.roleId() == ask.getRoleId());
+            Iterator<MatchEntry> iterator = queue.iterator();
+            while (iterator.hasNext()) {
+                MatchEntry matchEntry = iterator.next();
+                boolean contains = matchEntry.members().stream()
+                        .anyMatch(member -> member.roleId() == centerCancelCopyMatchAsk.getRoleId());
                 if (contains) {
-                    it.remove();
-                    for (MatchEntry.MatchedMember m : entry.members()) {
-                        state.getRoleId2DoorIdMap().remove(m.roleId());
+                    iterator.remove();
+                    for (MatchEntry.MatchedMember matchedMember : matchEntry.members()) {
+                        crossMatchActorState.getRoleId2DoorIdMap().remove(matchedMember.roleId());
                     }
                     break;
                 }
@@ -293,52 +313,52 @@ public final class CrossMatchActorManager implements IService {
      功能：在 CrossMatchActor 邮箱内定时扫描各副本匹配队列并对满足人数或超时的批次开房。
      */
     public CenterMatchTickAnswer handleMatchTick(
-            CrossMatchActor actor,
-            CenterMatchTickAsk ask,
+            CrossMatchActor crossMatchActor,
+            CenterMatchTickAsk centerMatchTickAsk,
             boolean spawning
     ) {
         // 1. 确保匹配状态已初始化并读取本次 Tick 逻辑时间
-        ensureState(actor, spawning);
-        CrossMatchActorState state = actor.getState();
-        long nowMillis = ask.getNowMillis();
+        ensureState(crossMatchActor, spawning);
+        CrossMatchActorState crossMatchActorState = crossMatchActor.getState();
+        long nowMillis = centerMatchTickAsk.getNowMillis();
 
         // 2. 遍历所有非空副本排队队列并检查人数满员或超时开房条件
-        for (Map.Entry<Integer, List<MatchEntry>> entry : state.getDoorId2QueueMap().entrySet()) {
-            if (entry.getValue().isEmpty()) {
+        for (Map.Entry<Integer, List<MatchEntry>> queueEntry : crossMatchActorState.getDoorId2QueueMap().entrySet()) {
+            if (queueEntry.getValue().isEmpty()) {
                 continue;
             }
-            MapDoorConfig doorCfg = LegendConfigModule.getDoor(entry.getKey());
-            if (doorCfg == null) {
+            MapDoorConfig mapDoorConfig = LegendConfigModule.getDoor(queueEntry.getKey());
+            if (mapDoorConfig == null) {
                 continue;
             }
-            MapConfig targetMap = LegendConfigModule.getMap(doorCfg.mapId2);
-            if (targetMap != null) {
-                tryDispatchQueue(state, doorCfg, targetMap, nowMillis);
+            MapConfig targetMapConfig = LegendConfigModule.getMap(mapDoorConfig.mapId2);
+            if (targetMapConfig != null) {
+                tryDispatchQueue(crossMatchActorState, mapDoorConfig, targetMapConfig, nowMillis);
             }
         }
         return CenterMatchTickAnswer.newBuilder().setOk(true).build();
     }
 
     private void tryDispatchQueue(
-            CrossMatchActorState state,
-            MapDoorConfig doorCfg,
-            MapConfig targetMap,
+            CrossMatchActorState crossMatchActorState,
+            MapDoorConfig mapDoorConfig,
+            MapConfig targetMapConfig,
             long nowMillis
     ) {
         // 1. 获取目标传送门排队队列并计算开房所需人数与超时阈值
-        List<MatchEntry> queue = state.getOrCreateQueue(doorCfg.id);
+        List<MatchEntry> queue = crossMatchActorState.getOrCreateQueue(mapDoorConfig.id);
         if (queue.isEmpty()) {
             return;
         }
-        int needPlayers = Math.max(1, targetMap.copyNum);
-        GlobalConfig global = LegendConfigModule.getGlobal();
-        long timeoutMillis = Math.max(2, global.copyMatchTimeoutSec) * 1000L;
+        int needPlayers = Math.max(1, targetMapConfig.copyNum);
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
+        long timeoutMillis = Math.max(2, globalConfig.copyMatchTimeoutSec) * 1000L;
 
         // 2. 循环校验满员或队首等待超时条件，按批出队并开启跨服副本实例
         while (!queue.isEmpty()) {
             int totalPlayers = 0;
-            for (MatchEntry e : queue) {
-                totalPlayers += e.members().size();
+            for (MatchEntry matchEntry : queue) {
+                totalPlayers += matchEntry.members().size();
             }
             boolean enoughPlayers = totalPlayers >= needPlayers;
             boolean timedOut = (nowMillis - queue.getFirst().enqueuedAtMillis()) >= timeoutMillis;
@@ -347,79 +367,79 @@ public final class CrossMatchActorManager implements IService {
             }
 
             List<MatchEntry.MatchedMember> batch = new ArrayList<>();
-            Iterator<MatchEntry> it = queue.iterator();
-            while (it.hasNext()) {
-                MatchEntry entry = it.next();
-                if (!batch.isEmpty() && batch.size() + entry.members().size() > Math.max(needPlayers, 4)) {
+            Iterator<MatchEntry> iterator = queue.iterator();
+            while (iterator.hasNext()) {
+                MatchEntry matchEntry = iterator.next();
+                if (!batch.isEmpty() && batch.size() + matchEntry.members().size() > Math.max(needPlayers, 4)) {
                     break;
                 }
-                batch.addAll(entry.members());
-                it.remove();
-                for (MatchEntry.MatchedMember m : entry.members()) {
-                    state.getRoleId2DoorIdMap().remove(m.roleId());
+                batch.addAll(matchEntry.members());
+                iterator.remove();
+                for (MatchEntry.MatchedMember matchedMember : matchEntry.members()) {
+                    crossMatchActorState.getRoleId2DoorIdMap().remove(matchedMember.roleId());
                 }
                 if (batch.size() >= needPlayers) {
                     break;
                 }
             }
             if (!batch.isEmpty()) {
-                openCrossCopyMap(doorCfg, targetMap, batch);
+                openCrossCopyMap(mapDoorConfig, targetMapConfig, batch);
             }
         }
     }
 
     private void openCrossCopyMap(
-            MapDoorConfig doorCfg,
-            MapConfig targetMap,
+            MapDoorConfig mapDoorConfig,
+            MapConfig targetMapConfig,
             List<MatchEntry.MatchedMember> members
     ) {
         // 1. 轮询选取可用跨服 CrossGame 节点并分配全局唯一副本实例 ID
         NodeInfo crossGameNode = NacosServiceDiscovery.chooseCrossGame();
         if (crossGameNode == null) {
-            logger.warn("暂无可用跨服 CrossGame 节点，无法开启跨服副本: mapId={}", targetMap.id);
+            logger.warn("暂无可用跨服 CrossGame 节点，无法开启跨服副本: mapId={}", targetMapConfig.id);
             return;
         }
         long mapIndex = idService.newCrossMapIndex();
 
         // 2. 调用目标 CrossGame 节点创建带白名单的跨服副本实例
         List<Long> allowedRoleIds = members.stream().map(MatchEntry.MatchedMember::roleId).toList();
-        MapCreateCopyAnswer createAns = Cluster.callGame(
+        MapCreateCopyAnswer mapCreateCopyAnswer = Cluster.callGame(
                 crossGameNode.nodeId(),
                 stub -> stub.createCopyMap(MapCreateCopyAsk.newBuilder()
-                        .setMapId(targetMap.id)
+                        .setMapId(targetMapConfig.id)
                         .setMapIndex(mapIndex)
                         .addAllAllowedRoleIds(allowedRoleIds)
                         .build())
         );
-        if (createAns == null || !createAns.getOk()) {
+        if (mapCreateCopyAnswer == null || !mapCreateCopyAnswer.getOk()) {
             logger.warn("在 CrossGame 节点创建跨服副本失败: crossNode={}, mapIndex={}", crossGameNode.nodeId(), mapIndex);
             return;
         }
 
         // 3. 副本创建成功后逐一通知各成员当前实际连接的 Game 服传送入图
-        int spawnX = LegendConfigModule.doorCellCenter(doorCfg.x2);
-        int spawnY = LegendConfigModule.doorCellCenter(doorCfg.y2);
+        int spawnX = LegendConfigModule.doorCellCenter(mapDoorConfig.x2);
+        int spawnY = LegendConfigModule.doorCellCenter(mapDoorConfig.y2);
         for (MatchEntry.MatchedMember member : members) {
             int currentNodeId = centerPlayerService.resolveCurrentNodeId(member.roleId(), member.sectorId());
-            GameTeamOrMatchNotifyAsk notify = GameTeamOrMatchNotifyAsk.newBuilder()
+            GameTeamOrMatchNotifyAsk gameTeamOrMatchNotifyAsk = GameTeamOrMatchNotifyAsk.newBuilder()
                     .setRoleId(member.roleId())
                     .setNotifyType(2)
-                    .setDoorId(doorCfg.id)
-                    .setMapId(targetMap.id)
+                    .setDoorId(mapDoorConfig.id)
+                    .setMapId(targetMapConfig.id)
                     .setMapIndex(mapIndex)
                     .setMapNodeId(crossGameNode.nodeId().id())
                     .setSpawnX(spawnX)
                     .setSpawnY(spawnY)
                     .build();
-            Cluster.postGame(new NodeId(currentNodeId), stub -> stub.notifyTeamOrMatch(notify));
+            Cluster.postGame(new NodeId(currentNodeId), stub -> stub.notifyTeamOrMatch(gameTeamOrMatchNotifyAsk));
         }
         logger.info("跨服副本匹配开房成功: mapId={}, mapIndex={}, crossNode={}, players={}",
-                targetMap.id, mapIndex, crossGameNode.nodeId().id(), allowedRoleIds);
+                targetMapConfig.id, mapIndex, crossGameNode.nodeId().id(), allowedRoleIds);
     }
 
-    private static void ensureState(CrossMatchActor actor, boolean spawning) {
-        if (spawning || actor.getState() == null) {
-            actor.setState(new CrossMatchActorState());
+    private static void ensureState(CrossMatchActor crossMatchActor, boolean spawning) {
+        if (spawning || crossMatchActor.getState() == null) {
+            crossMatchActor.setState(new CrossMatchActorState());
         }
     }
 }

@@ -371,12 +371,12 @@ public final class DbRole implements DbDocument<Long> {
         cloned.equippedTitleId = equippedTitleId;
         cloned.unlockedTitles = new ArrayList<>(getUnlockedTitles());
         cloned.quests = new ArrayList<>(getQuests().size());
-        for (QuestProgressDoc q : getQuests()) {
-            cloned.quests.add(q.copy());
+        for (QuestProgressDoc questProgress : getQuests()) {
+            cloned.quests.add(questProgress.copy());
         }
         cloned.mails = new ArrayList<>(getMails().size());
-        for (MailDoc m : getMails()) {
-            cloned.mails.add(m.copy());
+        for (MailDoc mail : getMails()) {
+            cloned.mails.add(mail.copy());
         }
         cloned.signIn = getSignIn().copy();
         cloned.deleted = deleted;

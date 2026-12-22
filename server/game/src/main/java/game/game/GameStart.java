@@ -91,7 +91,7 @@ public final class GameStart implements IServerStart {
                 }
                 MapService mapService = SingletonFactory.findInst(MapService.class);
                 if (mapService != null) {
-                    mapService.shutdownAllMaps("Game 节点优雅停服");
+                    mapService.callAllMapActorShutdown("Game 节点优雅停服");
                 }
                 SessionService sessionService = SingletonFactory.findInst(SessionService.class);
                 if (sessionService != null) {

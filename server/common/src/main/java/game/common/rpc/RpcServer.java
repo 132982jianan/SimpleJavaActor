@@ -44,19 +44,19 @@ public final class RpcServer {
                 .intercept(new ServerInterceptor() {
                     @Override
                     public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(
-                            ServerCall<ReqT, RespT> call,
+                            ServerCall<ReqT, RespT> serverCall,
                             Metadata headers,
-                            ServerCallHandler<ReqT, RespT> next
+                            ServerCallHandler<ReqT, RespT> serverCallHandler
                     ) {
-                        String serviceName = call.getMethodDescriptor().getServiceName();
+                        String serviceName = serverCall.getMethodDescriptor().getServiceName();
                         boolean isHealthOrReflection = serviceName != null
                                 && (serviceName.startsWith("grpc.health") || serviceName.startsWith("grpc.reflection"));
                         if (!serverReady.get() && !isHealthOrReflection) {
-                            call.close(Status.UNAVAILABLE.withDescription("Node is not ready yet"), new Metadata());
+                            serverCall.close(Status.UNAVAILABLE.withDescription("Node is not ready yet"), new Metadata());
                             return new ServerCall.Listener<>() {
                             };
                         }
-                        return next.startCall(call, headers);
+                        return serverCallHandler.startCall(serverCall, headers);
                     }
                 })
                 .intercept(new RpcServerLoggingInterceptor())
@@ -89,8 +89,8 @@ public final class RpcServer {
         );
         try {
             grpcServer.start();
-        } catch (IOException ex) {
-            throw new IllegalStateException("启动 gRPC Server 失败，端口: " + port, ex);
+        } catch (IOException ioException) {
+            throw new IllegalStateException("启动 gRPC Server 失败，端口: " + port, ioException);
         }
         logger.info("gRPC Server 已启动监听端口: {}", port);
     }
@@ -132,7 +132,7 @@ public final class RpcServer {
             if (!grpcServer.awaitTermination(5, TimeUnit.SECONDS)) {
                 grpcServer.shutdownNow();
             }
-        } catch (InterruptedException ex) {
+        } catch (InterruptedException interruptedException) {
             Thread.currentThread().interrupt();
             grpcServer.shutdownNow();
         }

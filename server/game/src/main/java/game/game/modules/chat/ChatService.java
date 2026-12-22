@@ -26,14 +26,14 @@ public final class ChatService implements IService {
     /*
      功能：处理玩家发送聊天消息。
      */
-    public void handleChatSend(PlayerActor actor, ChatSendReq req) {
-        chatChannelManager.handleChatSend(actor, req);
+    public void handleChatSend(PlayerActor playerActor, ChatSendReq chatSendReq) {
+        chatChannelManager.handleChatSend(playerActor, chatSendReq);
     }
 
     /*
      功能：处理玩家拉取频道历史记录。
      */
-    public void handleChatHistory(PlayerActor actor, ChatHistoryReq req) {
-        chatChannelManager.handleChatHistory(actor, req);
+    public void handleChatHistory(PlayerActor playerActor, ChatHistoryReq chatHistoryReq) {
+        chatChannelManager.handleChatHistory(playerActor, chatHistoryReq);
     }
 }

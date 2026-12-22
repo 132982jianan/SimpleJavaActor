@@ -90,8 +90,8 @@ public final class MapService implements IService {
     /*
      功能：优雅关闭本节点全部地图 Actor。
      */
-    public void shutdownAllMaps(String reason) {
-        mapActorManager.shutdownAllMaps(reason);
+    public void callAllMapActorShutdown(String reason) {
+        mapActorManager.callAllMapActorShutdown(reason);
     }
 
     // ==================== 玩家地图玩法客户端请求入口 ====================
@@ -99,92 +99,92 @@ public final class MapService implements IService {
     /*
      功能：处理玩家进入当前绑定地图。
      */
-    public void handleMapEnter(PlayerActor actor, MapEnterReq req) {
-        mapGameplayManager.handleMapEnter(actor, req);
+    public void handleMapEnter(PlayerActor playerActor, MapEnterReq mapEnterReq) {
+        mapGameplayManager.handleMapEnter(playerActor, mapEnterReq);
     }
 
     /*
      功能：处理玩家寻路移动。
      */
-    public void handleMapMove(PlayerActor actor, MapMoveReq req) {
-        mapGameplayManager.handleMapMove(actor, req);
+    public void handleMapMove(PlayerActor playerActor, MapMoveReq mapMoveReq) {
+        mapGameplayManager.handleMapMove(playerActor, mapMoveReq);
     }
 
     /*
      功能：处理玩家释放战法道技能。
      */
-    public void handleMapUseSkill(PlayerActor actor, MapUseSkillReq req) {
-        mapGameplayManager.handleMapUseSkill(actor, req);
+    public void handleMapUseSkill(PlayerActor playerActor, MapUseSkillReq mapUseSkillReq) {
+        mapGameplayManager.handleMapUseSkill(playerActor, mapUseSkillReq);
     }
 
     /*
      功能：处理玩家通过传送阵切换本服或跨服公共地图。
      */
-    public void handleMapChangeMap(PlayerActor actor, MapChangeMapReq req) {
-        mapGameplayManager.handleMapChangeMap(actor, req);
+    public void handleMapChangeMap(PlayerActor playerActor, MapChangeMapReq mapChangeMapReq) {
+        mapGameplayManager.handleMapChangeMap(playerActor, mapChangeMapReq);
     }
 
     /*
      功能：处理玩家拾取地面掉落物品。
      */
-    public void handleMapPickItem(PlayerActor actor, MapPickItemReq req) {
-        mapGameplayManager.handleMapPickItem(actor, req);
+    public void handleMapPickItem(PlayerActor playerActor, MapPickItemReq mapPickItemReq) {
+        mapGameplayManager.handleMapPickItem(playerActor, mapPickItemReq);
     }
 
     /*
      功能：处理查看场景内目标玩家详情。
      */
-    public void handleMapInspectPlayer(PlayerActor actor, MapInspectPlayerReq req) {
-        mapGameplayManager.handleMapInspectPlayer(actor, req);
+    public void handleMapInspectPlayer(PlayerActor playerActor, MapInspectPlayerReq mapInspectPlayerReq) {
+        mapGameplayManager.handleMapInspectPlayer(playerActor, mapInspectPlayerReq);
     }
 
     /*
      功能：处理提交跨服副本（魔龙巢穴）匹配。
      */
-    public void handleCopyMatchStart(PlayerActor actor, MapCopyMatchStartReq req) {
-        mapGameplayManager.handleCopyMatchStart(actor, req);
+    public void handleCopyMatchStart(PlayerActor playerActor, MapCopyMatchStartReq mapCopyMatchStartReq) {
+        mapGameplayManager.handleCopyMatchStart(playerActor, mapCopyMatchStartReq);
     }
 
     /*
      功能：处理取消跨服副本匹配。
      */
-    public void handleCopyMatchCancel(PlayerActor actor, MapCopyMatchCancelReq req) {
-        mapGameplayManager.handleCopyMatchCancel(actor, req);
+    public void handleCopyMatchCancel(PlayerActor playerActor, MapCopyMatchCancelReq mapCopyMatchCancelReq) {
+        mapGameplayManager.handleCopyMatchCancel(playerActor, mapCopyMatchCancelReq);
     }
 
     /*
      功能：处理角色死亡后免费回城或消耗金币原地复活。
      */
-    public void handleMapRespawn(PlayerActor actor, MapRespawnReq req) {
-        mapGameplayManager.handleMapRespawn(actor, req);
+    public void handleMapRespawn(PlayerActor playerActor, MapRespawnReq mapRespawnReq) {
+        mapGameplayManager.handleMapRespawn(playerActor, mapRespawnReq);
     }
 
     /*
      功能：查询指定或当前静态地图的所有活跃分线摘要。
      */
-    public void handleMapLineList(PlayerActor actor, MapLineListReq req) {
-        mapGameplayManager.handleMapLineList(actor, req);
+    public void handleMapLineList(PlayerActor playerActor, MapLineListReq mapLineListReq) {
+        mapGameplayManager.handleMapLineList(playerActor, mapLineListReq);
     }
 
     /*
      功能：切换当前地图分线（支持指定分线号或一键跟随队长分线）。
      */
-    public void handleMapSwitchLine(PlayerActor actor, MapSwitchLineReq req) {
-        mapGameplayManager.handleMapSwitchLine(actor, req);
+    public void handleMapSwitchLine(PlayerActor playerActor, MapSwitchLineReq mapSwitchLineReq) {
+        mapGameplayManager.handleMapSwitchLine(playerActor, mapSwitchLineReq);
     }
 
     /*
      功能：供 GM 指令调用的切线方法。
      */
-    public String executeGmSwitchLine(PlayerActor actor, int targetLineId) {
-        return mapGameplayManager.executeGmSwitchLine(actor, targetLineId);
+    public String executeGmSwitchLine(PlayerActor playerActor, int targetLineId) {
+        return mapGameplayManager.executeGmSwitchLine(playerActor, targetLineId);
     }
 
     /*
      功能：供 GM 指令调用的当前地图分线总览文本。
      */
-    public String formatGmSubLineSummary(PlayerActor actor) {
-        return mapGameplayManager.formatGmSubLineSummary(actor);
+    public String formatGmSubLineSummary(PlayerActor playerActor) {
+        return mapGameplayManager.formatGmSubLineSummary(playerActor);
     }
 
     // ==================== 同进程 MapActor 调度与跨服地图 RPC 调度入口 ====================
@@ -204,8 +204,8 @@ public final class MapService implements IService {
     /*
      功能：跨进程 RPC 分线选线、动态扩线与原子预占（Center -> CrossGame）。
      */
-    public MapRouteLineAnswer routeLine(MapRouteLineAsk ask) {
-        return mapActorManager.routeLine(ask);
+    public MapRouteLineAnswer routeLine(MapRouteLineAsk mapRouteLineAsk) {
+        return mapActorManager.routeLine(mapRouteLineAsk);
     }
 
     /*
@@ -218,8 +218,8 @@ public final class MapService implements IService {
     /*
      功能：跨进程 RPC 查询静态地图活跃分线列表（Center -> CrossGame）。
      */
-    public MapQueryLinesAnswer queryLines(MapQueryLinesAsk ask) {
-        return mapActorManager.queryLines(ask);
+    public MapQueryLinesAnswer queryLines(MapQueryLinesAsk mapQueryLinesAsk) {
+        return mapActorManager.queryLines(mapQueryLinesAsk);
     }
 
     /*
@@ -232,57 +232,57 @@ public final class MapService implements IService {
     /*
      功能：跨进程 RPC 释放分线预占令牌。
      */
-    public MapReleaseLineReserveAnswer releaseLineReservation(MapReleaseLineReserveAsk ask) {
-        return mapActorManager.releaseLineReservation(ask);
+    public MapReleaseLineReserveAnswer releaseLineReservation(MapReleaseLineReserveAsk mapReleaseLineReserveAsk) {
+        return mapActorManager.releaseLineReservation(mapReleaseLineReserveAsk);
     }
 
     /*
-     功能：创建动态副本实例（Center -> CrossGame）。
+     功能：同步调用目标 MapActor 创建动态副本实例（Center -> CrossGame）。
      */
-    public MapCreateCopyAnswer createCopyMap(MapCreateCopyAsk ask) {
-        return mapActorManager.createCopyMap(ask);
+    public MapCreateCopyAnswer callMapActorCreateCopy(MapCreateCopyAsk mapCreateCopyAsk) {
+        return mapActorManager.callMapActorCreateCopy(mapCreateCopyAsk);
     }
 
     /*
-     功能：玩家离开本进程地图。
+     功能：同步调用本进程目标 MapActor 处理玩家离图。
      */
-    public MapActorLeaveAnswer leaveMap(MapActorLeaveAsk ask) {
-        return mapActorManager.leaveMap(ask);
+    public MapActorLeaveAnswer callMapActorLeave(MapActorLeaveAsk mapActorLeaveAsk) {
+        return mapActorManager.callMapActorLeave(mapActorLeaveAsk);
     }
 
     /*
-     功能：异步向本进程地图地面丢弃物品。
+     功能：异步向本进程目标 MapActor 投递丢弃地面物品请求。
      */
-    public void postDropItem(MapActorDropItemAsk ask) {
-        mapActorManager.postDropItem(ask);
+    public void postMapActorDropItem(MapActorDropItemAsk mapActorDropItemAsk) {
+        mapActorManager.postMapActorDropItem(mapActorDropItemAsk);
     }
 
     /*
-     功能：玩家在本进程地图内快捷喝药。
+     功能：同步调用本进程目标 MapActor 处理玩家快捷喝药。
      */
-    public MapActorUsePotionAnswer usePotion(MapActorUsePotionAsk ask) {
-        return mapActorManager.usePotion(ask);
+    public MapActorUsePotionAnswer callMapActorUsePotion(MapActorUsePotionAsk mapActorUsePotionAsk) {
+        return mapActorManager.callMapActorUsePotion(mapActorUsePotionAsk);
     }
 
     /*
-     功能：异步同步角色装备/等级/称号/队伍变化到本进程地图实体。
+     功能：异步向本进程目标 MapActor 投递角色装备/等级/称号/队伍快照变更。
      */
-    public void postSyncPlayer(MapActorSyncPlayerAsk ask) {
-        mapActorManager.postSyncPlayer(ask);
+    public void postMapActorSyncPlayer(MapActorSyncPlayerAsk mapActorSyncPlayerAsk) {
+        mapActorManager.postMapActorSyncPlayer(mapActorSyncPlayerAsk);
     }
 
     /*
-     功能：广播本进程地图频道聊天。
+     功能：同步调用本进程目标 MapActor 广播地图频道聊天。
      */
-    public MapActorChatAnswer mapChat(MapActorChatAsk ask) {
-        return mapActorManager.mapChat(ask);
+    public MapActorChatAnswer callMapActorChat(MapActorChatAsk mapActorChatAsk) {
+        return mapActorManager.callMapActorChat(mapActorChatAsk);
     }
 
     /*
-     功能：GM 立即召唤当前本进程地图世界 Boss。
+     功能：同步调用本进程目标 MapActor 执行 GM 立即召唤世界 Boss。
      */
-    public MapActorGmSpawnBossAnswer gmSpawnBoss(MapActorGmSpawnBossAsk ask) {
-        return mapActorManager.gmSpawnBoss(ask);
+    public MapActorGmSpawnBossAnswer callMapActorGmSpawnBoss(MapActorGmSpawnBossAsk mapActorGmSpawnBossAsk) {
+        return mapActorManager.callMapActorGmSpawnBoss(mapActorGmSpawnBossAsk);
     }
 
     // ==================== MapActor 邮箱内串行处理方法 ====================
@@ -290,112 +290,115 @@ public final class MapService implements IService {
     /*
      功能：MapActor 邮箱内幂等初始化场景引擎。
      */
-    public MapActorInitAnswer handleMapInit(MapActor actor, MapActorInitAsk ask, boolean spawning) {
-        return mapActorManager.handleMapInit(actor, ask, spawning);
+    public MapActorInitAnswer handleMapInit(MapActor mapActor, MapActorInitAsk mapActorInitAsk, boolean spawning) {
+        return mapActorManager.handleMapInit(mapActor, mapActorInitAsk, spawning);
     }
 
     /*
      功能：MapActor 邮箱内校验地图准入。
      */
-    public MapCheckValidAnswer handleMapCheckValid(MapActor actor, MapCheckValidAsk ask) {
-        return mapActorManager.handleMapCheckValid(actor, ask);
+    public MapCheckValidAnswer handleMapCheckValid(MapActor mapActor, MapCheckValidAsk mapCheckValidAsk) {
+        return mapActorManager.handleMapCheckValid(mapActor, mapCheckValidAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理玩家入图。
      */
-    public MapActorEnterAnswer handleMapEnter(MapActor actor, MapActorEnterAsk ask) {
-        return mapActorManager.handleMapEnter(actor, ask);
+    public MapActorEnterAnswer handleMapEnter(MapActor mapActor, MapActorEnterAsk mapActorEnterAsk) {
+        return mapActorManager.handleMapEnter(mapActor, mapActorEnterAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理玩家离图。
      */
-    public MapActorLeaveAnswer handleMapLeave(MapActor actor, MapActorLeaveAsk ask) {
-        return mapActorManager.handleMapLeave(actor, ask);
+    public MapActorLeaveAnswer handleMapLeave(MapActor mapActor, MapActorLeaveAsk mapActorLeaveAsk) {
+        return mapActorManager.handleMapLeave(mapActor, mapActorLeaveAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理玩家移动。
      */
-    public MapActorMoveAnswer handleMapMove(MapActor actor, MapActorMoveAsk ask) {
-        return mapActorManager.handleMapMove(actor, ask);
+    public MapActorMoveAnswer handleMapMove(MapActor mapActor, MapActorMoveAsk mapActorMoveAsk) {
+        return mapActorManager.handleMapMove(mapActor, mapActorMoveAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理玩家释放技能。
      */
-    public MapActorUseSkillAnswer handleMapUseSkill(MapActor actor, MapActorUseSkillAsk ask) {
-        return mapActorManager.handleMapUseSkill(actor, ask);
+    public MapActorUseSkillAnswer handleMapUseSkill(MapActor mapActor, MapActorUseSkillAsk mapActorUseSkillAsk) {
+        return mapActorManager.handleMapUseSkill(mapActor, mapActorUseSkillAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理拾取掉落。
      */
-    public MapActorPickItemAnswer handleMapPickItem(MapActor actor, MapActorPickItemAsk ask) {
-        return mapActorManager.handleMapPickItem(actor, ask);
+    public MapActorPickItemAnswer handleMapPickItem(MapActor mapActor, MapActorPickItemAsk mapActorPickItemAsk) {
+        return mapActorManager.handleMapPickItem(mapActor, mapActorPickItemAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理丢弃道具。
      */
-    public MapActorDropItemAnswer handleMapDropItem(MapActor actor, MapActorDropItemAsk ask) {
-        return mapActorManager.handleMapDropItem(actor, ask);
+    public MapActorDropItemAnswer handleMapDropItem(MapActor mapActor, MapActorDropItemAsk mapActorDropItemAsk) {
+        return mapActorManager.handleMapDropItem(mapActor, mapActorDropItemAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理快捷喝药。
      */
-    public MapActorUsePotionAnswer handleMapUsePotion(MapActor actor, MapActorUsePotionAsk ask) {
-        return mapActorManager.handleMapUsePotion(actor, ask);
+    public MapActorUsePotionAnswer handleMapUsePotion(MapActor mapActor, MapActorUsePotionAsk mapActorUsePotionAsk) {
+        return mapActorManager.handleMapUsePotion(mapActor, mapActorUsePotionAsk);
     }
 
     /*
      功能：MapActor 邮箱内同步玩家快照。
      */
-    public MapActorSyncPlayerAnswer handleMapSyncPlayer(MapActor actor, MapActorSyncPlayerAsk ask) {
-        return mapActorManager.handleMapSyncPlayer(actor, ask);
+    public MapActorSyncPlayerAnswer handleMapSyncPlayer(MapActor mapActor, MapActorSyncPlayerAsk mapActorSyncPlayerAsk) {
+        return mapActorManager.handleMapSyncPlayer(mapActor, mapActorSyncPlayerAsk);
     }
 
     /*
      功能：MapActor 邮箱内查看目标玩家资料。
      */
-    public MapActorInspectAnswer handleMapInspect(MapActor actor, MapActorInspectAsk ask) {
-        return mapActorManager.handleMapInspect(actor, ask);
+    public MapActorInspectAnswer handleMapInspect(MapActor mapActor, MapActorInspectAsk mapActorInspectAsk) {
+        return mapActorManager.handleMapInspect(mapActor, mapActorInspectAsk);
     }
 
     /*
      功能：MapActor 邮箱内广播地图聊天。
      */
-    public MapActorChatAnswer handleMapChat(MapActor actor, MapActorChatAsk ask) {
-        return mapActorManager.handleMapChat(actor, ask);
+    public MapActorChatAnswer handleMapChat(MapActor mapActor, MapActorChatAsk mapActorChatAsk) {
+        return mapActorManager.handleMapChat(mapActor, mapActorChatAsk);
     }
 
     /*
      功能：MapActor 邮箱内处理玩家复活。
      */
-    public MapActorRespawnAnswer handleMapRespawn(MapActor actor, MapActorRespawnAsk ask) {
-        return mapActorManager.handleMapRespawn(actor, ask);
+    public MapActorRespawnAnswer handleMapRespawn(MapActor mapActor, MapActorRespawnAsk mapActorRespawnAsk) {
+        return mapActorManager.handleMapRespawn(mapActor, mapActorRespawnAsk);
     }
 
     /*
      功能：MapActor 邮箱内 GM 立即召唤 Boss。
      */
-    public MapActorGmSpawnBossAnswer handleMapGmSpawnBoss(MapActor actor, MapActorGmSpawnBossAsk ask) {
-        return mapActorManager.handleMapGmSpawnBoss(actor, ask);
+    public MapActorGmSpawnBossAnswer handleMapGmSpawnBoss(
+            MapActor mapActor,
+            MapActorGmSpawnBossAsk mapActorGmSpawnBossAsk
+    ) {
+        return mapActorManager.handleMapGmSpawnBoss(mapActor, mapActorGmSpawnBossAsk);
     }
 
     /*
      功能：MapActor 邮箱内执行 200ms 场景 Tick。
      */
-    public MapActorTickAnswer handleMapTick(MapActor actor, MapActorTickAsk ask) {
-        return mapActorManager.handleMapTick(actor, ask);
+    public MapActorTickAnswer handleMapTick(MapActor mapActor, MapActorTickAsk mapActorTickAsk) {
+        return mapActorManager.handleMapTick(mapActor, mapActorTickAsk);
     }
 
     /*
      功能：MapActor 邮箱内关闭当前地图。
      */
-    public MapActorShutdownAnswer handleMapShutdown(MapActor actor, MapActorShutdownAsk ask) {
-        return mapActorManager.handleMapShutdown(actor, ask);
+    public MapActorShutdownAnswer handleMapShutdown(MapActor mapActor, MapActorShutdownAsk mapActorShutdownAsk) {
+        return mapActorManager.handleMapShutdown(mapActor, mapActorShutdownAsk);
     }
 }

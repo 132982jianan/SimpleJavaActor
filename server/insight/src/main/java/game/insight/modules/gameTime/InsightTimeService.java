@@ -33,7 +33,7 @@ public final class InsightTimeService implements IService {
     /*
      功能：推进或重置全集群分布式逻辑时间。
      */
-    public UpdateGameTimeResponse updateGameTime(UpdateGameTimeRequest req) {
-        return insightTimeManager.updateGameTime(req);
+    public UpdateGameTimeResponse updateGameTime(UpdateGameTimeRequest updateGameTimeRequest) {
+        return insightTimeManager.updateGameTime(updateGameTimeRequest);
     }
 }

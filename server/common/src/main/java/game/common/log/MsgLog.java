@@ -122,13 +122,13 @@ public final class MsgLog {
             String requestPath,
             int statusCode,
             long costMillis,
-            String requestParams,
+            String requestParameters,
             String responseBody
     ) {
         if (!httpMsgLogger.isInfoEnabled()) {
             return;
         }
-        httpMsgLogger.info(formatHttpLine(httpMethod, requestPath, statusCode, costMillis, requestParams, responseBody));
+        httpMsgLogger.info(formatHttpLine(httpMethod, requestPath, statusCode, costMillis, requestParameters, responseBody));
     }
 
     public static void logHttpError(
@@ -136,10 +136,10 @@ public final class MsgLog {
             String requestPath,
             int statusCode,
             long costMillis,
-            String requestParams,
+            String requestParameters,
             Throwable exception
     ) {
-        httpMsgLogger.warn(formatHttpErrorLine(httpMethod, requestPath, statusCode, costMillis, requestParams, exception));
+        httpMsgLogger.warn(formatHttpErrorLine(httpMethod, requestPath, statusCode, costMillis, requestParameters, exception));
     }
 
     public static String formatHttpLine(
@@ -147,13 +147,13 @@ public final class MsgLog {
             String requestPath,
             int statusCode,
             long costMillis,
-            String requestParams,
+            String requestParameters,
             String responseBody
     ) {
         return "[HTTP] " + httpMethod + " " + requestPath
                 + " status=" + statusCode
                 + " cost=" + costMillis + "ms"
-                + " req=" + truncateHttpPayload(requestParams)
+                + " req=" + truncateHttpPayload(requestParameters)
                 + " resp=" + truncateHttpPayload(responseBody);
     }
 
@@ -162,7 +162,7 @@ public final class MsgLog {
             String requestPath,
             int statusCode,
             long costMillis,
-            String requestParams,
+            String requestParameters,
             Throwable exception
     ) {
         String errorClassName = exception.getClass().getSimpleName();
@@ -176,7 +176,7 @@ public final class MsgLog {
         return "[HTTP-ERR] " + httpMethod + " " + requestPath
                 + " status=" + statusCode
                 + " cost=" + costMillis + "ms"
-                + " req=" + truncateHttpPayload(requestParams)
+                + " req=" + truncateHttpPayload(requestParameters)
                 + " err=" + errorDetail;
     }
 
@@ -283,7 +283,7 @@ public final class MsgLog {
             return;
         }
         if (payload instanceof MessageOrBuilder messageOrBuilder) {
-            int payloadSize = (payload instanceof MessageLite lite) ? lite.getSerializedSize() : -1;
+            int payloadSize = (payload instanceof MessageLite messageLite) ? messageLite.getSerializedSize() : -1;
             if (payloadSize >= 0) {
                 builder.append(" size=").append(payloadSize);
             }

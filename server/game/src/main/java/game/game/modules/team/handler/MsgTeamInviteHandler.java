@@ -18,7 +18,7 @@ public final class MsgTeamInviteHandler extends AbsPlayerRequestHandler<PlayerAc
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamInviteReq request) {
-        teamProxyService.handleTeamInvite(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamInviteReq teamInviteReq) {
+        teamProxyService.handleTeamInvite(playerActor, teamInviteReq);
     }
 }

@@ -18,7 +18,7 @@ public final class MsgMapPickItemHandler extends AbsPlayerRequestHandler<PlayerA
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, MapPickItemReq request) {
-        mapService.handleMapPickItem(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, MapPickItemReq mapPickItemReq) {
+        mapService.handleMapPickItem(playerActor, mapPickItemReq);
     }
 }

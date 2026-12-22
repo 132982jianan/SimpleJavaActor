@@ -18,7 +18,7 @@ public final class MsgTeamLeaveHandler extends AbsPlayerRequestHandler<PlayerAct
     }
 
     @Override
-    public void handlePlayerRequest(PlayerActor actor, TeamLeaveReq request) {
-        teamProxyService.handleTeamLeave(actor, request);
+    public void handlePlayerRequest(PlayerActor playerActor, TeamLeaveReq teamLeaveReq) {
+        teamProxyService.handleTeamLeave(playerActor, teamLeaveReq);
     }
 }

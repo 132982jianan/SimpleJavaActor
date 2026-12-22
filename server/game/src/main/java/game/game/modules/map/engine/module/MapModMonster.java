@@ -50,17 +50,17 @@ public final class MapModMonster extends AbsMapModule {
     public void onInit(long nowMillis) {
         // 1. 读取当前地图配置的刷怪点列表并逐个解析怪物模板
         List<MapMonsterConfig> spawns = LegendConfigModule.getMonstersByMap(scene.getMapId());
-        for (MapMonsterConfig spawnCfg : spawns) {
-            MonsterConfig monsterCfg = LegendConfigModule.getMonster(spawnCfg.monsterId);
-            if (monsterCfg == null) {
+        for (MapMonsterConfig mapMonsterConfig : spawns) {
+            MonsterConfig monsterConfig = LegendConfigModule.getMonster(mapMonsterConfig.monsterId);
+            if (monsterConfig == null) {
                 continue;
             }
 
             // 2. 实例化怪物实体、登记索引与灯塔 AOI，并记录世界 Boss 引用
             MapMonsterEntity monster = new MapMonsterEntity(
                     scene.getModObjs().allocateEntityId(),
-                    spawnCfg,
-                    monsterCfg,
+                    mapMonsterConfig,
+                    monsterConfig,
                     nowMillis
             );
             scene.getModObjs().addMonster(monster);
@@ -75,11 +75,11 @@ public final class MapModMonster extends AbsMapModule {
      功能：200ms 场景心跳——驱动全部怪物 AI 状态机并每 2 秒推送世界 Boss 状态与伤害榜。
      */
     @Override
-    public void onTick(long nowMillis, int dtMillis) {
+    public void onTick(long nowMillis, int deltaMillis) {
         // 1. 驱动场景内全部怪物与世界 Boss 移动插值及 AI 状态机
-        double dtSec = Math.max(0.05, dtMillis / 1000.0);
+        double deltaSeconds = Math.max(0.05, deltaMillis / 1000.0);
         for (MapMonsterEntity monster : scene.getModObjs().getMonsters()) {
-            tickMonster(monster, dtSec, nowMillis);
+            tickMonster(monster, deltaSeconds, nowMillis);
         }
 
         // 2. 若场景存在世界 Boss 且有在线玩家，每 2 秒定期推送最新 Boss 血量与伤害榜
@@ -116,9 +116,9 @@ public final class MapModMonster extends AbsMapModule {
         scene.getModCombat().clearStun(monster.getEntityId());
         monster.getPath().clear();
         monster.setAiState(MapMonsterEntity.AiState.DEAD);
-        GlobalConfig global = LegendConfigModule.getGlobal();
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
         long reviveDelayMillis = monster.isWorldBoss()
-                ? Math.max(30L, global.worldBossRespawnSec) * 1000L
+                ? Math.max(30L, globalConfig.worldBossRespawnSec) * 1000L
                 : ThreadLocalRandom.current().nextLong(10_000L, 18_000L);
         monster.setReviveAtMillis(nowMillis + reviveDelayMillis);
 
@@ -133,10 +133,10 @@ public final class MapModMonster extends AbsMapModule {
         List<LegendConfigModule.MonsterDropRule> drops = LegendConfigModule.getMonsterDrops(monster.getMonsterId());
         for (LegendConfigModule.MonsterDropRule rule : drops) {
             if (ThreadLocalRandom.current().nextInt(100) < rule.probabilityPercent()) {
-                double dx = scene.getModAoi().clampX(monster.getX() + ThreadLocalRandom.current().nextInt(-70, 71));
-                double dy = scene.getModAoi().clampY(monster.getY() + ThreadLocalRandom.current().nextInt(-70, 71));
-                scene.getModObjs().spawnDropItem(rule.itemId(), rule.count(), dx, dy, nowMillis);
-                if (rule.itemId() == global.dropWeaponOnDeathItemId) {
+                double dropX = scene.getModAoi().clampX(monster.getX() + ThreadLocalRandom.current().nextInt(-70, 71));
+                double dropY = scene.getModAoi().clampY(monster.getY() + ThreadLocalRandom.current().nextInt(-70, 71));
+                scene.getModObjs().spawnDropItem(rule.itemId(), rule.count(), dropX, dropY, nowMillis);
+                if (rule.itemId() == globalConfig.dropWeaponOnDeathItemId) {
                     scene.getTransport().broadcastMarquee(
                             "天降神光！" + scene.formatLineTag() + "【" + monster.getName() + "】爆出了传世神兵【屠龙宝刀】！",
                             "drop",
@@ -182,7 +182,7 @@ public final class MapModMonster extends AbsMapModule {
      */
     public MapBossStatusPush buildBossStatusPush() {
         // 1. 填充世界 Boss 存活状态、当前血量与复活倒计时基础字段
-        MapBossStatusPush.Builder builder = MapBossStatusPush.newBuilder()
+        MapBossStatusPush.Builder bossStatusPushBuilder = MapBossStatusPush.newBuilder()
                 .setMonsterId(worldBoss.getMonsterId())
                 .setName(worldBoss.getName())
                 .setAlive(!worldBoss.isDead())
@@ -194,19 +194,19 @@ public final class MapModMonster extends AbsMapModule {
         List<MapMonsterEntity.BossDamageRecord> sorted = new ArrayList<>(worldBoss.getRoleId2BossDamageMap().values());
         sorted.sort(Comparator.comparingLong(MapMonsterEntity.BossDamageRecord::damage).reversed());
         int count = 0;
-        for (MapMonsterEntity.BossDamageRecord rec : sorted) {
-            builder.addDamageTop(BossDamageEntry.newBuilder()
-                    .setRoleId(rec.roleId())
-                    .setSectorId(rec.sectorId())
-                    .setNickname(rec.nickname())
-                    .setDamage(rec.damage())
+        for (MapMonsterEntity.BossDamageRecord record : sorted) {
+            bossStatusPushBuilder.addDamageTop(BossDamageEntry.newBuilder()
+                    .setRoleId(record.roleId())
+                    .setSectorId(record.sectorId())
+                    .setNickname(record.nickname())
+                    .setDamage(record.damage())
                     .build());
             count++;
             if (count >= 5) {
                 break;
             }
         }
-        return builder.build();
+        return bossStatusPushBuilder.build();
     }
 
     /*
@@ -225,7 +225,7 @@ public final class MapModMonster extends AbsMapModule {
         }
     }
 
-    private void tickMonster(MapMonsterEntity monster, double dtSec, long nowMillis) {
+    private void tickMonster(MapMonsterEntity monster, double deltaSeconds, long nowMillis) {
         // 1. 死亡状态优先检查刷新复活计时，存活时推进移动插值并刷新灯塔 AOI
         if (monster.getAiState() == MapMonsterEntity.AiState.DEAD) {
             if (nowMillis >= monster.getReviveAtMillis()) {
@@ -233,7 +233,7 @@ public final class MapModMonster extends AbsMapModule {
             }
             return;
         }
-        if (!monster.isStunned(nowMillis) && monster.advanceMovement(dtSec)) {
+        if (!monster.isStunned(nowMillis) && monster.advanceMovement(deltaSeconds)) {
             scene.getModAoi().updateEntityAoi(monster, nowMillis);
         }
 
@@ -299,17 +299,17 @@ public final class MapModMonster extends AbsMapModule {
                 }
                 List<Integer> skills = monster.getSkillIds();
                 int chosenSkillId = skills.isEmpty() ? 1001 : skills.get(ThreadLocalRandom.current().nextInt(skills.size()));
-                SkillConfig skillCfg = LegendConfigModule.getSkill(chosenSkillId);
-                if (skillCfg == null) {
+                SkillConfig skillConfig = LegendConfigModule.getSkill(chosenSkillId);
+                if (skillConfig == null) {
                     monster.setNextActionMillis(nowMillis + 2_000L);
                     return;
                 }
-                int castRange = skillCfg.targetDistance > 0 ? skillCfg.targetDistance : Math.max(150, skillCfg.range);
-                if (skillCfg.targetType == 3) {
-                    scene.getModCombat().executeSkillEffect(monster, skillCfg, monster, (int) monster.getX(), (int) monster.getY(), nowMillis);
+                int castRange = skillConfig.targetDistance > 0 ? skillConfig.targetDistance : Math.max(150, skillConfig.range);
+                if (skillConfig.targetType == 3) {
+                    scene.getModCombat().executeSkillEffect(monster, skillConfig, monster, (int) monster.getX(), (int) monster.getY(), nowMillis);
                     monster.setNextActionMillis(nowMillis + ThreadLocalRandom.current().nextLong(2_500L, 5_000L));
                 } else if (MapWorldEngine.dist(monster.getX(), monster.getY(), targetPlayer.getX(), targetPlayer.getY()) <= castRange) {
-                    scene.getModCombat().executeSkillEffect(monster, skillCfg, targetPlayer, (int) targetPlayer.getX(), (int) targetPlayer.getY(), nowMillis);
+                    scene.getModCombat().executeSkillEffect(monster, skillConfig, targetPlayer, (int) targetPlayer.getX(), (int) targetPlayer.getY(), nowMillis);
                     monster.setNextActionMillis(nowMillis + ThreadLocalRandom.current().nextLong(2_200L, 4_500L));
                 } else {
                     List<MapPoint> chasePath = scene.getModAoi().findPath(monster.getX(), monster.getY(), targetPlayer.getX(), targetPlayer.getY());
@@ -355,8 +355,8 @@ public final class MapModMonster extends AbsMapModule {
 
     private void settleWorldBossRewards(MapMonsterEntity boss, MapEntityBase killer) {
         // 1. 组装击杀者区服名号并广播世界/跨服 Boss 讨伐捷报跑马灯
-        String killerName = killer instanceof MapPlayerEntity p
-                ? ("[" + AccountConfigModule.formatSectorName(p.getSectorId()) + "]" + p.getNickname())
+        String killerName = killer instanceof MapPlayerEntity killerPlayer
+                ? ("[" + AccountConfigModule.formatSectorName(killerPlayer.getSectorId()) + "]" + killerPlayer.getNickname())
                 : "玛法勇士";
         scene.getTransport().broadcastMarquee(
                 "捷报！" + killerName + " 带领众英雄成功讨伐" + scene.formatLineTag() + "【" + boss.getName() + "】，伤害榜奖励已通过邮件发放！",
@@ -403,8 +403,8 @@ public final class MapModMonster extends AbsMapModule {
 
         // 2. 若为世界/跨服 Boss，额外播报降临跑马灯并刷新 Boss 状态与分线元数据
         if (monster.isWorldBoss()) {
-            MapConfig mapCfg = LegendConfigModule.getMap(scene.getMapId());
-            String mapName = mapCfg != null ? mapCfg.name : ("地图" + scene.getMapId());
+            MapConfig mapConfig = LegendConfigModule.getMap(scene.getMapId());
+            String mapName = mapConfig != null ? mapConfig.name : ("地图" + scene.getMapId());
             scene.getTransport().broadcastMarquee(
                     "警告！世界 Boss【" + monster.getName() + "】已降临【" + mapName + "】" + scene.formatLineTag() + "，请玛法勇士速往讨伐！",
                     "boss",
