@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：gRPC 服务端封装，集成虚拟线程执行器、DaemonRpcImpl、HealthStatusManager、ProtoReflectionService 与就绪开关。
+ 功能：gRPC 服务端封装，集成独立平台线程执行器（grpc-worker-*）、DaemonRpcImpl、HealthStatusManager、ProtoReflectionService 与就绪开关。
  */
 public final class RpcServer {
     private static final Logger logger = LoggerFactory.getLogger(RpcServer.class);
@@ -39,7 +39,7 @@ public final class RpcServer {
         DaemonRpcImpl daemonRpcImpl = DaemonRpcImpl.getIns();
 
         ServerBuilder<?> serverBuilder = ServerBuilder.forPort(port)
-                .executor(VirtualExecutors.taskExecutor())
+                .executor(VirtualExecutors.grpcExecutor())
                 .maxInboundMessageSize(maxInboundMessageSize)
                 .intercept(new ServerInterceptor() {
                     @Override

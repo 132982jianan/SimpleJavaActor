@@ -292,7 +292,7 @@ public final class Cluster {
                             return RpcResult.failure(ex);
                         }
                     }
-            ), VirtualExecutors.taskExecutor());
+            ), VirtualExecutors.grpcExecutor());
             nodeId2FutureMap.put(nodeId, future);
         }
         Map<NodeId, RpcResult<R>> nodeId2ResultMap = new LinkedHashMap<>();
