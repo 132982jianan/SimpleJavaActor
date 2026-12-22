@@ -2,24 +2,22 @@ package game.common.concurrent;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：Java 21 虚拟线程公共执行器、独立平台线程 gRPC 执行器与轻量定时调度器。
- gRPC 使用独立平台线程池（grpc-worker-*），与业务虚拟线程及其 ForkJoinPool 载体线程物理隔离，防止业务卡顿或 Pinning 导致 gRPC 超时。
+ 功能：Java 25 全虚拟线程执行器体系：
+ - grpcExecutor：独立命名的 gRPC 虚拟线程执行器（vt-grpc-*），专供 RpcServer 与 Cluster 并发调用，支持高并发同步阻塞自动 unmount；
+ - taskExecutor：通用业务虚拟线程执行器（vt-worker-*）；
+ - scheduler：轻量定时调度器（vt-scheduler-*）。
  */
 public final class VirtualExecutors {
     private static final Logger logger = LoggerFactory.getLogger(VirtualExecutors.class);
 
-    private static volatile ExecutorService grpcPlatformExecutor = createGrpcExecutor();
+    private static volatile ExecutorService grpcVirtualExecutor = createGrpcExecutor();
     private static volatile ExecutorService virtualTaskExecutor = createVirtualExecutor();
     private static volatile ScheduledExecutorService schedulerExecutor = createSchedulerExecutor();
 
@@ -27,23 +25,9 @@ public final class VirtualExecutors {
     }
 
     private static ExecutorService createGrpcExecutor() {
-        int poolSize = Math.max(Runtime.getRuntime().availableProcessors() * 2, 16);
-        AtomicInteger threadIndex = new AtomicInteger(1);
-        ThreadFactory factory = runnable -> {
-            Thread thread = new Thread(runnable, "grpc-worker-" + threadIndex.getAndIncrement());
-            thread.setDaemon(true);
-            return thread;
-        };
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(
-                poolSize,
-                poolSize,
-                60L,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(),
-                factory
+        return Executors.newThreadPerTaskExecutor(
+                Thread.ofVirtual().name("vt-grpc-", 1).factory()
         );
-        executor.allowCoreThreadTimeOut(true);
-        return executor;
     }
 
     private static ExecutorService createVirtualExecutor() {
@@ -59,13 +43,13 @@ public final class VirtualExecutors {
     }
 
     /*
-     功能：获取 gRPC 专用平台线程池，与业务虚拟线程（含载体 ForkJoinPool）物理隔离，避免业务阻塞拖死 gRPC。
+     功能：获取独立命名的 gRPC 虚拟线程执行器（vt-grpc-*），与通用业务执行器在实例、线程命名与停机生命周期上隔离。
      */
     public static ExecutorService grpcExecutor() {
-        ExecutorService current = grpcPlatformExecutor;
+        ExecutorService current = grpcVirtualExecutor;
         if (current.isShutdown()) {
             current = createGrpcExecutor();
-            grpcPlatformExecutor = current;
+            grpcVirtualExecutor = current;
         }
         return current;
     }
@@ -106,7 +90,7 @@ public final class VirtualExecutors {
         } catch (Exception ex) {
             logger.warn("关闭定时调度线程池异常", ex);
         }
-        shutdownExecutorGracefully(grpcPlatformExecutor, "gRPC 专用平台线程池");
+        shutdownExecutorGracefully(grpcVirtualExecutor, "gRPC 虚拟线程执行器");
         shutdownExecutorGracefully(virtualTaskExecutor, "虚拟线程任务执行器");
     }
 

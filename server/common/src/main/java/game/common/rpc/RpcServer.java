@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：gRPC 服务端封装，集成独立平台线程执行器（grpc-worker-*）、DaemonRpcImpl、HealthStatusManager、ProtoReflectionService 与就绪开关。
+ 功能：gRPC 服务端封装，集成独立虚拟线程执行器（vt-grpc-*）、DaemonRpcImpl、HealthStatusManager、ProtoReflectionService 与就绪开关。
  */
 public final class RpcServer {
     private static final Logger logger = LoggerFactory.getLogger(RpcServer.class);

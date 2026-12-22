@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /*
- 功能：验证 gRPC 使用独立平台线程池（grpc-worker-*），与业务虚拟线程（vt-worker-* / actor-*）物理隔离。
+ 功能：验证 gRPC 使用独立虚拟线程执行器（vt-grpc-*），与通用业务虚拟线程执行器（vt-worker-*）在实例与线程命名上保持清晰隔离。
  */
 class RpcThreadIsolationTest {
     @Test
-    void grpcExecutorIsIsolatedPlatformPoolAndServesHealthChecks() throws Exception {
+    void grpcExecutorIsDedicatedVirtualExecutorAndServesHealthChecks() throws Exception {
         Assertions.assertNotSame(VirtualExecutors.grpcExecutor(), VirtualExecutors.taskExecutor());
 
         String grpcThreadInfo = CompletableFuture.supplyAsync(
@@ -29,8 +29,8 @@ class RpcThreadIsolationTest {
                 VirtualExecutors.taskExecutor()
         ).get(5, TimeUnit.SECONDS);
 
-        Assertions.assertTrue(grpcThreadInfo.startsWith("grpc-worker-"), "Unexpected gRPC thread: " + grpcThreadInfo);
-        Assertions.assertTrue(grpcThreadInfo.endsWith("|virtual=false"), "gRPC should use platform threads: " + grpcThreadInfo);
+        Assertions.assertTrue(grpcThreadInfo.startsWith("vt-grpc-"), "Unexpected gRPC thread: " + grpcThreadInfo);
+        Assertions.assertTrue(grpcThreadInfo.endsWith("|virtual=true"), "gRPC should use virtual threads: " + grpcThreadInfo);
         Assertions.assertTrue(vtThreadInfo.startsWith("vt-worker-"), "Unexpected business thread: " + vtThreadInfo);
         Assertions.assertTrue(vtThreadInfo.endsWith("|virtual=true"), "Business executor should use virtual threads: " + vtThreadInfo);
 
