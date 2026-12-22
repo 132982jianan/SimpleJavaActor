@@ -4,9 +4,13 @@ import { CryptClientCodec } from './cryptClientCodec'
 export type MsgListener = (msgId: number, body: Uint8Array) => void
 
 export class GameSocket {
+  private static readonly HEARTBEAT_INTERVAL_MS = 5_000
+
   private ws: WebSocket | null = null
   private codec: CryptClientCodec | null = null
   private heartbeatTimer: number | null = null
+  private heartbeatWorker: Worker | null = null
+  private heartbeatWorkerUrl: string | null = null
   private listeners: Set<MsgListener> = new Set()
   private closeListeners: Set<(reason: string) => void> = new Set()
 
@@ -128,19 +132,72 @@ export class GameSocket {
     this.codec = null
   }
 
+  private sendHeartbeat(): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.codec?.isHandshakeDone()) {
+      const body = proto.HeartBeatReq.encode(
+        proto.HeartBeatReq.create({ clientTime: Date.now() }),
+      ).finish()
+      this.send(proto.MsgId.MsgHeartBeatReq, body)
+    }
+  }
+
+  private startFallbackHeartbeat(): void {
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer)
+    }
+    this.heartbeatTimer = window.setInterval(() => {
+      this.sendHeartbeat()
+    }, GameSocket.HEARTBEAT_INTERVAL_MS)
+  }
+
   private startHeartbeat(): void {
     this.stopHeartbeat()
-    this.heartbeatTimer = window.setInterval(() => {
-      if (this.ws && this.ws.readyState === WebSocket.OPEN && this.codec?.isHandshakeDone()) {
-        const body = proto.HeartBeatReq.encode(
-          proto.HeartBeatReq.create({ clientTime: Date.now() }),
-        ).finish()
-        this.send(proto.MsgId.MsgHeartBeatReq, body)
+    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+      try {
+        const workerSource = [
+          'let timer = null;',
+          'self.onmessage = (e) => {',
+          '  const data = e.data || {};',
+          '  if (data.type === "start") {',
+          '    if (timer !== null) clearInterval(timer);',
+          '    timer = setInterval(() => self.postMessage("tick"), data.intervalMs);',
+          '  } else if (data.type === "stop") {',
+          '    if (timer !== null) { clearInterval(timer); timer = null; }',
+          '  }',
+          '};',
+        ].join('\n')
+        const blob = new Blob([workerSource], { type: 'application/javascript' })
+        const workerUrl = URL.createObjectURL(blob)
+        const worker = new Worker(workerUrl)
+        this.heartbeatWorkerUrl = workerUrl
+        this.heartbeatWorker = worker
+        worker.onmessage = () => {
+          this.sendHeartbeat()
+        }
+        worker.onerror = () => {
+          this.stopHeartbeat()
+          this.startFallbackHeartbeat()
+        }
+        worker.postMessage({ type: 'start', intervalMs: GameSocket.HEARTBEAT_INTERVAL_MS })
+        return
+      } catch {
+        this.stopHeartbeat()
       }
-    }, 10_000)
+    }
+    this.startFallbackHeartbeat()
   }
 
   private stopHeartbeat(): void {
+    if (this.heartbeatWorker) {
+      this.heartbeatWorker.onmessage = null
+      this.heartbeatWorker.onerror = null
+      this.heartbeatWorker.terminate()
+      this.heartbeatWorker = null
+    }
+    if (this.heartbeatWorkerUrl) {
+      URL.revokeObjectURL(this.heartbeatWorkerUrl)
+      this.heartbeatWorkerUrl = null
+    }
     if (this.heartbeatTimer !== null) {
       clearInterval(this.heartbeatTimer)
       this.heartbeatTimer = null
