@@ -50,9 +50,13 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
         crossMatchService = CrossMatchService.getIns();
     }
 
+    /*
+     功能：处理玩家上线 RPC，更新全区服在线索引并同步队伍在线状态。
+     */
     @Override
     public void playerOnline(CenterPlayerOnlineAsk request, StreamObserver<CenterPlayerOnlineAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
+            // 1. 登记全区服在线玩家实时索引快照
             centerPlayerService.onPlayerOnline(new CenterOnlinePlayer(
                     request.getRoleId(),
                     request.getSectorId(),
@@ -63,11 +67,15 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
                     request.getMapId(),
                     request.getLineId()
             ));
+            // 2. 通知队伍服务恢复在线状态并回传角色所属 teamId
             long teamId = teamService.onPlayerOnline(request);
             return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(teamId).build();
         });
     }
 
+    /*
+     功能：处理玩家离线 RPC，清理在线索引、取消副本匹配并通知队伍离线。
+     */
     @Override
     public void playerOffline(CenterPlayerOfflineAsk request, StreamObserver<CenterPlayerOfflineAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
@@ -81,6 +89,9 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
         });
     }
 
+    /*
+     功能：处理玩家快照更新 RPC，同步等级、战力及地图分线到在线索引与队伍。
+     */
     @Override
     public void playerUpdate(CenterPlayerUpdateAsk request, StreamObserver<CenterPlayerUpdateAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
@@ -96,31 +107,49 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
         });
     }
 
+    /*
+     功能：处理跨服组队操作 RPC，透传至 TeamService 执行。
+     */
     @Override
     public void teamAction(CenterTeamActionAsk request, StreamObserver<CenterTeamActionAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> teamService.teamAction(request));
     }
 
+    /*
+     功能：处理发起跨服副本匹配 RPC，透传至 CrossMatchService 执行。
+     */
     @Override
     public void startCopyMatch(CenterStartCopyMatchAsk request, StreamObserver<CenterStartCopyMatchAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMatchService.startCopyMatch(request));
     }
 
+    /*
+     功能：处理取消跨服副本匹配 RPC，透传至 CrossMatchService 执行。
+     */
     @Override
     public void cancelCopyMatch(CenterCancelCopyMatchAsk request, StreamObserver<CenterCancelCopyMatchAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMatchService.cancelCopyMatch(request));
     }
 
+    /*
+     功能：处理跨服公共大地图选线路由 RPC，透传至 CrossMatchService 执行。
+     */
     @Override
     public void routeCrossPublicMap(CenterRouteCrossMapAsk request, StreamObserver<CenterRouteCrossMapAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMatchService.routeCrossPublicMap(request));
     }
 
+    /*
+     功能：处理跨服公共大地图分线列表查询 RPC，透传至 CrossMatchService 执行。
+     */
     @Override
     public void queryCrossMapLines(CenterQueryCrossLinesAsk request, StreamObserver<CenterQueryCrossLinesAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> crossMatchService.queryCrossMapLines(request));
     }
 
+    /*
+     功能：处理队长当前位置与分线查询 RPC，透传至 TeamService 执行。
+     */
     @Override
     public void queryTeamLeaderLocation(CenterTeamLeaderLocAsk request, StreamObserver<CenterTeamLeaderLocAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> teamService.queryTeamLeaderLocation(request));

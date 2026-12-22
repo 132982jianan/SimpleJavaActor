@@ -37,9 +37,11 @@ public final class GameRouteManager implements IService {
      功能：返回 1服~5服 完整服务器列表及跨服集群就绪标记。
      */
     public ServerListResponse listServers() {
+        // 1. 从 Nacos 服务发现快照读取 Game / Center / Map 存活节点
         Map<NodeId, NodeInfo> nodeId2GameNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.game);
         Map<NodeId, NodeInfo> nodeId2CenterNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.center);
         Map<NodeId, NodeInfo> nodeId2MapNodeInfoMap = NacosServiceDiscovery.getNodes(NodeKind.map);
+        // 2. 遍历配置区服总数并按节点存活状态拼装各区服接入信息
         int serverCount = Math.max(1, AccountConfigModule.getServerCount());
         List<ServerItemResponse> servers = new ArrayList<>(serverCount);
         for (int sectorId = 1; sectorId <= serverCount; sectorId++) {
@@ -54,6 +56,7 @@ public final class GameRouteManager implements IService {
                     online ? node.publicWsPort() : 0
             ));
         }
+        // 3. 计算跨服集群就绪标记并返回完整区服列表
         boolean crossReady = !nodeId2CenterNodeInfoMap.isEmpty() && !nodeId2MapNodeInfoMap.isEmpty();
         return new ServerListResponse(servers, crossReady);
     }

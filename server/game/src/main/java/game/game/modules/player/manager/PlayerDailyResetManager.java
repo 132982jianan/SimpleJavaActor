@@ -64,6 +64,9 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         this.dailyResetThread = worker;
     }
 
+    /*
+     功能：响应逻辑时钟偏移变更，唤醒跨天调度线程立即重新计算零点等待时间。
+     */
     @Override
     public void onGameTimeChanged(long previousOffsetMillis, long newOffsetMillis, boolean forceReset) {
         clockChangeQueue.offer(SIGNAL);
@@ -88,7 +91,11 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         }
     }
 
+    /*
+     功能：按上海业务日执行角色登录或在线跨天三阶段领域事件同步并更新最后同步日期。
+     */
     public void synchronize(Player player, boolean login) {
+        // 1. 计算当前上海逻辑业务日并判断是否发生跨天，非登录同日直接返回
         long now = GameClock.nowMillis();
         LocalDate day = Instant.ofEpochMilli(now).atZone(GameConstants.GAME_ZONE).toLocalDate();
         LocalDate previousSyncDay = player.getDbRole().getLastModuleSyncDay();
@@ -97,6 +104,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
             return;
         }
 
+        // 2. 依次发布登录/跨天三阶段领域事件，驱动各业务模块刷新每日数据
         BiConsumer<Class<?>, Exception> onListenerFailure = login
                 ? null
                 : (listenerClass, ex) -> logger.error(
@@ -109,6 +117,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
         eventService.sendEventData(new PlayerSyncModuleDataEventData(player, login, day), onListenerFailure);
         eventService.sendEventData(new PlayerLoginAfterSyncEventData(player, login), onListenerFailure);
 
+        // 3. 记录最新已同步业务日并写回角色状态
         DbRole updated = player.getDbRole().copy();
         updated.setLastModuleSyncDay(day);
         player.setDbRole(updated);
@@ -116,9 +125,11 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
 
     private void runDailyLoop() {
         CallOrigin.runWithComponentOrigin("PlayerDailyResetManager", () -> {
+            // 1. 记录初始业务日并进入常驻跨天巡检循环
             LocalDate lastDay = GameClock.today();
             while (running.get()) {
                 try {
+                    // 2. 检测上海时区逻辑日期是否切换，跨日时向全体在线 PlayerActor 广播跨天检查
                     ZonedDateTime now = GameClock.nowZoned();
                     LocalDate day = now.toLocalDate();
                     if (!day.equals(lastDay)) {
@@ -128,6 +139,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
                                 PlayerCheckDayAsk.getDefaultInstance()
                         );
                     }
+                    // 3. 计算距次日零点的等待时长并阻塞等待，支持时钟变更信号提前唤醒
                     ZonedDateTime midnight = day.plusDays(1).atStartOfDay(GameConstants.GAME_ZONE);
                     long waitMillis = Math.max(50L, midnight.toInstant().toEpochMilli() - now.toInstant().toEpochMilli());
                     clockChangeQueue.poll(waitMillis, TimeUnit.MILLISECONDS);

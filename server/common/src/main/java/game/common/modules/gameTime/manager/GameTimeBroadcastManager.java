@@ -21,6 +21,7 @@ public final class GameTimeBroadcastManager implements IService {
      功能：向集群全部节点广播目标时间偏移量并汇总各节点同步结果（优先同步 Center 再同步其余节点）。
      */
     public List<NodeTimeSyncResult> callAllDaemonUpdateGameTime(long offsetMillis, boolean forceReset) {
+        // 1. 构造逻辑时间同步请求并编排节点广播顺序（Center 优先）
         DaemonUpdateGameTimeAsk updateTimeRequest = DaemonUpdateGameTimeAsk.newBuilder()
                 .setOffsetMillis(offsetMillis)
                 .setForceReset(forceReset)
@@ -34,6 +35,7 @@ public final class GameTimeBroadcastManager implements IService {
             }
         }
 
+        // 2. 按节点类型依次广播 Daemon RPC 并收集逐节点同步结果
         List<NodeTimeSyncResult> syncResults = new ArrayList<>();
         for (NodeKind kind : orderedKinds) {
             Map<NodeId, RpcResult<DaemonUpdateGameTimeAnswer>> nodeId2SyncResultMap =
@@ -68,6 +70,7 @@ public final class GameTimeBroadcastManager implements IService {
                 }
             }
         }
+        // 3. 按节点类型与节点 ID 排序后返回汇总结果
         syncResults.sort(Comparator.comparing(NodeTimeSyncResult::nodeKind)
                 .thenComparingInt(NodeTimeSyncResult::nodeId));
         return syncResults;

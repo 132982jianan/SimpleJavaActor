@@ -29,9 +29,11 @@ public final class ServiceLifecycle {
     public static void init(String... packageNames) {
         lifecycleLock.lock();
         try {
+            // 1. 校验生命周期状态，禁止重复装配
             if (initialized || closed) {
                 throw new IllegalStateException("单例组件不能重复装配");
             }
+            // 2. 扫描目标包下全部 IService 并按序注册执行 onInit 装配
             initialized = true;
             managedServices = ServiceRegistry.scan(packageNames);
             SingletonFactory.registerAndInit(managedServices);
@@ -47,9 +49,11 @@ public final class ServiceLifecycle {
     public static void start() {
         lifecycleLock.lock();
         try {
+            // 1. 校验组件已装配且未重复启动或关闭
             if (!initialized || started || closed) {
                 throw new IllegalStateException("单例组件尚未装配或已启动、关闭");
             }
+            // 2. 按初始化顺序触发所有组件的 onAfterInit 启动回调
             started = true;
             for (IService service : managedServices) {
                 service.onAfterInit();
@@ -66,6 +70,7 @@ public final class ServiceLifecycle {
     public static void shutdown() {
         lifecycleLock.lock();
         try {
+            // 1. 幂等校验并逆序排列当前已托管组件快照
             if (!initialized || closed) {
                 return;
             }
@@ -74,6 +79,7 @@ public final class ServiceLifecycle {
             Collections.reverse(closingServices);
             managedServices = List.of();
 
+            // 2. 逐个逆序执行 onShutdown 并聚合首个及后续抑制异常
             RuntimeException failure = null;
             for (IService service : closingServices) {
                 try {
@@ -91,6 +97,7 @@ public final class ServiceLifecycle {
                 }
             }
 
+            // 3. 重置生命周期标记、清空单例工厂并按需重新抛出关闭异常
             initialized = false;
             started = false;
             closed = false;

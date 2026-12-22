@@ -1,4 +1,4 @@
-package game.map.modules.crossmap.manager;
+package game.common.modules.map.manager;
 
 import com.google.protobuf.Message;
 import game.common.actor.ActorManagerService;
@@ -10,24 +10,17 @@ import game.common.mapengine.MapWorldEngine;
 import game.common.mapengine.SubLineRegistry;
 import game.common.mapengine.SubLineRouteResult;
 import game.common.modules.legend.config.LegendConfigModule;
-import game.common.nacos.NodeId;
-import game.common.proto.ClientMsgProtocol;
-import game.common.rpc.Cluster;
+import game.common.modules.map.actor.MapActor;
+import game.common.modules.map.actor.MapActorId;
+import game.common.modules.map.actor.MapActorState;
 import game.common.service.IService;
 import game.common.time.GameClock;
 import game.common.xls.MapConfig;
-import game.map.modules.crossmap.actor.CrossMapActor;
-import game.map.modules.crossmap.actor.CrossMapActorId;
-import game.map.modules.crossmap.actor.CrossMapActorState;
 import game.proto.ErrorCode;
 import game.proto.MapEnterResp;
 import game.proto.MapInspectPlayerResp;
 import game.proto.MapLineInfo;
-import game.proto.MsgId;
-import game.proto.SystemMarqueePush;
-import game.rpc.proto.GameBroadcastAsk;
 import game.rpc.proto.GameMapCallbackAsk;
-import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.MapActorChatAnswer;
 import game.rpc.proto.MapActorChatAsk;
 import game.rpc.proto.MapActorDropItemAnswer;
@@ -75,29 +68,40 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：跨服地图 Actor 调度、生命周期、gRPC 回传传输与 200ms 心跳驱动管理器。
+ 功能：统一地图 Actor 生命周期、静态分线调度、200ms Tick 驱动与邮箱消息处理管理器（本服 Game 与跨服 Map 节点共用，仅通过注入的 IMapTransport 区分通信方式）。
  */
-public final class CrossMapActorManager implements IService {
-    private static final Logger logger = LoggerFactory.getLogger(CrossMapActorManager.class);
+public final class MapActorManager implements IService {
+    private static final Logger logger = LoggerFactory.getLogger(MapActorManager.class);
+    // 场景战斗与 AI 心跳周期（毫秒）
     private static final int TICK_INTERVAL_MILLIS = 200;
+    // 空闲动态分线巡检回收周期（秒）
     private static final long SUBLINE_COLLECT_INTERVAL_SECONDS = 10L;
 
-    // 投递与广播跨服地图 Actor 协议消息
+    // 投递与广播统一 MapActor 协议消息
     private ActorManagerService actorManagerService;
 
+    // 当前节点是否为跨服地图模式（Game 节点为 false，Map 节点为 true）
+    private volatile boolean crossMode;
+    // 节点启动时注入的地图下行推送与结算回调传输实现（本服直投或跨服 gRPC）
+    private volatile IMapTransport nodeTransport;
+    // 200ms 场景 Tick 定时调度句柄
     private volatile ScheduledFuture<?> tickTask;
+    // 10 秒空闲动态分线回收定时调度句柄
     private volatile ScheduledFuture<?> subLineCollectTask;
+
+    // 静态公共大地图分线注册表（负责选线、扩线、原子预占与空闲回收）
     private final SubLineRegistry subLineRegistry = new SubLineRegistry(new ISubLineLifecycleCallback() {
         @Override
         public boolean ensureMapActorStarted(int mapId, int lineId, long mapIndex) {
+            // 1. 通过 protoRequestSpawn 幂等启动指定分线的 MapActor
             MapActorInitAnswer ans = actorManagerService.callProto(
-                    new CrossMapActorId(mapIndex),
+                    new MapActorId(mapIndex),
                     MapActorInitAsk.newBuilder()
                             .setMapId(mapId)
                             .setMapIndex(mapIndex)
                             .setLineId(lineId)
                             .setIsCopy(false)
-                            .setIsCross(true)
+                            .setIsCross(crossMode)
                             .build()
             );
             return ans != null && ans.getOk();
@@ -105,47 +109,47 @@ public final class CrossMapActorManager implements IService {
 
         @Override
         public void shutdownMapActor(int mapId, int lineId, long mapIndex, String reason) {
+            // 2. 向待回收空闲分线的 MapActor 异步投递关闭指令
             actorManagerService.postProto(
-                    new CrossMapActorId(mapIndex),
+                    new MapActorId(mapIndex),
                     MapActorShutdownAsk.newBuilder().setReason(reason).build()
             );
         }
     });
-    private final IMapTransport crossTransport = new IMapTransport() {
+
+    // 封装给 MapWorldEngine 使用的统一传输适配层（收口副本空房销毁与分线负载上报）
+    private final IMapTransport engineTransport = new IMapTransport() {
+        // 1. 转发单播、跑马灯与结算回调至当前节点注入的 IMapTransport 实现
         @Override
         public void sendToPlayer(long roleId, int sectorId, Message clientPush) {
-            MsgId msgId = ClientMsgProtocol.resolveOutboundMsgId(clientPush);
-            GamePushPlayerAsk pushAsk = GamePushPlayerAsk.newBuilder()
-                    .setRoleId(roleId)
-                    .setMsgId(msgId)
-                    .setBody(clientPush.toByteString())
-                    .build();
-            Cluster.postGame(new NodeId(sectorId), stub -> stub.pushToPlayer(pushAsk));
+            IMapTransport current = nodeTransport;
+            if (current != null) {
+                current.sendToPlayer(roleId, sectorId, clientPush);
+            }
         }
 
         @Override
         public void broadcastMarquee(String text, String category, boolean crossAllServers) {
-            SystemMarqueePush marquee = SystemMarqueePush.newBuilder()
-                    .setText(text)
-                    .setCategory(category)
-                    .build();
-            GameBroadcastAsk broadcastAsk = GameBroadcastAsk.newBuilder()
-                    .setMsgId(MsgId.MsgSystemMarqueePush)
-                    .setBody(marquee.toByteString())
-                    .build();
-            Cluster.postAllGame(stub -> stub.broadcastOnline(broadcastAsk));
+            IMapTransport current = nodeTransport;
+            if (current != null) {
+                current.broadcastMarquee(text, category, crossAllServers);
+            }
         }
 
         @Override
         public void sendCallback(int targetSectorId, GameMapCallbackAsk callback) {
-            Cluster.postGame(new NodeId(targetSectorId), stub -> stub.applyMapCallback(callback));
+            IMapTransport current = nodeTransport;
+            if (current != null) {
+                current.sendCallback(targetSectorId, callback);
+            }
         }
 
+        // 2. 统一收口动态副本无人销毁与静态分线负载状态上报
         @Override
         public void onCopyMapExpiredOrEmpty(long mapIndex) {
             actorManagerService.postProto(
-                    new CrossMapActorId(mapIndex),
-                    MapActorShutdownAsk.newBuilder().setReason("跨服副本无人自动销毁").build()
+                    new MapActorId(mapIndex),
+                    MapActorShutdownAsk.newBuilder().setReason("动态副本无人自动销毁").build()
             );
         }
 
@@ -170,11 +174,13 @@ public final class CrossMapActorManager implements IService {
 
     @Override
     public void onShutdown() {
+        // 1. 取消 200ms 场景 Tick 定时调度任务
         ScheduledFuture<?> current = tickTask;
         tickTask = null;
         if (current != null) {
             current.cancel(false);
         }
+        // 2. 取消 10 秒空闲动态分线回收定时调度任务
         ScheduledFuture<?> collect = subLineCollectTask;
         subLineCollectTask = null;
         if (collect != null) {
@@ -183,19 +189,26 @@ public final class CrossMapActorManager implements IService {
     }
 
     /*
-     功能：启动本节点配置的跨服公共大地图基础分线（map4 沙巴克跨服秘境）并开启 200ms 场景 Tick 与动态分线回收定时任务。
+     功能：按本服或跨服模式启动本节点负责的常驻公共大地图基础分线，并开启 200ms 场景 Tick 与动态分线回收调度。
      */
-    public void startPublicCrossMapsAndTicker() {
+    public void startPublicMapsAndTicker(boolean crossMode, IMapTransport transport) {
+        // 1. 记录节点地图模式与传输通道实现
+        this.crossMode = crossMode;
+        this.nodeTransport = transport;
+        // 2. 遍历配置表初始化归属本节点的常驻公共大地图基础分线
+        int expectedCross = crossMode ? 1 : 0;
+        String modeName = crossMode ? "跨服公共大地图" : "本服大世界地图";
         for (MapConfig cfg : LegendConfigModule.getAllMaps().values()) {
-            if (cfg.isCross == 1 && cfg.isCopy == 0) {
+            if (cfg.isCross == expectedCross && cfg.isCopy == 0) {
                 subLineRegistry.initBaseLines(cfg);
-                logger.info("跨服公共大地图基础分线初始化完成: mapId={}, name={}, initLines={}, maxLines={}",
-                        cfg.id, cfg.name, MapLineIdCodec.resolveInitLines(cfg), MapLineIdCodec.resolveMaxLines(cfg));
+                logger.info("{}基础分线启动完成: mapId={}, name={}, initLines={}, maxLines={}",
+                        modeName, cfg.id, cfg.name, MapLineIdCodec.resolveInitLines(cfg), MapLineIdCodec.resolveMaxLines(cfg));
             }
         }
+        // 3. 启动 200ms 固定频率场景心跳广播与 10 秒空闲动态分线回收定时任务
         tickTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
                 () -> actorManagerService.broadcastProto(
-                        CrossMapActorId.class,
+                        MapActorId.class,
                         MapActorTickAsk.newBuilder()
                                 .setNowMillis(GameClock.nowMillis())
                                 .setDtMillis(TICK_INTERVAL_MILLIS)
@@ -214,15 +227,40 @@ public final class CrossMapActorManager implements IService {
     }
 
     /*
-     功能：跨服公共大地图分线路由、动态扩线与原子预占。
+     功能：停止调度任务并优雅关闭本节点全部 MapActor。
      */
-    public MapRouteLineAnswer routeCrossLine(MapRouteLineAsk ask) {
+    public void shutdownAllMaps(String reason) {
+        onShutdown();
+        actorManagerService.finalizeProto(
+                MapActorId.class,
+                MapActorShutdownAsk.newBuilder().setReason(reason).build()
+        );
+    }
+
+    /*
+     功能：为公共大地图选择目标分线、按需动态扩线并原子预占名额。
+     */
+    public SubLineRouteResult routeLine(
+            int mapId,
+            int preferredLineId,
+            boolean requireExactLine,
+            boolean ignoreLoad
+    ) {
+        return subLineRegistry.routeAndReserve(mapId, preferredLineId, requireExactLine, ignoreLoad);
+    }
+
+    /*
+     功能：受理跨进程分线路由 RPC 请求并返回选线结果与预占令牌。
+     */
+    public MapRouteLineAnswer routeLine(MapRouteLineAsk ask) {
+        // 1. 委托分线注册表执行选线、按需动态扩线与原子预占
         SubLineRouteResult result = subLineRegistry.routeAndReserve(
                 ask.getMapId(),
                 ask.getPreferredLineId(),
                 ask.getRequireExactLine(),
                 ask.getIgnoreLoad()
         );
+        // 2. 封装目标分线号、地图实例 ID 与预占令牌返回
         return MapRouteLineAnswer.newBuilder()
                 .setCode(result.code())
                 .setLineId(result.lineId())
@@ -232,13 +270,23 @@ public final class CrossMapActorManager implements IService {
     }
 
     /*
-     功能：只读查询跨服公共大地图全部活跃分线摘要。
+     功能：只读查询指定公共大地图当前活跃分线及负载与 Boss 状态列表。
      */
-    public MapQueryLinesAnswer queryCrossLines(MapQueryLinesAsk ask) {
+    public List<MapLineInfo> queryLines(int mapId) {
+        return subLineRegistry.queryActiveLines(mapId);
+    }
+
+    /*
+     功能：受理跨进程分线列表查询 RPC 请求并返回活跃分线摘要。
+     */
+    public MapQueryLinesAnswer queryLines(MapQueryLinesAsk ask) {
+        // 1. 校验地图配置存在且匹配当前节点模式下的非副本公共地图
         MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
-        if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
+        int expectedCross = crossMode ? 1 : 0;
+        if (cfg == null || cfg.isCross != expectedCross || cfg.isCopy != 0) {
             return MapQueryLinesAnswer.newBuilder().setCode(ErrorCode.MapLineNotSupported).build();
         }
+        // 2. 读取活跃分线摘要列表并封装返回
         List<MapLineInfo> lines = subLineRegistry.queryActiveLines(ask.getMapId());
         return MapQueryLinesAnswer.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -249,7 +297,14 @@ public final class CrossMapActorManager implements IService {
     }
 
     /*
-     功能：玩家进图失败时释放跨服分线预占令牌。
+     功能：释放指定分线的入图预占令牌。
+     */
+    public boolean releaseLineReservation(int mapId, int lineId, long reservationToken) {
+        return subLineRegistry.releaseReservation(mapId, lineId, reservationToken);
+    }
+
+    /*
+     功能：受理跨进程分线预占释放 RPC 请求。
      */
     public MapReleaseLineReserveAnswer releaseLineReservation(MapReleaseLineReserveAsk ask) {
         boolean ok = subLineRegistry.releaseReservation(ask.getMapId(), ask.getLineId(), ask.getReservationToken());
@@ -257,113 +312,169 @@ public final class CrossMapActorManager implements IService {
     }
 
     /*
-     功能：创建动态跨服副本实例（map3 魔龙巢穴）。
+     功能：创建动态副本 MapActor 实例并绑定允许入图角色白名单。
      */
     public MapCreateCopyAnswer createCopyMap(MapCreateCopyAsk ask) {
+        // 1. 通过 protoRequestSpawn 投递副本初始化请求并绑定允许入图角色白名单
         MapActorInitAnswer initAns = actorManagerService.callProto(
-                new CrossMapActorId(ask.getMapIndex()),
+                new MapActorId(ask.getMapIndex()),
                 MapActorInitAsk.newBuilder()
                         .setMapId(ask.getMapId())
                         .setMapIndex(ask.getMapIndex())
                         .setIsCopy(true)
-                        .setIsCross(true)
+                        .setIsCross(crossMode)
                         .addAllAllowedRoleIds(ask.getAllowedRoleIdsList())
                         .build()
         );
+        // 2. 汇总初始化结果返回副本创建响应
         return MapCreateCopyAnswer.newBuilder()
                 .setOk(initAns != null && initAns.getOk())
                 .build();
     }
 
+    /*
+     功能：同步向目标 MapActor 校验地图实例有效性与玩家准入权限。
+     */
     public MapCheckValidAnswer checkMapValid(MapCheckValidAsk ask) {
-        MapCheckValidAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapCheckValidAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapCheckValidAnswer.newBuilder().setValid(false).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家入图请求。
+     */
     public MapActorEnterAnswer enterMap(MapActorEnterAsk ask) {
-        MapActorEnterAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        // 1. 同步调用目标 MapActor 执行入图逻辑
+        MapActorEnterAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         if (ans != null) {
             return ans;
         }
+        // 2. 目标地图 Actor 不存在时返回地图未找到错误
         return MapActorEnterAnswer.newBuilder()
                 .setResp(MapEnterResp.newBuilder().setCode(ErrorCode.MapNotFound).build())
                 .build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家离图请求。
+     */
     public MapActorLeaveAnswer leaveMap(MapActorLeaveAsk ask) {
-        MapActorLeaveAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorLeaveAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorLeaveAnswer.newBuilder().setOk(false).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家寻路移动请求。
+     */
     public MapActorMoveAnswer move(MapActorMoveAsk ask) {
-        MapActorMoveAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorMoveAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorMoveAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家释放技能请求。
+     */
     public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk ask) {
-        MapActorUseSkillAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorUseSkillAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家拾取地面掉落请求。
+     */
     public MapActorPickItemAnswer pickItem(MapActorPickItemAsk ask) {
-        MapActorPickItemAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorPickItemAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorPickItemAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家丢弃物品到地图地面请求。
+     */
     public MapActorDropItemAnswer dropItem(MapActorDropItemAsk ask) {
-        MapActorDropItemAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorDropItemAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorDropItemAnswer.newBuilder().setOk(false).build();
     }
 
+    /*
+     功能：异步向目标 MapActor 投递玩家丢弃物品到地图地面请求。
+     */
+    public void postDropItem(MapActorDropItemAsk ask) {
+        actorManagerService.postProto(new MapActorId(ask.getMapIndex()), ask);
+    }
+
+    /*
+     功能：同步向目标 MapActor 投递玩家快捷喝药请求。
+     */
     public MapActorUsePotionAnswer usePotion(MapActorUsePotionAsk ask) {
-        MapActorUsePotionAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorUsePotionAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorUsePotionAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家最新属性与外观快照。
+     */
     public MapActorSyncPlayerAnswer syncPlayer(MapActorSyncPlayerAsk ask) {
-        MapActorSyncPlayerAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorSyncPlayerAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorSyncPlayerAnswer.newBuilder().setOk(false).build();
     }
 
+    /*
+     功能：异步向目标 MapActor 投递角色属性、装备或称号变更快照。
+     */
+    public void postSyncPlayer(MapActorSyncPlayerAsk ask) {
+        actorManagerService.postProto(new MapActorId(ask.getMapIndex()), ask);
+    }
+
+    /*
+     功能：同步向目标 MapActor 投递查看目标玩家资料请求。
+     */
     public MapActorInspectAnswer inspectPlayer(MapActorInspectAsk ask) {
-        MapActorInspectAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        // 1. 同步调用目标 MapActor 查询玩家详情
+        MapActorInspectAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         if (ans != null) {
             return ans;
         }
+        // 2. 目标地图 Actor 不存在时返回地图未找到错误
         return MapActorInspectAnswer.newBuilder()
                 .setResp(MapInspectPlayerResp.newBuilder().setCode(ErrorCode.MapNotFound).build())
                 .build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递地图频道聊天广播请求。
+     */
     public MapActorChatAnswer mapChat(MapActorChatAsk ask) {
-        MapActorChatAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorChatAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorChatAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递玩家复活请求。
+     */
     public MapActorRespawnAnswer respawn(MapActorRespawnAsk ask) {
-        MapActorRespawnAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
+        MapActorRespawnAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
         return ans != null ? ans : MapActorRespawnAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
     }
 
+    /*
+     功能：同步向目标 MapActor 投递 GM 立即召唤 Boss 请求。
+     */
     public MapActorGmSpawnBossAnswer gmSpawnBoss(MapActorGmSpawnBossAsk ask) {
-        MapActorGmSpawnBossAnswer ans = actorManagerService.callProto(new CrossMapActorId(ask.getMapIndex()), ask);
-        return ans != null ? ans : MapActorGmSpawnBossAnswer.newBuilder().setOk(false).setMessage("目标跨服地图不存在").build();
-    }
-
-    public void shutdownAllMaps(String reason) {
-        onShutdown();
-        actorManagerService.finalizeProto(
-                CrossMapActorId.class,
-                MapActorShutdownAsk.newBuilder().setReason(reason).build()
-        );
+        MapActorGmSpawnBossAnswer ans = actorManagerService.callProto(new MapActorId(ask.getMapIndex()), ask);
+        return ans != null ? ans : MapActorGmSpawnBossAnswer.newBuilder().setOk(false).setMessage("目标地图不存在").build();
     }
 
     // ==================== Actor 邮箱内串行处理方法 ====================
 
-    public MapActorInitAnswer handleMapInit(CrossMapActor actor, MapActorInitAsk ask, boolean spawning) {
+    /*
+     功能：在 MapActor 邮箱内幂等初始化场景引擎并注册非副本分线关闭回调。
+     */
+    public MapActorInitAnswer handleMapInit(MapActor actor, MapActorInitAsk ask, boolean spawning) {
+        // 1. 幂等校验：非新建且状态已就绪时直接返回成功
         if (!spawning && actor.hasState()) {
             return MapActorInitAnswer.newBuilder().setOk(true).build();
         }
+        // 2. 构建组件式 MapWorldEngine 场景引擎并绑定到 Actor 状态
         MapWorldEngine engine = new MapWorldEngine(
                 ask.getMapId(),
                 ask.getMapIndex(),
@@ -371,9 +482,10 @@ public final class CrossMapActorManager implements IService {
                 ask.getIsCopy(),
                 ask.getIsCross(),
                 ask.getAllowedRoleIdsList(),
-                crossTransport
+                engineTransport
         );
-        actor.setState(new CrossMapActorState(engine));
+        actor.setState(new MapActorState(engine));
+        // 3. 非副本公共分线注册 Actor 关闭回调以同步清理分线注册表
         if (!ask.getIsCopy() && ask.getLineId() > 0) {
             int mapId = ask.getMapId();
             int lineId = ask.getLineId();
@@ -382,87 +494,134 @@ public final class CrossMapActorManager implements IService {
         return MapActorInitAnswer.newBuilder().setOk(true).build();
     }
 
-    public MapCheckValidAnswer handleMapCheckValid(CrossMapActor actor, MapCheckValidAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内校验地图 ID 匹配及角色准入资格。
+     */
+    public MapCheckValidAnswer handleMapCheckValid(MapActor actor, MapCheckValidAsk ask) {
         MapWorldEngine engine = actor.getState().getEngine();
         boolean valid = engine.getMapId() == ask.getMapId() && engine.isPlayerAllowed(ask.getRoleId());
         return MapCheckValidAnswer.newBuilder().setValid(valid).build();
     }
 
-    public MapActorEnterAnswer handleMapEnter(CrossMapActor actor, MapActorEnterAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家入图并释放公共大地图分线预占令牌。
+     */
+    public MapActorEnterAnswer handleMapEnter(MapActor actor, MapActorEnterAsk ask) {
+        // 1. 执行场景引擎入图并拉取首帧 AOI 快照
         MapWorldEngine engine = actor.getState().getEngine();
         MapEnterResp resp = engine.enterPlayer(ask.getPlayer());
+        // 2. 消费并释放公共大地图分线的入图预占令牌
         if (ask.getReservationToken() > 0L && !engine.isCopyMap() && engine.getLineId() > 0) {
             subLineRegistry.releaseReservation(engine.getMapId(), engine.getLineId(), ask.getReservationToken());
         }
-        return MapActorEnterAnswer.newBuilder()
-                .setResp(resp)
-                .build();
+        return MapActorEnterAnswer.newBuilder().setResp(resp).build();
     }
 
-    public MapActorLeaveAnswer handleMapLeave(CrossMapActor actor, MapActorLeaveAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家离图。
+     */
+    public MapActorLeaveAnswer handleMapLeave(MapActor actor, MapActorLeaveAsk ask) {
         return MapActorLeaveAnswer.newBuilder()
                 .setOk(actor.getState().getEngine().leavePlayer(ask.getRoleId()))
                 .build();
     }
 
-    public MapActorMoveAnswer handleMapMove(CrossMapActor actor, MapActorMoveAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家移动。
+     */
+    public MapActorMoveAnswer handleMapMove(MapActor actor, MapActorMoveAsk ask) {
         return MapActorMoveAnswer.newBuilder()
                 .setCode(actor.getState().getEngine().movePlayer(ask))
                 .build();
     }
 
-    public MapActorUseSkillAnswer handleMapUseSkill(CrossMapActor actor, MapActorUseSkillAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家释放技能。
+     */
+    public MapActorUseSkillAnswer handleMapUseSkill(MapActor actor, MapActorUseSkillAsk ask) {
         return actor.getState().getEngine().useSkill(ask);
     }
 
-    public MapActorPickItemAnswer handleMapPickItem(CrossMapActor actor, MapActorPickItemAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家拾取地面掉落。
+     */
+    public MapActorPickItemAnswer handleMapPickItem(MapActor actor, MapActorPickItemAsk ask) {
         return actor.getState().getEngine().pickItem(ask.getRoleId(), ask.getEntityId());
     }
 
-    public MapActorDropItemAnswer handleMapDropItem(CrossMapActor actor, MapActorDropItemAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家丢弃物品到地图地面。
+     */
+    public MapActorDropItemAnswer handleMapDropItem(MapActor actor, MapActorDropItemAsk ask) {
         return MapActorDropItemAnswer.newBuilder()
                 .setOk(actor.getState().getEngine().dropItemFromPlayer(ask.getRoleId(), ask.getItemId(), ask.getNum()))
                 .build();
     }
 
-    public MapActorUsePotionAnswer handleMapUsePotion(CrossMapActor actor, MapActorUsePotionAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家快捷喝药。
+     */
+    public MapActorUsePotionAnswer handleMapUsePotion(MapActor actor, MapActorUsePotionAsk ask) {
         return actor.getState().getEngine().usePotion(ask.getRoleId(), ask.getItemId());
     }
 
-    public MapActorSyncPlayerAnswer handleMapSyncPlayer(CrossMapActor actor, MapActorSyncPlayerAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内同步玩家最新属性与外观快照。
+     */
+    public MapActorSyncPlayerAnswer handleMapSyncPlayer(MapActor actor, MapActorSyncPlayerAsk ask) {
         return MapActorSyncPlayerAnswer.newBuilder()
                 .setOk(actor.getState().getEngine().syncPlayerSnapshot(ask.getPlayer()))
                 .build();
     }
 
-    public MapActorInspectAnswer handleMapInspect(CrossMapActor actor, MapActorInspectAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内查看目标玩家资料。
+     */
+    public MapActorInspectAnswer handleMapInspect(MapActor actor, MapActorInspectAsk ask) {
         return MapActorInspectAnswer.newBuilder()
                 .setResp(actor.getState().getEngine().inspectPlayer(ask.getEntityId()))
                 .build();
     }
 
-    public MapActorChatAnswer handleMapChat(CrossMapActor actor, MapActorChatAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内广播地图频道聊天。
+     */
+    public MapActorChatAnswer handleMapChat(MapActor actor, MapActorChatAsk ask) {
         return MapActorChatAnswer.newBuilder()
                 .setCode(actor.getState().getEngine().broadcastMapChat(ask.getMsg()))
                 .build();
     }
 
-    public MapActorRespawnAnswer handleMapRespawn(CrossMapActor actor, MapActorRespawnAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内处理玩家复活。
+     */
+    public MapActorRespawnAnswer handleMapRespawn(MapActor actor, MapActorRespawnAsk ask) {
         return actor.getState().getEngine().respawnPlayer(ask.getRoleId(), ask.getInPlace());
     }
 
-    public MapActorGmSpawnBossAnswer handleMapGmSpawnBoss(CrossMapActor actor, MapActorGmSpawnBossAsk ask) {
+    /*
+     功能：在 MapActor 邮箱内响应 GM 立即召唤 Boss。
+     */
+    public MapActorGmSpawnBossAnswer handleMapGmSpawnBoss(MapActor actor, MapActorGmSpawnBossAsk ask) {
         String msg = actor.getState().getEngine().gmSpawnBoss();
         return MapActorGmSpawnBossAnswer.newBuilder().setOk(true).setMessage(msg).build();
     }
 
-    public MapActorTickAnswer handleMapTick(CrossMapActor actor, MapActorTickAsk ask) {
-        actor.getState().getEngine().tick(ask.getNowMillis(), ask.getDtMillis());
+    /*
+     功能：在 MapActor 邮箱内执行 200ms 场景 Tick。
+     */
+    public MapActorTickAnswer handleMapTick(MapActor actor, MapActorTickAsk ask) {
+        if (actor.hasState()) {
+            actor.getState().getEngine().tick(ask.getNowMillis(), ask.getDtMillis());
+        }
         return MapActorTickAnswer.newBuilder().setOk(true).build();
     }
 
-    public MapActorShutdownAnswer handleMapShutdown(CrossMapActor actor, MapActorShutdownAsk ask) {
-        logger.info("关闭跨服地图 Actor: mapIndex={}, reason={}", actor.getActorId().mapIndex(), ask.getReason());
+    /*
+     功能：在 MapActor 邮箱内关闭当前地图 Actor。
+     */
+    public MapActorShutdownAnswer handleMapShutdown(MapActor actor, MapActorShutdownAsk ask) {
+        logger.info("地图 Actor 关闭: actorId={}, reason={}", actor.getActorId(), ask.getReason());
         actor.close();
         return MapActorShutdownAnswer.newBuilder().setOk(true).build();
     }

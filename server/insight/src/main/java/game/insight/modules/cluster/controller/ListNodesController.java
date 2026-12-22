@@ -29,6 +29,9 @@ public final class ListNodesController
         insightClusterService = InsightClusterService.getIns();
     }
 
+    /*
+     功能：处理 GET /api/nodes 请求，采集并返回全集群各节点的运行巡检状态列表。
+     */
     @Override
     public List<ClusterNodeStatusResponse> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return insightClusterService.callAllDaemonNodeStatus();

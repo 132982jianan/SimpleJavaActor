@@ -10,21 +10,37 @@ import java.util.List;
  功能：地图场景实体基类（玩家、怪物、地面掉落物品的公共坐标与移动状态）。
  */
 public abstract class MapEntityBase {
+    // 场景内唯一实体 ID
     protected final int entityId;
+    // 实体类型（玩家/怪物/地面掉落物）
     protected final MapEntityType type;
+    // 当前 X 像素坐标
     protected double x;
+    // 当前 Y 像素坐标
     protected double y;
+    // 当前生命值
     protected int hp;
+    // 最大生命值
     protected int hpMax;
+    // 当前魔法值
     protected int mp;
+    // 最大魔法值
     protected int mpMax;
+    // 基础攻击力
     protected int attack;
+    // 物理承伤系数（1 - 物理护甲减免）
     protected double physDamageFactor = 1.0;
+    // 魔法承伤系数（1 - 魔法抗性减免）
     protected double magicDamageFactor = 1.0;
+    // 移动速度（像素/秒）
     protected double speed;
+    // 当前待执行移动路径拐点队列
     protected final List<MapPoint> path = new ArrayList<>();
+    // 眩晕控制截止时间戳（毫秒）
     protected long stunUntilMillis;
+    // 金钟护盾减伤截止时间戳（毫秒）
     protected long shieldUntilMillis;
+    // 破防蚀毒增伤截止时间戳（毫秒）
     protected long poisonUntilMillis;
 
     protected MapEntityBase(int entityId, MapEntityType type, double x, double y) {
@@ -59,12 +75,20 @@ public abstract class MapEntityBase {
         return hp;
     }
 
+    public void setHp(int hp) {
+        this.hp = hp;
+    }
+
     public int getHpMax() {
         return hpMax;
     }
 
     public int getMp() {
         return mp;
+    }
+
+    public void setMp(int mp) {
+        this.mp = mp;
     }
 
     public int getMpMax() {

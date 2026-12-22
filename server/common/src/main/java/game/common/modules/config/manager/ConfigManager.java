@@ -45,11 +45,14 @@ public final class ConfigManager implements IService {
     public void load() {
         reloadLock.lock();
         try {
+            // 1. 扫描全部配置模块并读取 Luban 导出表集合
             List<IConfigModule> modulesTmp = ModuleConfigRegistry.scan();
             Tables tablesTmp = readTables();
+            // 2. 依次加载校验各领域配置模块
             for (IConfigModule module : modulesTmp) {
                 module.loadConfig(tablesTmp);
             }
+            // 3. 全部校验通过后原子切换当前配置快照
             this.configModules = modulesTmp;
             this.lubanTables = tablesTmp;
             logger.info("Luban 配置加载完成，配置模块数={}", configModules.size());
@@ -64,10 +67,12 @@ public final class ConfigManager implements IService {
     public void reload() {
         reloadLock.lock();
         try {
+            // 1. 若尚未执行初始加载则直接委托 load 完成初始化
             if (configModules.isEmpty()) {
                 load();
                 return;
             }
+            // 2. 重新读取配置表并逐个刷新已注册配置模块，失败时回滚已更新模块
             Tables tablesTmp = readTables();
             List<IConfigModule> updatedModules = new ArrayList<>();
             try {
@@ -83,6 +88,7 @@ public final class ConfigManager implements IService {
                 }
                 throw failure;
             }
+            // 3. 全部模块重载成功后更新生效表引用
             this.lubanTables = tablesTmp;
             logger.info("Luban 配置重载完成，配置模块数={}", configModules.size());
         } finally {
@@ -99,6 +105,7 @@ public final class ConfigManager implements IService {
     }
 
     private static JsonElement readTable(String name) throws IOException {
+        // 1. 优先从外部工作目录候选路径读取热更 JSON 文件
         String relativePath = "config/json/" + name + ".json";
         List<Path> externalCandidates = List.of(Path.of("..", relativePath), Path.of(relativePath));
         for (Path candidate : externalCandidates) {
@@ -108,6 +115,7 @@ public final class ConfigManager implements IService {
                 }
             }
         }
+        // 2. 外部目录不存在时回退从类路径资源读取内置 JSON
         InputStream stream = ConfigManager.class.getClassLoader().getResourceAsStream(relativePath);
         if (stream == null) {
             throw new FileNotFoundException("找不到 Luban 导出配置文件 " + relativePath);

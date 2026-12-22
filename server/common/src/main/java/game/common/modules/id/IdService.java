@@ -24,10 +24,12 @@ public final class IdService implements IService {
     }
 
     private IdGroup ensureChatIdGroup() {
+        // 1. 快速路径检查：聊天发号器已初始化时直接返回
         IdGroup existing = this.chatIdGroup;
         if (existing != null) {
             return existing;
         }
+        // 2. 双重检查加锁，按节点类型与节点编号计算唯一分区号并懒初始化 IdGroup
         chatIdLock.lock();
         try {
             existing = this.chatIdGroup;

@@ -24,24 +24,41 @@ public final class MapMonsterEntity extends MapEntityBase {
     public record BossDamageRecord(long roleId, int sectorId, String nickname, long damage) {
     }
 
+    // 普通怪物默认移动速度（像素/秒）
     public static final double MONSTER_MOVE_SPEED = 240.0;
 
+    // 刷怪点配置唯一 ID
     private final int spawnId;
+    // 怪物模板配置 ID
     private final int monsterId;
+    // 怪物显示名称
     private final String name;
+    // 是否为世界/跨服 Boss
     private final boolean worldBoss;
+    // 脱离出生点的最大追击半径（像素）
     private final int chaseRange;
+    // 击杀后提供的经验值奖励
     private final int expReward;
+    // 怪物可释放的技能 ID 列表
     private final List<Integer> skillIds;
+    // 出生点 X 坐标
     private final double homeX;
+    // 出生点 Y 坐标
     private final double homeY;
+    // 巡逻目标点 X 坐标
     private final double patrolX;
+    // 巡逻目标点 Y 坐标
     private final double patrolY;
 
+    // 当前怪物 AI 状态机阶段
     private AiState aiState = AiState.IDLE;
+    // 当前仇恨锁定的目标实体 ID
     private int targetEntityId;
+    // 下一次 AI 巡逻或攻击决策时间戳（毫秒）
     private long nextActionMillis;
+    // 死亡后的刷新复活时间戳（毫秒）
     private long reviveAtMillis;
+    // 角色 ID 到对本 Boss 累计伤害记录的映射表
     private final Map<Long, BossDamageRecord> roleId2BossDamageMap = new HashMap<>();
 
     public MapMonsterEntity(int entityId, MapMonsterConfig spawnCfg, MonsterConfig monsterCfg, long nowMillis) {

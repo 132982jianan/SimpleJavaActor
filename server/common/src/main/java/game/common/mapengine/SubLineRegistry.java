@@ -22,11 +22,16 @@ import org.slf4j.LoggerFactory;
  */
 public final class SubLineRegistry {
     private static final Logger logger = LoggerFactory.getLogger(SubLineRegistry.class);
+    // 分线入图预占令牌的自动过期时长（毫秒）
     private static final long RESERVATION_TTL_MILLIS = 15_000L;
 
+    // 分线 Actor 启动与回收生命周期回调
     private final ISubLineLifecycleCallback lifecycleCallback;
+    // 保护全部分线槽位状态与并发预占的互斥锁
     private final ReentrantLock lock = new ReentrantLock();
+    // 单调递增的预占令牌发号器
     private final AtomicLong tokenSeq = new AtomicLong(1L);
+    // 地图 ID 到分线有序槽位表（按 lineId 升序）的映射
     private final Map<Integer, TreeMap<Integer, SubLineSlot>> mapId2LineSlotsMap = new HashMap<>();
 
     public SubLineRegistry(ISubLineLifecycleCallback lifecycleCallback) {

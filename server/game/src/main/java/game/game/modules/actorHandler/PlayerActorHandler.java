@@ -43,15 +43,15 @@ public final class PlayerActorHandler extends AbsActorHandler<PlayerActorId, Pla
     protected void configure(ActorRegistryBuilder<PlayerActorId, PlayerActorState, PlayerActor> builder) {
         /*******************玩家请求*******************/
 
-        //功能：（AccountActor）选角进入游戏并创建 PlayerActor
+        //功能：（Game.AccountActor -> Game.PlayerActor）选角进入游戏并创建 PlayerActor。
         builder.protoSpawn(PlayerLoginAsk.class, PlayerLoginAnswer.class,
                 (actor, ask) -> playerService.handlePlayerLogin(actor, ask));
-        //功能：（AccountActor）转发玩家已登录后的客户端上行业务请求
+        //功能：（Game.AccountActor -> Game.PlayerActor）转发玩家已登录后的客户端上行业务请求。
         builder.protoRequest(PlayerClientMsgAsk.class, PlayerClientMsgAnswer.class, (actor, ask) -> {
             playerService.handlePlayerClientMsg(actor, ask);
             return PlayerClientMsgAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（AccountActor）驱动分钟级在线心跳检测
+        //功能：（Game.AccountActor -> Game.PlayerActor）驱动分钟级在线心跳检测。
         builder.protoRequest(PlayerHeartbeatAsk.class, PlayerHeartbeatAnswer.class, (actor, ask) -> {
             playerService.handlePlayerHeartbeat(actor);
             return PlayerHeartbeatAnswer.newBuilder().setOk(true).build();
@@ -59,37 +59,37 @@ public final class PlayerActorHandler extends AbsActorHandler<PlayerActorId, Pla
 
         /*******************非玩家请求*******************/
 
-        //功能：（AccountActor）角色登出离图与强制存盘关闭
+        //功能：（Game.AccountActor -> Game.PlayerActor）角色登出离图与强制存盘关闭。
         builder.protoRequest(PlayerLogoutAsk.class, PlayerLogoutAnswer.class, (actor, ask) -> {
             playerService.handlePlayerLogout(actor, ask);
             return PlayerLogoutAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（跨天调度器）检查在线玩家逻辑业务日变化
+        //功能：（Game.PlayerDailyResetManager 定时器 -> Game.PlayerActor）检查在线玩家逻辑业务日变化。
         builder.protoRequest(PlayerCheckDayAsk.class, PlayerCheckDayAnswer.class, (actor, ask) -> {
             playerService.handlePlayerCheckDay(actor);
             return PlayerCheckDayAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（5 分钟定时器）检查并落库角色脏档案
+        //功能：（Game.PlayerSaveManager 定时器 -> Game.PlayerActor）检查并落库角色脏档案。
         builder.protoRequest(PlayerSaveProfileAsk.class, PlayerSaveProfileAnswer.class, (actor, ask) -> {
             playerService.handlePlayerSaveProfile(actor);
             return PlayerSaveProfileAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（LocalMap/Map/Center）向在线玩家推送客户端下行协议
+        //功能：（Game.MapActor / Map.MapActor / Center.TeamActor -> Game.PlayerActor）向在线玩家推送客户端下行协议。
         builder.protoRequest(GamePushPlayerAsk.class, GamePushPlayerAnswer.class, (actor, ask) -> {
             playerService.handlePlayerPush(actor, ask);
             return GamePushPlayerAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（LocalMap/Map/Chat）接收全服在线玩家广播推送
+        //功能：（Game.MapActor / Map.MapActor / Game.PlayerActor -> Game.PlayerActor）接收全服在线玩家广播推送。
         builder.protoRequest(GameBroadcastAsk.class, GameBroadcastAnswer.class, (actor, ask) -> {
             playerService.handlePlayerBroadcast(actor, ask);
             return GameBroadcastAnswer.newBuilder().setDeliveredCount(1).build();
         });
-        //功能：（LocalMap/Map）结算战斗经验、拾取、死亡爆装与世界 Boss 邮件发奖
+        //功能：（Game.MapActor / Map.MapActor -> Game.PlayerActor）结算战斗经验、拾取、死亡爆装与世界 Boss 邮件发奖。
         builder.protoRequest(GameMapCallbackAsk.class, GameMapCallbackAnswer.class, (actor, ask) -> {
             playerService.handlePlayerMapCallback(actor, ask);
             return GameMapCallbackAnswer.newBuilder().setOk(true).build();
         });
-        //功能：（Center）受理队伍 ID 更新或跨服副本匹配成功切图通知
+        //功能：（Center.TeamActor / Center.CrossMatchActor -> Game.PlayerActor）受理队伍 ID 更新或跨服副本匹配成功切图通知。
         builder.protoRequest(GameTeamOrMatchNotifyAsk.class, GameTeamOrMatchNotifyAnswer.class, (actor, ask) -> {
             playerService.handlePlayerTeamOrMatchNotify(actor, ask);
             return GameTeamOrMatchNotifyAnswer.newBuilder().setOk(true).build();

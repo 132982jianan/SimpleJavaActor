@@ -28,6 +28,9 @@ public final class ServerListController
         gameRouteService = GameRouteService.getIns();
     }
 
+    /*
+     功能：处理 GET /servers 请求，返回 1服~10服 区服列表与实时在线状态。
+     */
     @Override
     public ServerListResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return gameRouteService.listServers();

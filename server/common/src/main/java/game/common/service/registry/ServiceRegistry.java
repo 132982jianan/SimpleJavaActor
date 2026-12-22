@@ -12,6 +12,9 @@ public final class ServiceRegistry {
     private ServiceRegistry() {
     }
 
+    /*
+     功能：扫描指定包下全部 IService 实现并按启动顺序与类名排序返回。
+     */
     public static List<IService> scan(String... packageNames) {
         List<IService> services = ClassScanUtil.scanInstanceList(IService.class, packageNames);
         services.sort(Comparator.comparingInt((IService service) -> service.getOrder().ordinal())

@@ -20,6 +20,7 @@ public final class PlayerProtoManager implements IService {
      功能：构建推送给客户端的完整传奇角色档案 PlayerDetail。
      */
     public PlayerDetail buildPlayerDetail(Player player) {
+        // 1. 重算角色战斗属性与战力，并将当前血蓝钳制在上限范围内
         DbRole role = player.getDbRole();
         LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(role);
         role.setPower(stats.power());
@@ -29,6 +30,8 @@ public final class PlayerProtoManager implements IService {
         if (role.getMp() > stats.mpMax()) {
             role.setMp(stats.mpMax());
         }
+
+        // 2. 查询升级经验需求并统计未领取系统邮件数
         HeroLvConfig lvCfg = LegendConfigModule.getHeroLv(role.getHeroId(), role.getLevel());
         int nextLvExp = lvCfg != null ? lvCfg.exp : -1;
 
@@ -39,6 +42,7 @@ public final class PlayerProtoManager implements IService {
             }
         }
 
+        // 3. 组装全量 PlayerDetail 协议体（含装备、技能、药槽、称号、签到、背包与任务列表）
         PlayerDetail.Builder builder = PlayerDetail.newBuilder()
                 .setRoleId(role.getId())
                 .setSectorId(role.getSectorId())
@@ -82,12 +86,14 @@ public final class PlayerProtoManager implements IService {
     }
 
     /*
-     功能：构建同步给 LocalMapActor 或跨服 CrossMapActor 的玩家战斗快照。
+     功能：构建同步给本服或跨服 MapActor 的玩家战斗快照。
      */
     public MapPlayerInit buildMapPlayerInit(Player player) {
+        // 1. 重算角色当前战斗属性并同步最新战力值
         DbRole role = player.getDbRole();
         LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(role);
         role.setPower(stats.power());
+        // 2. 构建用于地图世界引擎初始化或刷新的玩家战斗与外观快照
         return MapPlayerInit.newBuilder()
                 .setRoleId(role.getId())
                 .setSectorId(role.getSectorId())

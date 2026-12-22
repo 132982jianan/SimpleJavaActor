@@ -18,15 +18,24 @@ public final class TowerAOI {
     public record WatcherDiff(List<MapPlayerEntity> addedWatchers, List<MapPlayerEntity> removedWatchers) {
     }
 
+    // 单座灯塔格子像素宽度
     private final int towerWidth;
+    // 单座灯塔格子像素高度
     private final int towerHeight;
+    // 最大灯塔列索引
     private final int maxCol;
+    // 最大灯塔行索引
     private final int maxRow;
+    // 观察者向四周扩展订阅的灯塔半径格数
     private final int watcherRange;
 
+    // 灯塔键到当前落在该灯塔内的实体集合映射
     private final Map<Long, Set<MapEntityBase>> towerKey2EntitiesMap = new HashMap<>();
+    // 灯塔键到正在订阅该灯塔视野的观察者玩家集合映射
     private final Map<Long, Set<MapPlayerEntity>> towerKey2WatchersMap = new HashMap<>();
+    // 实体 ID 到当前所在灯塔键的反向索引
     private final Map<Integer, Long> entityId2TowerKeyMap = new HashMap<>();
+    // 观察者实体 ID 到当前中心灯塔键的反向索引
     private final Map<Integer, Long> watcherEntityId2TowerKeyMap = new HashMap<>();
 
     public TowerAOI(int mapWidth, int mapHeight, int towerWidth, int towerHeight, int watcherRange) {

@@ -72,10 +72,16 @@ public final class RpcServer {
         this.grpcServer = serverBuilder.build();
     }
 
+    /*
+     功能：获取 gRPC 服务端监听端口号。
+     */
     public int getPort() {
         return port;
     }
 
+    /*
+     功能：启动 gRPC 服务端监听（初始标记健康状态为未就绪）。
+     */
     public void start() {
         healthStatusManager.setStatus(
                 HealthStatusManager.SERVICE_NAME_ALL_SERVICES,
@@ -89,6 +95,9 @@ public final class RpcServer {
         logger.info("gRPC Server 已启动监听端口: {}", port);
     }
 
+    /*
+     功能：标记节点已就绪，开放业务 RPC 流量并将健康检查切换为 SERVING。
+     */
     public void markReady() {
         serverReady.set(true);
         healthStatusManager.setStatus(
@@ -98,6 +107,9 @@ public final class RpcServer {
         logger.info("gRPC Server 已标记为 READY（端口 {}）", port);
     }
 
+    /*
+     功能：标记节点未就绪，拦截新业务 RPC 请求并将健康检查切换为 NOT_SERVING。
+     */
     public void markNotReady() {
         serverReady.set(false);
         healthStatusManager.setStatus(
@@ -106,9 +118,14 @@ public final class RpcServer {
         );
     }
 
+    /*
+     功能：优雅关闭 gRPC 服务端并等待在途请求结束，超时后强制停止。
+     */
     public void stop() {
+        // 1. 标记节点未就绪并切换健康检查至终止状态，拦截新业务流量
         markNotReady();
         healthStatusManager.enterTerminalState();
+        // 2. 触发 gRPC 服务端优雅停机，等待 5 秒超时后强制 shutdownNow
         grpcServer.shutdown();
         try {
             if (!grpcServer.awaitTermination(5, TimeUnit.SECONDS)) {

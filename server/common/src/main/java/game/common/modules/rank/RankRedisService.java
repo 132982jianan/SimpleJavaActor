@@ -47,16 +47,19 @@ public final class RankRedisService implements IService {
             long gold,
             int titleId
     ) {
+        // 1. 读取当前 Redis 时间戳与战力/等级/财富三榜配置
         long nowRedisMillis = rankRedisManager.currentRankTimeMillis();
         RankConfig powerCfg = resolveRankConfig(1);
         RankConfig levelCfg = resolveRankConfig(2);
         RankConfig goldCfg = resolveRankConfig(3);
+        // 2. 依次更新该区服的战力、等级、财富 ZSet 排行分值
         rankRedisManager.updateRankScore(
                 rankRedisManager.buildSectorRankKey(powerCfg.redisKey, sectorId), roleId, power, nowRedisMillis);
         rankRedisManager.updateRankScore(
                 rankRedisManager.buildSectorRankKey(levelCfg.redisKey, sectorId), roleId, level, nowRedisMillis);
         rankRedisManager.updateRankScore(
                 rankRedisManager.buildSectorRankKey(goldCfg.redisKey, sectorId), roleId, gold, nowRedisMillis);
+        // 3. 同步刷新区服榜单角色展示元数据 Hash
         rankRedisManager.updateRankPlayerMeta(
                 sectorId, new RankPlayerMeta(roleId, nickname, heroId, level, power, titleId));
     }

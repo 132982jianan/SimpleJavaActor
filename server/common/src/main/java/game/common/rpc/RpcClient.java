@@ -38,22 +38,37 @@ public final class RpcClient implements Closeable {
         activeClients.add(this);
     }
 
+    /*
+     功能：获取远端 gRPC 目标主机地址。
+     */
     public String getHost() {
         return host;
     }
 
+    /*
+     功能：获取远端 gRPC 目标端口号。
+     */
     public int getPort() {
         return port;
     }
 
+    /*
+     功能：获取目标节点标识名称。
+     */
     public String getTargetNodeName() {
         return targetNodeName;
     }
 
+    /*
+     功能：获取底层 gRPC ManagedChannel 连接实例。
+     */
     public ManagedChannel getChannel() {
         return channel;
     }
 
+    /*
+     功能：关闭当前 gRPC 客户端通道并从活跃集合中注销。
+     */
     @Override
     public void close() {
         activeClients.remove(this);
@@ -62,12 +77,17 @@ public final class RpcClient implements Closeable {
         }
     }
 
+    /*
+     功能：优雅关闭全部活跃 gRPC 客户端通道，超时后强制终止残余连接。
+     */
     public static void closeAll() {
+        // 1. 快照并清空全部活跃客户端集合，统一触发优雅 shutdown
         List<RpcClient> snapshot = new ArrayList<>(activeClients);
         activeClients.clear();
         for (RpcClient client : snapshot) {
             client.channel.shutdown();
         }
+        // 2. 在 5 秒宽限窗口内轮询等待所有通道完全终止
         long deadline = System.currentTimeMillis() + 5_000L;
         while (System.currentTimeMillis() < deadline) {
             boolean allDone = true;
@@ -87,6 +107,7 @@ public final class RpcClient implements Closeable {
                 break;
             }
         }
+        // 3. 对超时仍未结束的通道执行 shutdownNow 强制回收
         for (RpcClient client : snapshot) {
             if (!client.channel.isTerminated()) {
                 logger.warn("强制关闭未结束 gRPC 通道: {}:{}", client.host, client.port);

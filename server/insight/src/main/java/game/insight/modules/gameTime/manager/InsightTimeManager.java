@@ -36,10 +36,12 @@ public final class InsightTimeManager implements IService {
      功能：根据运维指令执行分布式时间推进或重置。
      */
     public UpdateGameTimeResponse updateGameTime(UpdateGameTimeRequest req) {
+        // 1. 校验请求及操作类型非空并归一化为大写指令
         if (req == null || req.operation() == null || req.operation().isBlank()) {
             return buildInvalidTimeResponse("operation 不能为空");
         }
         String op = req.operation().trim().toUpperCase();
+        // 2. 按指定操作计算目标时间戳并分发至 GameTimeService 执行推进或重置
         return switch (op) {
             case "SET" -> {
                 Long targetTimeMillis = req.targetTimeMillis();

@@ -1,17 +1,20 @@
 package game.game.modules.map.manager;
 
+import com.google.protobuf.Message;
+import game.common.mapengine.IMapTransport;
 import game.common.mapengine.MapGrid;
 import game.common.mapengine.MapLineIdCodec;
 import game.common.mapengine.SubLineRouteResult;
 import game.common.modules.legend.config.LegendConfigModule;
+import game.common.modules.map.MapService;
 import game.common.nacos.NodeId;
+import game.common.proto.ClientMsgProtocol;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.common.time.GameClock;
 import game.common.xls.GlobalConfig;
 import game.common.xls.MapConfig;
 import game.common.xls.MapDoorConfig;
-import game.game.modules.localmap.LocalMapService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.model.Player;
@@ -41,6 +44,8 @@ import game.proto.MapSwitchLineResp;
 import game.proto.MapSwitchPush;
 import game.proto.MapUseSkillReq;
 import game.proto.MapUseSkillResp;
+import game.proto.MsgId;
+import game.proto.SystemMarqueePush;
 import game.rpc.proto.CenterCancelCopyMatchAnswer;
 import game.rpc.proto.CenterCancelCopyMatchAsk;
 import game.rpc.proto.CenterQueryCrossLinesAnswer;
@@ -51,6 +56,9 @@ import game.rpc.proto.CenterStartCopyMatchAnswer;
 import game.rpc.proto.CenterStartCopyMatchAsk;
 import game.rpc.proto.CenterTeamLeaderLocAnswer;
 import game.rpc.proto.CenterTeamLeaderLocAsk;
+import game.rpc.proto.GameBroadcastAsk;
+import game.rpc.proto.GameMapCallbackAsk;
+import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.MapActorEnterAnswer;
 import game.rpc.proto.MapActorEnterAsk;
 import game.rpc.proto.MapActorInspectAnswer;
@@ -67,21 +75,67 @@ import game.rpc.proto.MapReleaseLineReserveAsk;
 import java.util.List;
 
 /*
- 功能：场景地图代理管理器，根据玩家当前所在地图自动路由至本服 LocalMapService 或跨服 Map 节点（Cluster.callMap）。
+ 功能：场景地图代理管理器，根据玩家当前所在地图自动路由至本服 MapService 或跨服 Map 节点（Cluster.callMap）。
  */
 public final class MapProxyManager implements IService {
     // 读取与更新角色状态、下发响应、构建地图战斗快照与安全离图
     private PlayerService playerService;
-    // 路由本服常驻大地图（map1 比奇主城 / map2 盟重荒野）
-    private LocalMapService localMapService;
+    // 路由本服常驻大地图（map1 比奇主城 / map2 盟重荒野）的统一 MapActor 服务
+    private MapService mapService;
 
     @Override
     public void onInit() {
         playerService = PlayerService.getIns();
-        localMapService = LocalMapService.getIns();
+        mapService = MapService.getIns();
     }
 
+    /*
+     功能：向统一 MapService 注入本服同进程直投传输通道，并启动本服常驻公共大地图基础分线与 200ms Tick。
+     */
+    public void startLocalMapsAndTicker() {
+        // 1. 构建基于本服 PlayerService 同进程直投的地图传输通道
+        IMapTransport localTransport = new IMapTransport() {
+            @Override
+            public void sendToPlayer(long roleId, int sectorId, Message clientPush) {
+                MsgId msgId = ClientMsgProtocol.resolveOutboundMsgId(clientPush);
+                playerService.postPlayerActorPush(GamePushPlayerAsk.newBuilder()
+                        .setRoleId(roleId)
+                        .setMsgId(msgId)
+                        .setBody(clientPush.toByteString())
+                        .build());
+            }
+
+            @Override
+            public void broadcastMarquee(String text, String category, boolean crossAllServers) {
+                SystemMarqueePush marquee = SystemMarqueePush.newBuilder()
+                        .setText(text)
+                        .setCategory(category)
+                        .build();
+                playerService.broadcastOnlinePlayers(GameBroadcastAsk.newBuilder()
+                        .setMsgId(MsgId.MsgSystemMarqueePush)
+                        .setBody(marquee.toByteString())
+                        .build());
+            }
+
+            @Override
+            public void sendCallback(int targetSectorId, GameMapCallbackAsk callback) {
+                playerService.postPlayerActorMapCallback(callback);
+            }
+
+            @Override
+            public void onCopyMapExpiredOrEmpty(long mapIndex) {
+                // 由 MapActorManager 内部统一触发副本关闭
+            }
+        };
+        // 2. 启动本服常驻公共大地图基础分线与 200ms 场景 Tick
+        mapService.startPublicMapsAndTicker(false, localTransport);
+    }
+
+    /*
+     功能：处理玩家进入当前绑定地图（本服或跨服），入图失败时释放分线预占并按需回迁安全区。
+     */
     public void handleMapEnter(PlayerActor actor, MapEnterReq req) {
+        // 1. 提取当前绑定地图信息、消费分线预占令牌并组装入图请求
         Player player = actor.getState().getPlayer();
         long reservationToken = player.consumePendingLineReservationToken();
         int enteringMapId = player.getDbRole().getMapId();
@@ -95,11 +149,12 @@ public final class MapProxyManager implements IService {
                 .setPlayer(playerService.buildMapPlayerInit(player))
                 .setReservationToken(reservationToken)
                 .build();
+        // 2. 按跨服或本服路由调用对应地图节点入图
         MapActorEnterAnswer ans = enteringCross
                 ? Cluster.callMap(new NodeId(enteringNodeId), stub -> stub.enterMap(ask))
-                : localMapService.enterMap(ask);
+                : mapService.enterMap(ask);
 
-        // 若目标分线或跨服副本进图失败，释放预占令牌并按需回迁至安全区可用分线
+        // 3. 若目标分线或跨服副本进图失败，释放预占令牌并按需回迁至安全区可用分线
         if (ans == null || ans.getResp().getCode() != ErrorCode.ErrOk) {
             if (reservationToken > 0L && enteringLineId > 0) {
                 if (enteringCross) {
@@ -111,12 +166,12 @@ public final class MapProxyManager implements IService {
                                     .build()
                     ));
                 } else {
-                    localMapService.releaseLineReservation(enteringMapId, enteringLineId, reservationToken);
+                    mapService.releaseLineReservation(enteringMapId, enteringLineId, reservationToken);
                 }
             }
             if (enteringCross) {
                 GlobalConfig global = LegendConfigModule.getGlobal();
-                SubLineRouteResult fallbackRoute = localMapService.routeLocalLine(global.safeZoneMapId, 0, false, false);
+                SubLineRouteResult fallbackRoute = mapService.routeLine(global.safeZoneMapId, 0, false, false);
                 if (fallbackRoute.isOk()) {
                     player.bindLocalMap(
                             global.safeZoneMapId,
@@ -136,9 +191,10 @@ public final class MapProxyManager implements IService {
                         .setPlayer(playerService.buildMapPlayerInit(player))
                         .setReservationToken(fallbackToken)
                         .build();
-                ans = localMapService.enterMap(fallbackAsk);
+                ans = mapService.enterMap(fallbackAsk);
             }
         }
+        // 4. 更新角色在图标记与分线号，同步全量状态并下发入图响应
         MapEnterResp resp = ans != null ? ans.getResp() : MapEnterResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
         if (resp.getCode() == ErrorCode.ErrOk) {
             player.setEnteredMap(true);
@@ -151,7 +207,11 @@ public final class MapProxyManager implements IService {
         playerService.postToClient(player, resp);
     }
 
+    /*
+     功能：将玩家寻路移动请求转发至当前所在本服或跨服地图。
+     */
     public void handleMapMove(PlayerActor actor, MapMoveReq req) {
+        // 1. 构造移动请求并按跨服或本服路由转发至目标地图
         Player player = actor.getState().getPlayer();
         MapActorMoveAsk ask = MapActorMoveAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
@@ -162,12 +222,17 @@ public final class MapProxyManager implements IService {
                 .build();
         MapActorMoveAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
                 ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.move(ask))
-                : localMapService.move(ask);
+                : mapService.move(ask);
+        // 2. 回包移动结果码至客户端
         ErrorCode code = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
         playerService.postToClient(player, MapMoveResp.newBuilder().setCode(code).build());
     }
 
+    /*
+     功能：将玩家释放技能请求转发至当前所在本服或跨服地图并返回冷却结果。
+     */
     public void handleMapUseSkill(PlayerActor actor, MapUseSkillReq req) {
+        // 1. 组装施法参数并路由转发至当前本服或跨服地图节点
         Player player = actor.getState().getPlayer();
         MapActorUseSkillAsk ask = MapActorUseSkillAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
@@ -179,14 +244,19 @@ public final class MapProxyManager implements IService {
                 .build();
         MapActorUseSkillAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
                 ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.useSkill(ask))
-                : localMapService.useSkill(ask);
+                : mapService.useSkill(ask);
+        // 2. 封装施法错误码与冷却截止时间回包客户端
         MapUseSkillResp resp = ans != null
                 ? MapUseSkillResp.newBuilder().setCode(ans.getCode()).setCdEndMillis(ans.getCdEndMillis()).build()
                 : MapUseSkillResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
         playerService.postToClient(player, resp);
     }
 
+    /*
+     功能：处理玩家经传送门切换公共地图，支持优先跟随队长分线及本服/跨服选线绑定。
+     */
     public void handleMapChangeMap(PlayerActor actor, MapChangeMapReq req) {
+        // 1. 校验传送门归属与目标公共地图配置有效性
         Player player = actor.getState().getPlayer();
         MapDoorConfig door = LegendConfigModule.getDoor(req.getDoorId());
         if (door == null || door.mapId != player.getDbRole().getMapId()) {
@@ -202,7 +272,7 @@ public final class MapProxyManager implements IService {
         int spawnX = MapGrid.doorCellCenter(door.x2);
         int spawnY = MapGrid.doorCellCenter(door.y2);
 
-        // 进图优先跟随队长所在分线（参考 rj LogicSceneManager.gotoScene + ignoreLoad）
+        // 2. 若在队伍中则优先查询并跟随队长所在分线（忽略软人数上限）
         int preferredLineId = 0;
         boolean ignoreLoad = false;
         if (player.getTeamId() > 0L) {
@@ -217,6 +287,7 @@ public final class MapProxyManager implements IService {
             }
         }
 
+        // 3. 按跨服或本服路由目标分线，离图后绑定新地图坐标与预占令牌
         if (targetMap.isCross == 1) {
             int finalPreferredLine = preferredLineId;
             boolean finalIgnoreLoad = ignoreLoad;
@@ -245,7 +316,7 @@ public final class MapProxyManager implements IService {
                     route.getReservationToken()
             );
         } else {
-            SubLineRouteResult route = localMapService.routeLocalLine(targetMap.id, preferredLineId, false, ignoreLoad);
+            SubLineRouteResult route = mapService.routeLine(targetMap.id, preferredLineId, false, ignoreLoad);
             if (!route.isOk()) {
                 playerService.postToClient(player, MapChangeMapResp.newBuilder().setCode(route.code()).build());
                 return;
@@ -261,6 +332,7 @@ public final class MapProxyManager implements IService {
             );
         }
 
+        // 4. 下发切图响应、切图通知推送并同步全量角色状态
         String lineLabel = player.getCurrentLineId() > 0 ? (" " + player.getCurrentLineId() + "线") : "";
         playerService.postToClient(player, MapChangeMapResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -278,7 +350,11 @@ public final class MapProxyManager implements IService {
         playerService.syncFullPlayerState(player, false);
     }
 
+    /*
+     功能：将玩家拾取地面掉落请求转发至当前所在本服或跨服地图。
+     */
     public void handleMapPickItem(PlayerActor actor, MapPickItemReq req) {
+        // 1. 构造拾取掉落请求并转发至当前所在本服或跨服地图
         Player player = actor.getState().getPlayer();
         MapActorPickItemAsk ask = MapActorPickItemAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
@@ -287,14 +363,19 @@ public final class MapProxyManager implements IService {
                 .build();
         MapActorPickItemAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
                 ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.pickItem(ask))
-                : localMapService.pickItem(ask);
+                : mapService.pickItem(ask);
+        // 2. 组装拾取结果并回包客户端
         MapPickItemResp resp = ans != null
                 ? MapPickItemResp.newBuilder().setCode(ans.getCode()).setItemId(ans.getItemId()).setNum(ans.getNum()).build()
                 : MapPickItemResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
         playerService.postToClient(player, resp);
     }
 
+    /*
+     功能：将玩家查看目标玩家资料请求转发至当前所在本服或跨服地图。
+     */
     public void handleMapInspectPlayer(PlayerActor actor, MapInspectPlayerReq req) {
+        // 1. 构造资料查询请求并路由至当前本服或跨服地图节点
         Player player = actor.getState().getPlayer();
         MapActorInspectAsk ask = MapActorInspectAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
@@ -302,14 +383,19 @@ public final class MapProxyManager implements IService {
                 .build();
         MapActorInspectAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
                 ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.inspectPlayer(ask))
-                : localMapService.inspectPlayer(ask);
+                : mapService.inspectPlayer(ask);
+        // 2. 回包目标玩家资料或未找到错误码
         MapInspectPlayerResp resp = ans != null
                 ? ans.getResp()
                 : MapInspectPlayerResp.newBuilder().setCode(ErrorCode.RoleNotFound).build();
         playerService.postToClient(player, resp);
     }
 
+    /*
+     功能：向 Center 发起跨服副本匹配并记录当前匹配传送门 ID。
+     */
     public void handleCopyMatchStart(PlayerActor actor, MapCopyMatchStartReq req) {
+        // 1. 确定副本传送门 ID 并向 Center 发起跨服副本匹配请求
         Player player = actor.getState().getPlayer();
         int doorId = req.getDoorId() > 0 ? req.getDoorId() : 2;
         CenterStartCopyMatchAnswer ans = Cluster.callCenter(stub -> stub.startCopyMatch(
@@ -320,6 +406,7 @@ public final class MapProxyManager implements IService {
                         .setTeamId(player.getTeamId())
                         .build()
         ));
+        // 2. 匹配受理成功时记录本地匹配状态并回包客户端
         ErrorCode code = ans != null ? ans.getCode() : ErrorCode.ErrServerBusy;
         if (code == ErrorCode.ErrOk) {
             player.setMatchingCopyDoorId(doorId);
@@ -330,6 +417,9 @@ public final class MapProxyManager implements IService {
                 .build());
     }
 
+    /*
+     功能：向 Center 取消跨服副本匹配并清空本地匹配状态。
+     */
     public void handleCopyMatchCancel(PlayerActor actor, MapCopyMatchCancelReq req) {
         Player player = actor.getState().getPlayer();
         CenterCancelCopyMatchAnswer ans = Cluster.callCenter(stub -> stub.cancelCopyMatch(
@@ -343,7 +433,11 @@ public final class MapProxyManager implements IService {
         playerService.postToClient(player, MapCopyMatchCancelResp.newBuilder().setCode(code).build());
     }
 
+    /*
+     功能：处理玩家原地金币复活或免费回比奇安全区满血复活。
+     */
     public void handleMapRespawn(PlayerActor actor, MapRespawnReq req) {
+        // 1. 若选择原地复活则先校验金币是否充足
         Player player = actor.getState().getPlayer();
         GlobalConfig global = LegendConfigModule.getGlobal();
         if (req.getInPlace()) {
@@ -353,6 +447,7 @@ public final class MapProxyManager implements IService {
             }
         }
 
+        // 2. 向当前所在本服或跨服地图节点请求复活结算
         MapActorRespawnAsk ask = MapActorRespawnAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
@@ -360,7 +455,7 @@ public final class MapProxyManager implements IService {
                 .build();
         MapActorRespawnAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
                 ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.respawn(ask))
-                : localMapService.respawn(ask);
+                : mapService.respawn(ask);
 
         if (ans == null || ans.getCode() != ErrorCode.ErrOk) {
             ErrorCode err = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
@@ -368,6 +463,7 @@ public final class MapProxyManager implements IService {
             return;
         }
 
+        // 3. 原地复活分支：扣除金币、恢复血蓝并同步全量状态
         if (req.getInPlace()) {
             player.getDbRole().setGold(player.getDbRole().getGold() - global.respawnInPlaceGold);
             player.getDbRole().setHp(ans.getHp());
@@ -384,12 +480,12 @@ public final class MapProxyManager implements IService {
             return;
         }
 
-        // 免费安全区回城复活
+        // 4. 免费安全区回城复活分支：按需路由至比奇安全区分线或同图复位并同步状态
         boolean needSwitchMap = player.isCurrentCrossMap() || player.getDbRole().getMapId() != global.safeZoneMapId;
         player.getDbRole().setHp(ans.getHp());
         player.getDbRole().setMp(ans.getMp());
         if (needSwitchMap) {
-            SubLineRouteResult route = localMapService.routeLocalLine(global.safeZoneMapId, 0, false, false);
+            SubLineRouteResult route = mapService.routeLine(global.safeZoneMapId, 0, false, false);
             if (route.isOk()) {
                 player.bindLocalMap(
                         global.safeZoneMapId,
@@ -436,6 +532,7 @@ public final class MapProxyManager implements IService {
      功能：只读查询指定或当前静态地图的活跃分线列表（含负载色标、人数与 Boss 存活状态）。
      */
     public void handleMapLineList(PlayerActor actor, MapLineListReq req) {
+        // 1. 解析目标地图 ID 并校验该地图是否支持分线
         Player player = actor.getState().getPlayer();
         int targetMapId = req.getMapId() > 0 ? req.getMapId() : player.getDbRole().getMapId();
         MapConfig mapCfg = LegendConfigModule.getMap(targetMapId);
@@ -447,6 +544,8 @@ public final class MapProxyManager implements IService {
             return;
         }
         int currentLineId = player.getDbRole().getMapId() == targetMapId ? player.getCurrentLineId() : 0;
+
+        // 2. 跨服公共地图向 Center 查询分线状态并回包
         if (mapCfg.isCross == 1) {
             CenterQueryCrossLinesAnswer ans = Cluster.callCenter(stub -> stub.queryCrossMapLines(
                     CenterQueryCrossLinesAsk.newBuilder().setMapId(targetMapId).build()
@@ -469,7 +568,8 @@ public final class MapProxyManager implements IService {
             return;
         }
 
-        List<MapLineInfo> lines = localMapService.queryLocalLines(targetMapId);
+        // 3. 本服公共地图直接读取本地分线注册表并回包
+        List<MapLineInfo> lines = mapService.queryLines(targetMapId);
         playerService.postToClient(player, MapLineListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setMapId(targetMapId)
@@ -504,12 +604,14 @@ public final class MapProxyManager implements IService {
      功能：GM 调试输出当前地图分线总览文本。
      */
     public String formatGmSubLineSummary(PlayerActor actor) {
+        // 1. 校验玩家当前所在地图是否支持分线
         Player player = actor.getState().getPlayer();
         int mapId = player.getDbRole().getMapId();
         MapConfig mapCfg = LegendConfigModule.getMap(mapId);
         if (mapCfg == null || !MapLineIdCodec.supportsSubLine(mapCfg)) {
             return "当前地图（mapId=" + mapId + "）不支持分线";
         }
+        // 2. 按跨服或本服拉取当前所有活跃分线列表
         List<MapLineInfo> lines;
         if (mapCfg.isCross == 1) {
             CenterQueryCrossLinesAnswer ans = Cluster.callCenter(stub -> stub.queryCrossMapLines(
@@ -517,8 +619,9 @@ public final class MapProxyManager implements IService {
             ));
             lines = ans != null ? ans.getLinesList() : List.of();
         } else {
-            lines = localMapService.queryLocalLines(mapId);
+            lines = mapService.queryLines(mapId);
         }
+        // 3. 格式化拼接各分线人数、负载与 Boss 存活状态摘要
         StringBuilder sb = new StringBuilder();
         sb.append(mapCfg.name).append("（当前 ").append(player.getCurrentLineId())
                 .append("线，上限 ").append(MapLineIdCodec.resolveMaxLines(mapCfg)).append("线）：");
@@ -545,6 +648,7 @@ public final class MapProxyManager implements IService {
             boolean followTeamLeader,
             boolean gmBypass
     ) {
+        // 1. 校验地图支持切线、角色存活以及非 GM 切线冷却
         int mapId = player.getDbRole().getMapId();
         MapConfig mapCfg = LegendConfigModule.getMap(mapId);
         if (mapCfg == null || !MapLineIdCodec.supportsSubLine(mapCfg) || (!gmBypass && mapCfg.allowSwitchLine != 1)) {
@@ -569,6 +673,7 @@ public final class MapProxyManager implements IService {
             }
         }
 
+        // 2. 确定目标分线号（若跟随队长则查询队长同图分线并忽略负载上限）
         int targetLineId = requestedLineId;
         boolean ignoreLoad = gmBypass;
         if (followTeamLeader) {
@@ -599,6 +704,7 @@ public final class MapProxyManager implements IService {
                     .build();
         }
 
+        // 3. 按跨服或本服校验并预占目标分线，离图后原地保留坐标绑定新分线
         int keepX = player.getDbRole().getX();
         int keepY = player.getDbRole().getY();
         if (mapCfg.isCross == 1) {
@@ -628,7 +734,7 @@ public final class MapProxyManager implements IService {
                     route.getReservationToken()
             );
         } else {
-            SubLineRouteResult route = localMapService.routeLocalLine(mapId, targetLineId, true, ignoreLoad);
+            SubLineRouteResult route = mapService.routeLine(mapId, targetLineId, true, ignoreLoad);
             if (!route.isOk()) {
                 return MapSwitchLineResp.newBuilder().setCode(route.code()).setMapId(mapId).build();
             }
@@ -643,6 +749,7 @@ public final class MapProxyManager implements IService {
             );
         }
 
+        // 4. 更新切线冷却、推送切图通知与同步状态后返回切线响应
         if (!gmBypass) {
             player.setLastSwitchLineMillis(nowMillis);
         }

@@ -33,35 +33,35 @@ public final class TeamActorHandler extends AbsActorHandler<TeamActorId, TeamAct
     protected void configure(ActorRegistryBuilder<TeamActorId, TeamActorState, TeamActor> builder) {
         /*******************非玩家请求*******************/
 
-        //功能：（Game）跨服组队全部操作（建队/入队/退队/踢人/换队长/邀请/队聊）
+        //功能：（Game.PlayerActor 或 Center.CrossMatchActor -> Center.TeamActor）跨服组队全部操作（建队/入队/退队/踢人/换队长/邀请/队聊）。
         builder.protoRequestSpawn(
                 CenterTeamActionAsk.class,
                 CenterTeamActionAnswer.class,
                 (actor, ask, spawning) -> teamService.handleTeamAction(actor, ask, spawning)
         );
 
-        //功能：（Game）玩家上线同步队伍在线状态
+        //功能：（Game.PlayerActor -> Center.CenterRpcImpl.playerOnline -> Center.TeamActor）玩家上线同步队伍在线状态。
         builder.protoRequestSpawn(
                 CenterPlayerOnlineAsk.class,
                 CenterPlayerOnlineAnswer.class,
                 (actor, ask, spawning) -> teamService.handlePlayerOnline(actor, ask, spawning)
         );
 
-        //功能：（Game）玩家下线更新队伍状态并处理队长离线顺延
+        //功能：（Game.PlayerActor -> Center.CenterRpcImpl.playerOffline -> Center.TeamActor）玩家下线更新队伍状态并处理队长离线顺延。
         builder.protoRequestSpawn(
                 CenterPlayerOfflineAsk.class,
                 CenterPlayerOfflineAnswer.class,
                 (actor, ask, spawning) -> teamService.handlePlayerOffline(actor, ask, spawning)
         );
 
-        //功能：（Game）同步队员等级/战力/地图与分线变动
+        //功能：（Game.PlayerActor -> Center.CenterRpcImpl.playerUpdate -> Center.TeamActor）同步队员等级/战力/地图与分线变动。
         builder.protoRequestSpawn(
                 CenterPlayerUpdateAsk.class,
                 CenterPlayerUpdateAnswer.class,
                 (actor, ask, spawning) -> teamService.handlePlayerUpdate(actor, ask, spawning)
         );
 
-        //功能：（Game）查询玩家所在队伍的队长实时地图与分线位置
+        //功能：（Game.PlayerActor -> Center.TeamActor）查询玩家所在队伍的队长实时地图与分线位置。
         builder.protoRequestSpawn(
                 CenterTeamLeaderLocAsk.class,
                 CenterTeamLeaderLocAnswer.class,

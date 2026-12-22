@@ -59,6 +59,7 @@ public final class EventManager implements IService {
     public <T extends IEventData> void register(Class<T> eventClass, Object subscriber, Consumer<T> handler) {
         registryLock.lock();
         try {
+            // 1. 校验同一订阅者类不重复注册相同事件
             List<EventListener> existing = eventClass2ListenerListMap.getOrDefault(eventClass, List.of());
             for (EventListener listener : existing) {
                 if (listener.subscriberClass() == subscriber.getClass()) {
@@ -67,6 +68,7 @@ public final class EventManager implements IService {
                     );
                 }
             }
+            // 2. 写时复制构造新的不可变监听快照并替换映射
             List<EventListener> updated = new ArrayList<>(existing.size() + 1);
             updated.addAll(existing);
             updated.add(new EventListener(subscriber.getClass(), event -> handler.accept(eventClass.cast(event))));
@@ -80,6 +82,7 @@ public final class EventManager implements IService {
      功能：按注册顺序串行分发事件；默认传播异常，指定 onListenerFailure 时记录并继续执行后续监听。
      */
     public void sendEventData(IEventData event, BiConsumer<Class<?>, Exception> onListenerFailure) {
+        // 1. 短暂持锁读取当前事件的不可变监听列表快照
         List<EventListener> listeners;
         registryLock.lock();
         try {
@@ -87,6 +90,7 @@ public final class EventManager implements IService {
         } finally {
             registryLock.unlock();
         }
+        // 2. 在锁外按注册顺序串行触发各监听器并按策略处理异常
         for (EventListener listener : listeners) {
             try {
                 listener.handler().accept(event);

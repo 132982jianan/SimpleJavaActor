@@ -28,6 +28,9 @@ public final class HealthController
         gameRouteService = GameRouteService.getIns();
     }
 
+    /*
+     功能：处理 GET /health 请求，返回核心业务节点健康存活统计。
+     */
     @Override
     public HealthResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return gameRouteService.getHealthStatus();

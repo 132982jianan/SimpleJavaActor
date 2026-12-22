@@ -13,25 +13,43 @@ import java.util.Map;
  功能：地图场景中的玩家实体运行时状态（持有战法道属性、装备外观、技能冷却、死亡复活冷却与定期同步基准）。
  */
 public final class MapPlayerEntity extends MapEntityBase {
+    // 玩家默认移动速度（像素/秒）
     public static final double PLAYER_MOVE_SPEED = 285.0;
 
+    // 角色全局唯一 ID
     private final long roleId;
+    // 角色所属区服 ID（用于跨服回调路由与区服展示）
     private final int sectorId;
+    // 角色昵称
     private String nickname;
+    // 职业配置 ID（1=战士 2=法师 3=道士）
     private int heroId;
+    // 当前角色等级
     private int level;
+    // 当前角色综合战力
     private int power;
+    // 当前佩戴的称号 ID
     private int equippedTitleId;
+    // 当前所在跨服队伍 ID（无队伍为 0）
     private long teamId;
+    // 当前穿戴的 5 槽装备外观快照
     private EquipSlots equip;
+    // 已装配的快捷技能 ID 列表
     private final List<Integer> skillSlots = new ArrayList<>();
+    // 技能 ID 到冷却结束时间戳（毫秒）的映射
     private final Map<Integer, Long> skillId2CdEndMillisMap = new HashMap<>();
 
+    // 上一次向 Game 服回传坐标血蓝的时间戳（毫秒）
     private long lastSyncMillis;
+    // 上一次回传时的 X 坐标基准值
     private int lastSyncX;
+    // 上一次回传时的 Y 坐标基准值
     private int lastSyncY;
+    // 上一次回传时的血量基准值
     private int lastSyncHp;
+    // 上一次回传时的蓝量基准值
     private int lastSyncMp;
+    // 免费回城复活冷却就绪时间戳（毫秒）
     private long respawnReadyAtMillis;
 
     public MapPlayerEntity(int entityId, MapPlayerInit init) {

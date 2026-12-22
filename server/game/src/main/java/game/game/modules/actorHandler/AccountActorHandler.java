@@ -33,14 +33,14 @@ public final class AccountActorHandler extends AbsActorHandler<AccountActorId, A
     protected void configure(ActorRegistryBuilder<AccountActorId, AccountActorState, AccountActor> builder) {
         /*******************玩家请求*******************/
 
-        //功能：（经 SessionActor 转发）为登录账号原子占位并绑定本地会话，重复登录时互踢旧会话。
+        //功能：（Game.SessionActor -> Game.AccountActor）为登录账号原子占位并绑定本地会话，重复登录时互踢旧会话。
         builder.protoRequestSpawn(
                 GameAccountLoginAsk.class,
                 GameAccountLoginAnswer.class,
                 (actor, ask, spawning) -> accountService.handleAccountLogin(actor, ask, spawning)
         );
 
-        //功能：（经 SessionActor 转发）处理选服和角色登录，并将已登录角色的业务消息投递给 PlayerActor。
+        //功能：（Game.SessionActor -> Game.AccountActor）处理选服和角色登录，并将已登录角色的业务消息投递给 PlayerActor。
         builder.protoRequest(GameClientMsgAsk.class, GameClientMsgAnswer.class, (actor, ask) -> {
             accountService.handleAccountClientMsg(actor, ask);
             return GameClientMsgAnswer.newBuilder().setOk(true).build();

@@ -29,21 +29,21 @@ public final class CrossMatchActorHandler extends AbsActorHandler<CrossMatchActo
     protected void configure(ActorRegistryBuilder<CrossMatchActorId, CrossMatchActorState, CrossMatchActor> builder) {
         /*******************非玩家请求*******************/
 
-        //功能：（Game）提交单人或跨服队伍魔龙巢穴副本匹配
+        //功能：（Game.PlayerActor -> Center.CrossMatchActor）提交单人或跨服队伍魔龙巢穴副本匹配。
         builder.protoRequestSpawn(
                 CenterStartCopyMatchAsk.class,
                 CenterStartCopyMatchAnswer.class,
                 (actor, ask, spawning) -> crossMatchService.handleStartCopyMatch(actor, ask, spawning)
         );
 
-        //功能：（Game）取消跨服副本匹配
+        //功能：（主动取消由 Game.PlayerActor -> Center.CrossMatchActor；离线由 Game.PlayerActor -> Center.CenterRpcImpl.playerOffline -> Center.CrossMatchActor）取消跨服副本匹配。
         builder.protoRequestSpawn(
                 CenterCancelCopyMatchAsk.class,
                 CenterCancelCopyMatchAnswer.class,
                 (actor, ask, spawning) -> crossMatchService.handleCancelCopyMatch(actor, ask, spawning)
         );
 
-        //功能：（Center 定时器）每秒巡检跨服副本队列并处理超时开房
+        //功能：（Center.CrossMatchActorManager 定时器 -> Center.CrossMatchActor）每秒巡检跨服副本队列并处理超时开房。
         builder.protoRequestSpawn(
                 CenterMatchTickAsk.class,
                 CenterMatchTickAnswer.class,

@@ -37,26 +37,41 @@ public final class GameRpcImpl extends GameRpcServiceGrpc.GameRpcServiceImplBase
         playerService = PlayerService.getIns();
     }
 
+    /*
+     功能：处理跨服顶号踢出旧账号占位 RPC，透传至 AccountService 执行。
+     */
     @Override
     public void kickAccount(GameKickAccountAsk request, StreamObserver<GameKickAccountAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> accountService.callAccountActorKick(request));
     }
 
+    /*
+     功能：处理跨服定向推送客户端消息 RPC，透传至 PlayerService 执行。
+     */
     @Override
     public void pushToPlayer(GamePushPlayerAsk request, StreamObserver<GamePushPlayerAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorPush(request));
     }
 
+    /*
+     功能：处理本服全体在线玩家广播 RPC，透传至 PlayerService 执行。
+     */
     @Override
     public void broadcastOnline(GameBroadcastAsk request, StreamObserver<GameBroadcastAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> playerService.broadcastOnlinePlayers(request));
     }
 
+    /*
+     功能：处理跨服地图战斗、掉落与邮件结算回调 RPC，透传至 PlayerService 执行。
+     */
     @Override
     public void applyMapCallback(GameMapCallbackAsk request, StreamObserver<GameMapCallbackAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorMapCallback(request));
     }
 
+    /*
+     功能：处理来自 Center 的队伍或跨服副本匹配通知 RPC，透传至 PlayerService 执行。
+     */
     @Override
     public void notifyTeamOrMatch(GameTeamOrMatchNotifyAsk request, StreamObserver<GameTeamOrMatchNotifyAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> playerService.postPlayerActorTeamOrMatchNotify(request));

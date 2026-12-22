@@ -78,6 +78,9 @@ public final class CrossMatchActorManager implements IService {
         stopMatchTicker();
     }
 
+    /*
+     功能：启动跨服副本匹配定时轮询任务（每秒驱动一次匹配开房检查）。
+     */
     public void startMatchTicker() {
         stopMatchTicker();
         matchTickTask = VirtualExecutors.scheduler().scheduleAtFixedRate(
@@ -91,6 +94,9 @@ public final class CrossMatchActorManager implements IService {
         );
     }
 
+    /*
+     功能：停止跨服副本匹配定时轮询任务。
+     */
     public void stopMatchTicker() {
         ScheduledFuture<?> current = matchTickTask;
         matchTickTask = null;
@@ -99,17 +105,27 @@ public final class CrossMatchActorManager implements IService {
         }
     }
 
+    /*
+     功能：向 CrossMatchActor 同步投递发起跨服副本匹配请求。
+     */
     public CenterStartCopyMatchAnswer startCopyMatch(CenterStartCopyMatchAsk ask) {
         CenterStartCopyMatchAnswer ans = actorManagerService.callProto(CrossMatchActorId.INSTANCE, ask);
         return ans != null ? ans : CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
     }
 
+    /*
+     功能：向 CrossMatchActor 同步投递取消跨服副本匹配请求。
+     */
     public CenterCancelCopyMatchAnswer cancelCopyMatch(CenterCancelCopyMatchAsk ask) {
         CenterCancelCopyMatchAnswer ans = actorManagerService.callProto(CrossMatchActorId.INSTANCE, ask);
         return ans != null ? ans : CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
+    /*
+     功能：为玩家路由跨服公共大地图目标节点与分线并预占名额。
+     */
     public CenterRouteCrossMapAnswer routeCrossPublicMap(CenterRouteCrossMapAsk ask) {
+        // 1. 校验目标地图为跨服公共大地图并选取健康 Map 节点
         MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
         if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
@@ -118,6 +134,7 @@ public final class CrossMatchActorManager implements IService {
         if (mapNode == null) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
+        // 2. 调用目标 Map 节点完成选线、动态扩线与入图名额预占
         MapRouteLineAnswer lineAns = Cluster.callMap(mapNode.nodeId(), stub -> stub.routeCrossLine(
                 MapRouteLineAsk.newBuilder()
                         .setMapId(ask.getMapId())
@@ -130,6 +147,7 @@ public final class CrossMatchActorManager implements IService {
         if (lineAns == null) {
             return CenterRouteCrossMapAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
+        // 3. 封装节点 ID、分线号与预占令牌返回给 Game 服
         return CenterRouteCrossMapAnswer.newBuilder()
                 .setCode(lineAns.getCode())
                 .setMapNodeId(mapNode.nodeId().id())
@@ -139,7 +157,11 @@ public final class CrossMatchActorManager implements IService {
                 .build();
     }
 
+    /*
+     功能：查询跨服公共大地图当前活跃分线与负载列表。
+     */
     public CenterQueryCrossLinesAnswer queryCrossMapLines(CenterQueryCrossLinesAsk ask) {
+        // 1. 校验目标地图支持跨服分线查询并定位可用 Map 节点
         MapConfig cfg = LegendConfigModule.getMap(ask.getMapId());
         if (cfg == null || cfg.isCross != 1 || cfg.isCopy != 0) {
             return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.MapLineNotSupported).build();
@@ -148,6 +170,7 @@ public final class CrossMatchActorManager implements IService {
         if (mapNode == null) {
             return CenterQueryCrossLinesAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
         }
+        // 2. 透传查询跨服地图活跃分线列表并组装响应
         MapQueryLinesAnswer ans = Cluster.callMap(mapNode.nodeId(), stub -> stub.queryCrossLines(
                 MapQueryLinesAsk.newBuilder().setMapId(ask.getMapId()).build()
         ));
@@ -164,11 +187,15 @@ public final class CrossMatchActorManager implements IService {
 
     // ==================== CrossMatchActor 邮箱内串行处理 ====================
 
+    /*
+     功能：在 CrossMatchActor 邮箱内串行受理单人或整队副本匹配入队并尝试触发开房。
+     */
     public CenterStartCopyMatchAnswer handleStartCopyMatch(
             CrossMatchActor actor,
             CenterStartCopyMatchAsk ask,
             boolean spawning
     ) {
+        // 1. 初始化 Actor 状态并校验传送门与目标跨服副本配置
         ensureState(actor, spawning);
         CrossMatchActorState state = actor.getState();
 
@@ -181,6 +208,7 @@ public final class CrossMatchActorManager implements IService {
             return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
 
+        // 2. 组装本次匹配成员列表（有队伍时校验队长身份并携带在线队员）并排查重复排队
         List<MatchEntry.MatchedMember> members = new ArrayList<>();
         if (ask.getTeamId() > 0) {
             CenterTeamActionAnswer teamAns = teamService.teamAction(CenterTeamActionAsk.newBuilder()
@@ -208,6 +236,7 @@ public final class CrossMatchActorManager implements IService {
             }
         }
 
+        // 3. 写入目标传送门匹配队列并立即尝试凑齐开房
         long nowMillis = GameClock.nowMillis();
         MatchEntry entry = new MatchEntry(doorCfg.id, targetMap.id, ask.getRoleId(), List.copyOf(members), nowMillis);
         state.getOrCreateQueue(doorCfg.id).add(entry);
@@ -219,17 +248,22 @@ public final class CrossMatchActorManager implements IService {
         return CenterStartCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
+    /*
+     功能：在 CrossMatchActor 邮箱内串行移除角色及同组队伍的匹配排队记录。
+     */
     public CenterCancelCopyMatchAnswer handleCancelCopyMatch(
             CrossMatchActor actor,
             CenterCancelCopyMatchAsk ask,
             boolean spawning
     ) {
+        // 1. 查询角色当前所在的副本匹配传送门，未在队列中则直接返回成功
         ensureState(actor, spawning);
         CrossMatchActorState state = actor.getState();
         Integer doorId = state.getRoleId2DoorIdMap().get(ask.getRoleId());
         if (doorId == null) {
             return CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
         }
+        // 2. 从匹配队列移除包含该角色的条目并同步清理同组队员排队索引
         List<MatchEntry> queue = state.getDoorId2QueueMap().get(doorId);
         if (queue != null) {
             Iterator<MatchEntry> it = queue.iterator();
@@ -248,14 +282,19 @@ public final class CrossMatchActorManager implements IService {
         return CenterCancelCopyMatchAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
+    /*
+     功能：在 CrossMatchActor 邮箱内定时扫描各副本匹配队列并对满足人数或超时的批次开房。
+     */
     public CenterMatchTickAnswer handleMatchTick(
             CrossMatchActor actor,
             CenterMatchTickAsk ask,
             boolean spawning
     ) {
+        // 1. 确保匹配状态已初始化并读取本次 Tick 逻辑时间
         ensureState(actor, spawning);
         CrossMatchActorState state = actor.getState();
         long nowMillis = ask.getNowMillis();
+        // 2. 遍历所有非空副本排队队列并检查人数满员或超时开房条件
         for (Map.Entry<Integer, List<MatchEntry>> entry : state.getDoorId2QueueMap().entrySet()) {
             if (entry.getValue().isEmpty()) {
                 continue;
@@ -278,6 +317,7 @@ public final class CrossMatchActorManager implements IService {
             MapConfig targetMap,
             long nowMillis
     ) {
+        // 1. 获取目标传送门排队队列并计算开房所需人数与超时阈值
         List<MatchEntry> queue = state.getOrCreateQueue(doorCfg.id);
         if (queue.isEmpty()) {
             return;
@@ -286,6 +326,7 @@ public final class CrossMatchActorManager implements IService {
         GlobalConfig global = LegendConfigModule.getGlobal();
         long timeoutMillis = Math.max(2, global.copyMatchTimeoutSec) * 1000L;
 
+        // 2. 循环校验满员或队首等待超时条件，按批出队并开启跨服副本实例
         while (!queue.isEmpty()) {
             int totalPlayers = 0;
             for (MatchEntry e : queue) {
@@ -324,12 +365,14 @@ public final class CrossMatchActorManager implements IService {
             MapConfig targetMap,
             List<MatchEntry.MatchedMember> members
     ) {
+        // 1. 轮询选取可用跨服 Map 节点并分配全局唯一副本实例 ID
         NodeInfo mapNode = NacosServiceDiscovery.chooseRoundRobin(NodeKind.map);
         if (mapNode == null) {
             logger.warn("暂无可用跨服 Map 节点，无法开启跨服副本: mapId={}", targetMap.id);
             return;
         }
         long mapIndex = idService.newCrossMapIndex();
+        // 2. 调用目标 Map 节点创建带白名单的跨服副本实例
         List<Long> allowedRoleIds = members.stream().map(MatchEntry.MatchedMember::roleId).toList();
         MapCreateCopyAnswer createAns = Cluster.callMap(
                 mapNode.nodeId(),
@@ -343,6 +386,7 @@ public final class CrossMatchActorManager implements IService {
             logger.warn("在 Map 节点创建跨服副本失败: mapNode={}, mapIndex={}", mapNode.nodeId(), mapIndex);
             return;
         }
+        // 3. 副本创建成功后逐一通知各成员所在 Game 服传送入图
         int spawnX = MapGrid.doorCellCenter(doorCfg.x2);
         int spawnY = MapGrid.doorCellCenter(doorCfg.y2);
         for (MatchEntry.MatchedMember member : members) {

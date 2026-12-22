@@ -28,6 +28,9 @@ public final class GameAddressController
         gameRouteService = GameRouteService.getIns();
     }
 
+    /*
+     功能：处理 GET /game 请求，返回轮询分配的可用 Game 节点接入地址。
+     */
     @Override
     public GameAddressResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return gameRouteService.selectGameAddress();

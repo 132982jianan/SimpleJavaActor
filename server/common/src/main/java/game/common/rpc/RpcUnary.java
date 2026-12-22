@@ -16,6 +16,9 @@ public final class RpcUnary {
     private RpcUnary() {
     }
 
+    /*
+     功能：同步执行服务端处理逻辑并自动向 StreamObserver 回包、完成或上报 gRPC 异常。
+     */
     public static <Resp> void reply(StreamObserver<Resp> responseObserver, Supplier<Resp> action) {
         try {
             Resp response = action.get();

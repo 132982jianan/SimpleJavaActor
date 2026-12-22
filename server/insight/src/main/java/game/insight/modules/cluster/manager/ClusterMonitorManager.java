@@ -23,13 +23,16 @@ public final class ClusterMonitorManager implements IService {
      功能：采集 Nacos 全部注册节点的实时运行指标。
      */
     public List<ClusterNodeStatusResponse> callAllDaemonNodeStatus() {
+        // 1. 初始化状态采集请求与全集群响应列表
         DaemonNodeStatusAsk nodeStatusRequest = DaemonNodeStatusAsk.getDefaultInstance();
         List<ClusterNodeStatusResponse> nodeStatuses = new ArrayList<>();
 
+        // 2. 按节点类型读取 Nacos 注册清单并发起 Daemon 状态 RPC 采集
         for (NodeKind kind : NodeKind.values()) {
             Map<NodeId, NodeInfo> nodeId2DiscoveredNodeInfoMap = NacosServiceDiscovery.getNodes(kind);
             Map<NodeId, RpcResult<DaemonNodeStatusAnswer>> nodeId2StatusResultMap =
                     Cluster.callAllDaemon(kind, stub -> stub.nodeStatus(nodeStatusRequest));
+            // 3. 合并 Nacos 节点元数据与 RPC 实时指标（不可达节点填充错误信息）
             for (Map.Entry<NodeId, NodeInfo> entry : nodeId2DiscoveredNodeInfoMap.entrySet()) {
                 NodeId nodeId = entry.getKey();
                 NodeInfo nodeInfo = entry.getValue();
@@ -81,6 +84,7 @@ public final class ClusterMonitorManager implements IService {
                 }
             }
         }
+        // 4. 按节点类型与节点 ID 排序输出巡检结果
         nodeStatuses.sort(Comparator.comparing(ClusterNodeStatusResponse::nodeKind)
                 .thenComparingInt(ClusterNodeStatusResponse::nodeId));
         return nodeStatuses;

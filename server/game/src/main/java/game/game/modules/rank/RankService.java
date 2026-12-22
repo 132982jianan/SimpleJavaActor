@@ -41,6 +41,7 @@ public final class RankService implements IService {
      功能：处理玩家拉取本服战力榜/等级榜/财富榜请求。
      */
     public void handleRankList(PlayerActor actor, RankListReq req) {
+        // 1. 解析目标榜单配置并从本服 Redis ZSet 拉取 Top N 排名与角色元数据
         Player player = actor.getState().getPlayer();
         DbRole role = player.getDbRole();
         int sectorId = role.getSectorId();
@@ -50,6 +51,7 @@ public final class RankService implements IService {
         List<Long> roleIds = topList.stream().map(RankStanding::playerId).toList();
         Map<Long, RankPlayerMeta> metaMap = rankRedisService.getRankMetas(sectorId, roleIds);
 
+        // 2. 组装排行榜头部信息与前 N 名条目列表
         RankListResp.Builder resp = RankListResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setRankId(cfg.rankId)
@@ -72,6 +74,7 @@ public final class RankService implements IService {
                     .build());
         }
 
+        // 3. 查询并补充当前玩家自身排名条目后回包客户端
         int myRank = rankRedisService.getPlayerRank(sectorId, cfg.rankId, role.getId());
         long myValue = switch (cfg.rankId) {
             case 2 -> role.getLevel();

@@ -22,20 +22,30 @@ import java.util.concurrent.ConcurrentHashMap;
  功能：地图 32px 碰撞网格加载器与轻量 A* 寻路器（支持直线关键点抽稀，供本服与跨服地图共用）。
  */
 public final class MapGrid {
+    // 寻路网格单格像素边长
     public static final int TILE_SIZE = 32;
+    // 传送阵配置坐标单位像素边长
     public static final int DOOR_TILE_SIZE = 64;
+    // 单次 A* 寻路允许展开的最大节点上限
     private static final int MAX_ASTAR_NODES = 1200;
+    // 八方向相邻格偏移向量
     private static final int[][] DIRS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1},
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
 
+    // 网格文件名到只读地图网格实例的全局缓存
     private static final ConcurrentHashMap<String, MapGrid> gridFile2GridMap = new ConcurrentHashMap<>();
 
+    // 二维阻挡网格数据（0 可通行，非 0 不可通行）
     private final int[][] tiles;
+    // 网格总行数
     private final int rows;
+    // 网格总列数
     private final int cols;
+    // 地图总像素宽度
     private final int width;
+    // 地图总像素高度
     private final int height;
 
     private MapGrid(int[][] tiles) {

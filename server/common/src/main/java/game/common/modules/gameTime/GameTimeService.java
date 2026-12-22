@@ -83,6 +83,7 @@ public final class GameTimeService implements IService {
      功能：将全集群逻辑时间推进到指定未来时间戳（严格禁止回退到当前逻辑时间或物理时间之前）。
      */
     public UpdateGameTimeResponse advanceToTargetMillis(long targetTimeMillis) {
+        // 1. 校验目标时间不得早于当前物理时间或逻辑时间，防止时间回退
         long systemNowMillis = GameClock.systemNowMillis();
         long currentLogicalMillis = GameClock.nowMillis();
         if (targetTimeMillis < systemNowMillis || targetTimeMillis < currentLogicalMillis) {
@@ -97,6 +98,7 @@ public final class GameTimeService implements IService {
             );
         }
 
+        // 2. 计算目标偏移量并加锁推进 Redis 与本节点持久化偏移
         long targetOffsetMillis = Math.max(0L, targetTimeMillis - systemNowMillis);
         GameTimeOffsetManager.AdvanceOffsetResult advanceResult =
                 gameTimeOffsetManager.advanceOffset(targetOffsetMillis);
@@ -112,6 +114,7 @@ public final class GameTimeService implements IService {
             );
         }
 
+        // 3. 广播最新时间偏移至全集群各节点并返回同步汇总结果
         List<NodeTimeSyncResult> nodeResults =
                 gameTimeBroadcastManager.callAllDaemonUpdateGameTime(advanceResult.currentOffsetMillis(), false);
         return new UpdateGameTimeResponse(

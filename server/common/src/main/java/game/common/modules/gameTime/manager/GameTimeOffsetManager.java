@@ -90,8 +90,10 @@ public final class GameTimeOffsetManager implements IService {
     }
 
     private <T> T withTimeOffsetLock(Supplier<T> action) {
+        // 1. 获取进程内互斥锁，串行化本节点的分布式时间变更
         timeOffsetLock.lock();
         try {
+            // 2. 轮询重试获取 Redis 分布式锁，超时则抛出异常
             String lockName = RedisKeyEnum.GAME_TIME_OFFSET.getKey();
             String acquiredLockToken = null;
             for (int attempt = 1; attempt <= LOCK_RETRY_COUNT; attempt++) {
@@ -111,6 +113,7 @@ public final class GameTimeOffsetManager implements IService {
             if (acquiredLockToken == null) {
                 throw new IllegalStateException("获取分布式时间修改锁超时: lockName=" + lockName);
             }
+            // 3. 在持锁临界区内执行目标操作，并在退出时无条件释放 Redis 锁与进程锁
             try {
                 return action.get();
             } finally {

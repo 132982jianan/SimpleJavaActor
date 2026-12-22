@@ -33,8 +33,10 @@ public final class RedisManager implements IService {
      功能：初始化 Lettuce Redis 连接与同步命令入口。
      */
     public void init() {
+        // 1. 校验 Redis Key 唯一性并加载带环境变量覆盖的连接配置
         RedisKeyEnum.checkDuplicateKeys();
         RedisConfig redisConfig = ConfigLoader.load("redis", RedisConfig.class).withEnvOverrides();
+        // 2. 构建 RedisURI 并配置可选鉴权密码与超时时间
         RedisURI.Builder uriBuilder = RedisURI.builder()
                 .withHost(redisConfig.getHost())
                 .withPort(redisConfig.getPort())
@@ -43,6 +45,7 @@ public final class RedisManager implements IService {
         if (redisConfig.getPassword() != null && !redisConfig.getPassword().isBlank()) {
             uriBuilder.withPassword(redisConfig.getPassword().toCharArray());
         }
+        // 3. 建立共享 Lettuce 连接并发布同步命令入口
         RedisClient createdClient = RedisClient.create(uriBuilder.build());
         StatefulRedisConnection<String, String> createdConnection = createdClient.connect();
         this.redisClient = createdClient;
@@ -94,11 +97,13 @@ public final class RedisManager implements IService {
      功能：在独立连接上使用 WATCH + MULTI + DEL + EXEC 原子释放自己持有的 Redis 锁（无 Lua 脚本）。
      */
     public void unlock(String lockName, String lockToken) {
+        // 1. 校验客户端与锁令牌有效性并拼装完整锁键
         RedisClient client = this.redisClient;
         if (client == null || lockToken == null) {
             return;
         }
         String lockKey = RedisKeyEnum.LOCK.buildKey(lockName);
+        // 2. 在独立短连接上通过 WATCH 校验锁归属并在事务内原子删除
         try (StatefulRedisConnection<String, String> connection = client.connect()) {
             RedisCommands<String, String> sync = connection.sync();
             sync.watch(lockKey);
@@ -119,6 +124,7 @@ public final class RedisManager implements IService {
      功能：优雅关闭 Redis 连接与客户端资源。
      */
     public void shutdown() {
+        // 1. 关闭共享 StatefulRedisConnection 并置空引用
         try {
             if (statefulRedisConnection != null) {
                 statefulRedisConnection.close();
@@ -127,6 +133,7 @@ public final class RedisManager implements IService {
         } catch (Exception ex) {
             logger.warn("关闭 Redis 连接异常", ex);
         }
+        // 2. 关闭 Lettuce RedisClient 并清空同步命令入口
         try {
             if (redisClient != null) {
                 redisClient.shutdown();

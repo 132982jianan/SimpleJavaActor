@@ -81,8 +81,10 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
     }
 
     private DaemonUpdateGameTimeAnswer handleUpdateGameTime(DaemonUpdateGameTimeAsk request) {
+        // 1. 获取当前节点信息并将目标逻辑时间偏移应用到本机时钟
         NodeInfo node = currentNodeInfo();
         boolean applied = gameTimeService.applyNodeOffset(request.getOffsetMillis(), request.getForceReset());
+        // 2. 记录同步日志并返回本节点最新时钟状态响应
         logger.info(
                 "收到分布式时间同步: node={}, targetOffset={}, forceReset={}, applied={}, dayKey={}",
                 node != null ? node.processName() : "unknown",
@@ -102,10 +104,12 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
     }
 
     private DaemonNodeStatusAnswer handleNodeStatus(DaemonNodeStatusAsk request) {
+        // 1. 采集当前节点元数据与 JVM 堆内存、处理器核数指标
         NodeInfo node = currentNodeInfo();
         Runtime runtime = Runtime.getRuntime();
         long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
         long maxMb = runtime.maxMemory() / (1024L * 1024L);
+        // 2. 结合当前物理与逻辑时间组装巡检状态回包
         return DaemonNodeStatusAnswer.newBuilder()
                 .setNodeKind(node != null ? node.kind().name() : "unknown")
                 .setNodeId(node != null ? node.nodeId().id() : 0)
@@ -121,9 +125,11 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
     }
 
     private DaemonReloadConfigAnswer handleReloadConfig(DaemonReloadConfigAsk request) {
+        // 1. 获取本节点元数据并触发 Luban 策划配置表热重载
         NodeInfo node = currentNodeInfo();
         try {
             configService.reload();
+            // 2. 重载成功返回确认响应，失败时捕获异常并上报错误原因
             return DaemonReloadConfigAnswer.newBuilder()
                     .setNodeKind(node != null ? node.kind().name() : "unknown")
                     .setNodeId(node != null ? node.nodeId().id() : 0)

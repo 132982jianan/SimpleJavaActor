@@ -28,6 +28,9 @@ public final class GameTimeController
         insightTimeService = InsightTimeService.getIns();
     }
 
+    /*
+     功能：处理 GET /api/game-time 请求，返回当前分布式逻辑时间、偏移量与业务日。
+     */
     @Override
     public GameTimeResponse handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return insightTimeService.getGameTime();

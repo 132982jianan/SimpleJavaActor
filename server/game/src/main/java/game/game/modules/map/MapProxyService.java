@@ -17,7 +17,7 @@ import game.proto.MapSwitchLineReq;
 import game.proto.MapUseSkillReq;
 
 /*
- 功能：地图交互代理领域服务唯一入口（统一路由至本服 LocalMapActor 或跨服 Map 节点）。
+ 功能：地图交互代理领域服务唯一入口（统一路由至本服 MapActor 或跨服 Map 节点）。
  */
 public final class MapProxyService implements IService {
     // 执行本服与跨服地图进出、寻路、战斗技能、传送阵切换、副本匹配与复活路由
@@ -30,6 +30,13 @@ public final class MapProxyService implements IService {
     @Override
     public void onInit() {
         mapProxyManager = SingletonFactory.getInst(MapProxyManager.class);
+    }
+
+    /*
+     功能：启动本服常驻公共大地图基础分线与 200ms 场景心跳（向统一 MapService 注入本服直投传输通道）。
+     */
+    public void startLocalMapsAndTicker() {
+        mapProxyManager.startLocalMapsAndTicker();
     }
 
     /*

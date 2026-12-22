@@ -39,7 +39,11 @@ public final class SystemGameplayManager implements IService {
         playerService = PlayerService.getIns();
     }
 
+    /*
+     功能：处理玩家领取已完成任务的金币、经验、道具及称号奖励。
+     */
     public void handleQuestClaim(PlayerActor actor, QuestClaimReq req) {
+        // 1. 查找目标任务进度并校验配置与可领奖状态
         Player player = actor.getState().getPlayer();
         DbRole role = player.getDbRole();
         QuestProgressDoc target = null;
@@ -57,6 +61,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+        // 2. 标记任务已领奖并发放金币、经验、道具与解锁称号
         target.setState(2);
         role.setGold(role.getGold() + cfg.rewardGold);
         boolean leveledUp = playerService.addExp(player, cfg.rewardExp);
@@ -66,6 +71,7 @@ public final class SystemGameplayManager implements IService {
         if (cfg.unlockTitleId > 0) {
             playerService.unlockTitle(player, cfg.unlockTitleId);
         }
+        // 3. 回包领奖成功并按需同步场景实体属性与外观
         playerService.postToClient(player, QuestClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setQuestId(req.getQuestId())
@@ -73,6 +79,9 @@ public final class SystemGameplayManager implements IService {
         playerService.syncFullPlayerState(player, leveledUp || cfg.unlockTitleId > 0);
     }
 
+    /*
+     功能：向玩家下发当前角色收件箱中的全部系统邮件列表。
+     */
     public void handleMailList(PlayerActor actor, MailListReq req) {
         Player player = actor.getState().getPlayer();
         MailListResp.Builder builder = MailListResp.newBuilder().setCode(ErrorCode.ErrOk);
@@ -82,7 +91,11 @@ public final class SystemGameplayManager implements IService {
         playerService.postToClient(player, builder.build());
     }
 
+    /*
+     功能：处理玩家单封或一键领取系统邮件中的金币与道具附件。
+     */
     public void handleMailClaim(PlayerActor actor, MailClaimReq req) {
+        // 1. 遍历未领取邮件，按单封或一键模式逐封校验背包空间并发放金币与道具附件
         Player player = actor.getState().getPlayer();
         DbRole role = player.getDbRole();
         List<Long> claimedIds = new ArrayList<>();
@@ -114,12 +127,14 @@ public final class SystemGameplayManager implements IService {
                 break;
             }
         }
+        // 2. 若没有任何邮件成功领取则返回未找到错误码
         if (claimedIds.isEmpty()) {
             playerService.postToClient(player, MailClaimResp.newBuilder()
                     .setCode(ErrorCode.MailNotFound)
                     .build());
             return;
         }
+        // 3. 回包已领取邮件 ID 列表并同步全量角色档案
         playerService.postToClient(player, MailClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .addAllClaimedIds(claimedIds)
@@ -127,6 +142,9 @@ public final class SystemGameplayManager implements IService {
         playerService.syncFullPlayerState(player, false);
     }
 
+    /*
+     功能：处理玩家删除指定邮件 ID 的系统邮件。
+     */
     public void handleMailDelete(PlayerActor actor, MailDeleteReq req) {
         Player player = actor.getState().getPlayer();
         boolean removed = player.getDbRole().getMails().removeIf(m -> m.getMailId() == req.getMailId());
@@ -139,7 +157,11 @@ public final class SystemGameplayManager implements IService {
         }
     }
 
+    /*
+     功能：处理玩家每日签到（7 日循环），发放当日金币与道具奖励并记录业务日。
+     */
     public void handleSignInClaim(PlayerActor actor, SignInClaimReq req) {
+        // 1. 校验当日是否已经完成签到
         Player player = actor.getState().getPlayer();
         DbRole role = player.getDbRole();
         if (role.getSignIn().isSignedToday()) {
@@ -149,6 +171,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+        // 2. 计算 7 日循环签到天数、记录业务日并发放对应金币与道具奖励
         int nextDay = (role.getSignIn().getTotalDays() % 7) + 1;
         SignInConfig cfg = LegendConfigModule.getSignIn(nextDay);
         role.getSignIn().setTotalDays(nextDay);
@@ -159,6 +182,7 @@ public final class SystemGameplayManager implements IService {
                 playerService.addItemOrDeliverMail(player, cfg.rewardItemId, cfg.rewardItemNum, "每日签到补发");
             }
         }
+        // 3. 回包签到结果并同步全量角色状态
         playerService.postToClient(player, SignInClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
                 .setRewardDay(nextDay)
@@ -167,7 +191,11 @@ public final class SystemGameplayManager implements IService {
         playerService.syncFullPlayerState(player, false);
     }
 
+    /*
+     功能：处理玩家佩戴已解锁称号或卸下当前称号并同步场景实体展示。
+     */
     public void handleTitleEquip(PlayerActor actor, TitleEquipReq req) {
+        // 1. 校验待佩戴称号是否已解锁（0 表示卸下称号）
         Player player = actor.getState().getPlayer();
         DbRole role = player.getDbRole();
         int targetTitleId = req.getTitleId();
@@ -178,6 +206,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+        // 2. 更新当前佩戴称号、回包并同步至场景实体展示
         role.setEquippedTitleId(targetTitleId);
         playerService.postToClient(player, TitleEquipResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)

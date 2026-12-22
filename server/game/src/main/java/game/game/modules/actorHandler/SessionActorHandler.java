@@ -42,7 +42,7 @@ public final class SessionActorHandler extends AbsActorHandler<SessionActorId, S
     protected void configure(ActorRegistryBuilder<SessionActorId, SessionActorState, SessionActor> builder) {
         /*******************玩家请求*******************/
 
-        //功能：（WebSocket 上行）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
+        //功能：（Game.GameClientHandler -> Game.SessionActor）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
         builder.protoRequest(SessionClientMsgAsk.class, SessionClientMsgAnswer.class, (actor, ask) -> {
             sessionService.handleSessionClientMsg(actor, ask);
             return SessionClientMsgAnswer.newBuilder().setOk(true).build();

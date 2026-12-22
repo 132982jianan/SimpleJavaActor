@@ -123,6 +123,7 @@ public final class RankRedisManager implements IService {
      功能：批量读取指定区服的排行榜角色展示快照。
      */
     public Map<Long, RankPlayerMeta> getRankMetas(int sectorId, List<Long> roleIds) {
+        // 1. 空列表直接返回空映射，并组装 HMGET 查询字段数组
         if (roleIds == null || roleIds.isEmpty()) {
             return Map.of();
         }
@@ -130,8 +131,10 @@ public final class RankRedisManager implements IService {
         for (int i = 0; i < roleIds.size(); i++) {
             fields[i] = String.valueOf(roleIds.get(i));
         }
+        // 2. 批量拉取区服排行榜角色元数据 Hash 条目
         List<KeyValue<String, String>> hashEntries = redisManager.getRedisCommands()
                 .hmget(buildSectorMetaKey(sectorId), fields);
+        // 3. 反序列化有效 JSON 条目并组装 roleId -> 元数据映射
         Map<Long, RankPlayerMeta> roleId2RankPlayerMetaMap = new LinkedHashMap<>();
         for (KeyValue<String, String> entry : hashEntries) {
             if (entry.hasValue()) {

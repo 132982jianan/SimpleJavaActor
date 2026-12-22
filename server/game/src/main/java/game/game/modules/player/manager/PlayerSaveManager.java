@@ -33,6 +33,9 @@ public final class PlayerSaveManager implements IService {
         actorManagerService = ActorManagerService.getIns();
     }
 
+    /*
+     功能：为上线角色注册 5 分钟周期性脏存盘定时任务，并在 Actor 关闭时自动取消。
+     */
     public void scheduleProfileSave(PlayerActor actor) {
         PlayerActorId playerId = actor.getActorId();
         ScheduledFuture<?> future = VirtualExecutors.scheduleAtFixedRate(
@@ -47,15 +50,25 @@ public final class PlayerSaveManager implements IService {
         actor.onClose(() -> future.cancel(false));
     }
 
+    /*
+     功能：检测角色档案是否相对上次存盘发生变化，有变更时写入 MongoDB。
+     */
     public boolean saveChangedProfile(Player player) {
         return player.saveIfChanged(Db.dbRole::replace);
     }
 
+    /*
+     功能：角色下线时使用默认持久化和重试间隔强制保存最新档案。
+     */
     public boolean saveProfileOnLogout(Player player) {
         return saveProfileOnLogout(player, Db.dbRole::replace, LOGOUT_RETRY_DELAY_MILLIS);
     }
 
+    /*
+     功能：按指定持久化函数与退避间隔执行角色下线存盘，失败时最多重试 5 次。
+     */
     public boolean saveProfileOnLogout(Player player, Predicate<DbRole> persist, long retryDelayMillis) {
+        // 1. 循环执行持久化并在失败时按配置间隔退避重试（最多 5 次）
         for (int retry = 0; retry <= MAX_LOGOUT_SAVE_RETRIES; retry++) {
             try {
                 player.saveProfile(persist);
@@ -79,6 +92,7 @@ public final class PlayerSaveManager implements IService {
                 }
             }
         }
+        // 2. 重试耗尽仍未成功则返回 false
         return false;
     }
 }

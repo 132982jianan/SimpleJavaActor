@@ -28,6 +28,9 @@ public final class GlobalConfigController
         insightClusterService = InsightClusterService.getIns();
     }
 
+    /*
+     功能：处理 GET /api/config/global 请求，返回当前节点生效的 Luban 全局配置快照。
+     */
     @Override
     public Map<String, Object> handlerCall(HttpCallContext ctx, Path path, HttpEmpty req) {
         return insightClusterService.getGlobalConfig();

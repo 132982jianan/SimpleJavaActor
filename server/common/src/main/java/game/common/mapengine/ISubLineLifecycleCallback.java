@@ -1,7 +1,7 @@
 package game.common.mapengine;
 
 /*
- 功能：分线 Actor 生命周期回调接口，由本服 LocalMapActorManager 与跨服 CrossMapActorManager 各自实现。
+ 功能：分线 Actor 生命周期回调接口，由统一 MapActorManager 实现。
  */
 public interface ISubLineLifecycleCallback {
     /*

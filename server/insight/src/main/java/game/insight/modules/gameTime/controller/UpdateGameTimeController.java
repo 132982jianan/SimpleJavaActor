@@ -28,6 +28,9 @@ public final class UpdateGameTimeController
         insightTimeService = InsightTimeService.getIns();
     }
 
+    /*
+     功能：处理 POST /api/game-time/update 请求，推进或重置全集群分布式逻辑时间并返回同步结果。
+     */
     @Override
     public UpdateGameTimeResponse handlerCall(HttpCallContext ctx, Path path, UpdateGameTimeRequest req) {
         return insightTimeService.updateGameTime(req);

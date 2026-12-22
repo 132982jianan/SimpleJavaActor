@@ -63,24 +63,39 @@ public final class TeamActorManager implements IService {
         idService = IdService.getIns();
     }
 
+    /*
+     功能：向 TeamActor 同步投递跨服组队动作请求。
+     */
     public CenterTeamActionAnswer dispatchTeamAction(CenterTeamActionAsk ask) {
         CenterTeamActionAnswer ans = actorManagerService.callProto(TeamActorId.INSTANCE, ask);
         return ans != null ? ans : CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrServerBusy).build();
     }
 
+    /*
+     功能：向 TeamActor 同步通知玩家上线并返回其所属队伍 ID。
+     */
     public long notifyPlayerOnline(CenterPlayerOnlineAsk ask) {
         CenterPlayerOnlineAnswer ans = actorManagerService.callProto(TeamActorId.INSTANCE, ask);
         return ans != null ? ans.getTeamId() : 0L;
     }
 
+    /*
+     功能：向 TeamActor 异步投递玩家离线通知。
+     */
     public void notifyPlayerOffline(CenterPlayerOfflineAsk ask) {
         actorManagerService.postProto(TeamActorId.INSTANCE, ask);
     }
 
+    /*
+     功能：向 TeamActor 异步投递玩家属性与地图分线变更通知。
+     */
     public void notifyPlayerUpdate(CenterPlayerUpdateAsk ask) {
         actorManagerService.postProto(TeamActorId.INSTANCE, ask);
     }
 
+    /*
+     功能：向 TeamActor 同步查询队伍当前队长所在区服与地图分线位置。
+     */
     public CenterTeamLeaderLocAnswer queryTeamLeaderLocation(CenterTeamLeaderLocAsk ask) {
         CenterTeamLeaderLocAnswer ans = actorManagerService.callProto(TeamActorId.INSTANCE, ask);
         return ans != null ? ans : CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
@@ -88,9 +103,14 @@ public final class TeamActorManager implements IService {
 
     // ==================== TeamActor 邮箱内串行处理 ====================
 
+    /*
+     功能：在 TeamActor 邮箱内按动作类型串行分发建队、加队、退队、踢人、换队长、邀请与队聊请求。
+     */
     public CenterTeamActionAnswer handleTeamAction(TeamActor actor, CenterTeamActionAsk ask, boolean spawning) {
+        // 1. 惰性初始化 TeamActor 状态容器
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
+        // 2. 按动作码路由至对应的跨服组队处理子流程
         return switch (ask.getActionType()) {
             case ACTION_LIST -> handleList(state, ask);
             case ACTION_CREATE -> handleCreate(state, ask);
@@ -106,7 +126,11 @@ public final class TeamActorManager implements IService {
         };
     }
 
+    /*
+     功能：在 TeamActor 邮箱内标记队员上线并刷新其等级、战力与位置后广播队伍更新。
+     */
     public CenterPlayerOnlineAnswer handlePlayerOnline(TeamActor actor, CenterPlayerOnlineAsk ask, boolean spawning) {
+        // 1. 校验角色所属队伍及运行时对象是否仍有效
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
@@ -118,6 +142,7 @@ public final class TeamActorManager implements IService {
             state.getRoleId2TeamIdMap().remove(ask.getRoleId());
             return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(0L).build();
         }
+        // 2. 标记队员恢复在线并同步最新属性与地图分线后广播队伍更新
         TeamMemberRuntime member = team.findMember(ask.getRoleId());
         if (member != null) {
             member.setOnline(true);
@@ -130,11 +155,15 @@ public final class TeamActorManager implements IService {
         return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(teamId).build();
     }
 
+    /*
+     功能：在 TeamActor 邮箱内标记队员离线，若队长掉线则自动顺延移交队长并广播通知。
+     */
     public game.rpc.proto.CenterPlayerOfflineAnswer handlePlayerOffline(
             TeamActor actor,
             CenterPlayerOfflineAsk ask,
             boolean spawning
     ) {
+        // 1. 定位离线角色所属队伍及成员记录
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
@@ -143,6 +172,7 @@ public final class TeamActorManager implements IService {
             if (team != null) {
                 TeamMemberRuntime member = team.findMember(ask.getRoleId());
                 if (member != null) {
+                    // 2. 标记离线，若离线者为队长则顺延移交给在线队员并广播状态
                     member.setOnline(false);
                     // 若队长掉线，自动将队长移交给另一名在线队员
                     if (team.getLeaderRoleId() == ask.getRoleId()) {
@@ -161,11 +191,15 @@ public final class TeamActorManager implements IService {
         return game.rpc.proto.CenterPlayerOfflineAnswer.newBuilder().setOk(true).build();
     }
 
+    /*
+     功能：在 TeamActor 邮箱内更新队员等级、战力及地图分线并广播最新队伍状态。
+     */
     public game.rpc.proto.CenterPlayerUpdateAnswer handlePlayerUpdate(
             TeamActor actor,
             CenterPlayerUpdateAsk ask,
             boolean spawning
     ) {
+        // 1. 根据角色 ID 定位所属跨服队伍与成员快照
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
@@ -174,6 +208,7 @@ public final class TeamActorManager implements IService {
             if (team != null) {
                 TeamMemberRuntime member = team.findMember(ask.getRoleId());
                 if (member != null) {
+                    // 2. 刷新队员等级、战力及地图分线并广播给全队在线成员
                     member.setLevel(ask.getLevel());
                     member.setPower(ask.getPower());
                     member.setMapId(ask.getMapId());
@@ -185,11 +220,15 @@ public final class TeamActorManager implements IService {
         return game.rpc.proto.CenterPlayerUpdateAnswer.newBuilder().setOk(true).build();
     }
 
+    /*
+     功能：在 TeamActor 邮箱内查询指定队伍或角色所在队伍的队长位置与在线状态。
+     */
     public CenterTeamLeaderLocAnswer handleQueryTeamLeaderLocation(
             TeamActor actor,
             CenterTeamLeaderLocAsk ask,
             boolean spawning
     ) {
+        // 1. 解析目标队伍 ID 并校验队伍及队长存在（请求者本人即队长时返回无目标）
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
         Long teamId = ask.getTeamId() > 0L ? ask.getTeamId() : state.getRoleId2TeamIdMap().get(ask.getRoleId());
@@ -204,6 +243,7 @@ public final class TeamActorManager implements IService {
         if (leader == null || leader.getRoleId() == ask.getRoleId()) {
             return CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
         }
+        // 2. 组装队长所在区服、地图、分线及在线状态返回
         return CenterTeamLeaderLocAnswer.newBuilder()
                 .setHasLeader(true)
                 .setLeaderRoleId(leader.getRoleId())
@@ -238,6 +278,7 @@ public final class TeamActorManager implements IService {
     }
 
     private CenterTeamActionAnswer handleCreate(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验发起者尚未在队伍中并分配跨服唯一队伍 ID 与过滤队名
         if (state.getRoleId2TeamIdMap().containsKey(ask.getRoleId())) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamAlreadyIn).build();
         }
@@ -249,6 +290,7 @@ public final class TeamActorManager implements IService {
         int goalMapId = ask.getGoalMapId() > 0 ? ask.getGoalMapId() : 3;
         int maxMembers = PlayerConfigModule.getTeamMaxMembers();
 
+        // 2. 初始化队伍运行时对象、加入队长成员并建立双向索引
         TeamRuntime team = new TeamRuntime(teamId, teamName, goalMapId, maxMembers, ask.getRoleId());
         team.getMembers().add(new TeamMemberRuntime(
                 ask.getRoleId(),
@@ -264,12 +306,14 @@ public final class TeamActorManager implements IService {
         state.getTeamId2TeamMap().put(teamId, team);
         state.getRoleId2TeamIdMap().put(ask.getRoleId(), teamId);
 
+        // 3. 通知 Game 服绑定 teamId 并广播建队消息
         notifyGamePlayerTeamId(ask.getRoleId(), ask.getSectorId(), teamId);
         broadcastTeamUpdate(team, "队伍【" + teamName + "】已创建");
         return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).setTeam(team.toProto()).build();
     }
 
     private CenterTeamActionAnswer handleJoin(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验申请者未入队、目标队伍存在且未达人数上限
         if (state.getRoleId2TeamIdMap().containsKey(ask.getRoleId())) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamAlreadyIn).build();
         }
@@ -280,6 +324,7 @@ public final class TeamActorManager implements IService {
         if (team.getMembers().size() >= team.getMaxMembers()) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamFull).build();
         }
+        // 2. 将成员加入队伍并登记角色 -> 队伍索引
         team.getMembers().add(new TeamMemberRuntime(
                 ask.getRoleId(),
                 ask.getSectorId(),
@@ -293,12 +338,14 @@ public final class TeamActorManager implements IService {
         ));
         state.getRoleId2TeamIdMap().put(ask.getRoleId(), team.getTeamId());
 
+        // 3. 同步 Game 服 teamId 并向全队广播新成员加入
         notifyGamePlayerTeamId(ask.getRoleId(), ask.getSectorId(), team.getTeamId());
         broadcastTeamUpdate(team, "[" + ask.getSectorId() + "服]" + ask.getNickname() + " 加入了队伍");
         return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).setTeam(team.toProto()).build();
     }
 
     private CenterTeamActionAnswer handleLeave(TeamActorState state, long roleId, String reasonText) {
+        // 1. 解除角色队伍映射并从队伍成员列表移除该成员，同时通知其 Game 服清零 teamId
         Long teamId = state.getRoleId2TeamIdMap().remove(roleId);
         if (teamId == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamNotIn).build();
@@ -313,6 +360,7 @@ public final class TeamActorManager implements IService {
             notifyGamePlayerTeamId(removed.getRoleId(), removed.getSectorId(), 0L);
             pushTeamRemoved(removed.getRoleId(), removed.getSectorId(), reasonText);
         }
+        // 2. 若队伍已空则销毁队伍，否则在原队长离开时顺延移交队长并广播最新队伍快照
         if (team.getMembers().isEmpty()) {
             state.getTeamId2TeamMap().remove(teamId);
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
@@ -334,6 +382,7 @@ public final class TeamActorManager implements IService {
     }
 
     private CenterTeamActionAnswer handleKick(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验操作者队伍存在、具备队长权限且目标队员合法
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
         if (teamId == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamNotIn).build();
@@ -349,10 +398,12 @@ public final class TeamActorManager implements IService {
         if (targetId == ask.getRoleId() || team.findMember(targetId) == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamMemberNotFound).build();
         }
+        // 2. 复用退队逻辑移出被踢成员并下发移出原因
         return handleLeave(state, targetId, "您已被队长移出队伍");
     }
 
     private CenterTeamActionAnswer handleTransferLeader(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验当前队长权限及新队长为本队其他成员
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
         if (teamId == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamNotIn).build();
@@ -368,12 +419,14 @@ public final class TeamActorManager implements IService {
         if (newLeader == null || newLeader.getRoleId() == ask.getRoleId()) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamMemberNotFound).build();
         }
+        // 2. 更新队长角色 ID 并向全队广播队长转让通知
         team.setLeaderRoleId(newLeader.getRoleId());
         broadcastTeamUpdate(team, "队长已转让给【" + newLeader.getNickname() + "】！");
         return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).setTeam(team.toProto()).build();
     }
 
     private CenterTeamActionAnswer handleInvite(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验邀请者队伍存在、未满员且目标玩家跨服在线且尚未入队
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
         if (teamId == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamNotIn).build();
@@ -392,6 +445,7 @@ public final class TeamActorManager implements IService {
         if (state.getRoleId2TeamIdMap().containsKey(target.roleId())) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamAlreadyIn).build();
         }
+        // 2. 组装跨服组队邀请推送并定向下发至目标玩家所在 Game 服
         TeamInvitePush invitePush = TeamInvitePush.newBuilder()
                 .setTeamId(team.getTeamId())
                 .setTeamName(team.getTeamName())
@@ -411,6 +465,7 @@ public final class TeamActorManager implements IService {
     }
 
     private CenterTeamActionAnswer handleTeamChat(TeamActorState state, CenterTeamActionAsk ask) {
+        // 1. 校验发送者所在队伍有效并构造带敏感词过滤的队伍聊天消息
         Long teamId = state.getRoleId2TeamIdMap().get(ask.getRoleId());
         if (teamId == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ChatNotInTeam).build();
@@ -430,6 +485,7 @@ public final class TeamActorManager implements IService {
                 .setContent(LegendTextUtil.filterSensitiveWords(ask.getChatContent()))
                 .setSentAtMillis(GameClock.nowMillis())
                 .build();
+        // 2. 向所有在线队员所在 Game 服广播队聊推送并返回消息回执
         ChatMessagePush push = ChatMessagePush.newBuilder().setMessage(msg).build();
         for (TeamMemberRuntime member : team.getMembers()) {
             if (member.isOnline()) {

@@ -10,20 +10,32 @@ import java.util.Map;
  功能：单条静态分线运行时槽位（由 SubLineRegistry 统一加锁维护，带过期预占令牌防止 preEnterCounter 泄漏）。
  */
 public final class SubLineSlot {
+    // 所属静态地图配置 ID
     private final int mapId;
+    // 当前分线编号（从 1 开始）
     private final int lineId;
+    // 分线对应的全局唯一地图实例索引
     private final long mapIndex;
 
+    // 当前分线生命周期状态（ACTIVE/CLOSING/CLOSED）
     private SubLineState state;
+    // 分线激活创建时间戳（毫秒）
     private long createdAtMillis;
+    // 分线人数降为 0 的起始时间戳（毫秒）
     private long emptySinceMillis;
+    // 分线当前实际在线玩家人数
     private int onlineCount;
 
+    // 本分线地图是否配置了世界 Boss
     private boolean hasBoss;
+    // 世界 Boss 当前是否存活
     private boolean bossAlive;
+    // 世界 Boss 名称
     private String bossName = "";
+    // 世界 Boss 死亡后的预计刷新时间戳（毫秒）
     private long bossRespawnAtMillis;
 
+    // 活跃入图预占令牌到过期时间戳（毫秒）的映射
     private final Map<Long, Long> token2ExpireMillisMap = new HashMap<>();
 
     public SubLineSlot(int mapId, int lineId, long mapIndex, long nowMillis) {

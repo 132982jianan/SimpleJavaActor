@@ -57,6 +57,7 @@ public final class SessionRouteManager implements IService {
         SessionActorState state = actor.getState();
         MsgId msgId = req.getMsgId();
 
+        // 1. 优先匹配 SessionActor 阶段处理器（心跳与账号登录）
         AbsPlayerRequestHandler<SessionActor, ?> handler = playerRequestRegistry.find(msgId, SessionActor.class);
         if (handler != null) {
             boolean dispatched = handler.dispatchPlayerRequest(
@@ -71,6 +72,7 @@ public final class SessionRouteManager implements IService {
             return;
         }
 
+        // 2. 拦截未完成账号登录的业务请求并提示客户端先登录
         String accountId = state.getAccountId();
         if (accountId == null) {
             MsgLog.logClientRecvBytes(null, null, msgId, req.getBody());
@@ -79,6 +81,7 @@ public final class SessionRouteManager implements IService {
             return;
         }
 
+        // 3. 将已登录会话的业务上行消息转发至对应 AccountActor 邮箱
         accountService.postAccountActorClientMsg(GameClientMsgAsk.newBuilder()
                 .setAccountId(accountId)
                 .setSessionId(actor.getActorId().sessionId())
@@ -197,6 +200,7 @@ public final class SessionRouteManager implements IService {
      功能：校验账号登录请求并向 AccountActor 发起原子占位绑定。
      */
     public void handleAccountLogin(SessionActor actor, AccountLoginReq request) {
+        // 1. 校验账号名长度、拼装全局账号 ID 并拦截重复登录
         SessionActorState state = actor.getState();
         String trimmedName = request.getLoginName().trim();
         if (trimmedName.isEmpty() || trimmedName.length() > 32) {
@@ -214,12 +218,14 @@ public final class SessionRouteManager implements IService {
             return;
         }
 
+        // 2. 同步调用 AccountActor 执行全局原子占位与跨服互踢
         GameAccountLoginAnswer loginResp = accountService.callAccountActorLogin(GameAccountLoginAsk.newBuilder()
                 .setAccountId(accountId)
                 .setLoginName(trimmedName)
                 .setSessionId(actor.getActorId().sessionId())
                 .build());
 
+        // 3. 根据占位结果向客户端推送失败原因或绑定当前会话账号 ID
         if (!loginResp.getOk()) {
             ErrorCode code = loginResp.getErrorCode() == ErrorCode.ErrOk
                     ? ErrorCode.ErrUnknown
