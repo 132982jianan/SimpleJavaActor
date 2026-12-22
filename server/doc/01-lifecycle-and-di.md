@@ -2,10 +2,10 @@
 
 ## 1. 统一启动入口与节点生命周期
 
-全集群 5 类节点共享单一可执行包（`server/server` 模块产出的 `server.jar`），由 `game.Application` 按 `--kind=<portal|game|center|map|insight> --id=<N>` 分发至唯一启动类：
+全集群 4 类节点共享单一可执行包（`server/server` 模块产出的 `server.jar`），由 `game.Application` 严格按 `--key=value` 格式（`--kind=<portal|game|center|insight> [--id=<N>] [--serverType=<normal|cross>]`）分发至唯一启动类：
 
-- `PortalStart`、`GameStart`、`CenterStart`、`MapStart`、`InsightStart`
-- 统一底层基础设施初始化入口为 `CommonStart.start(kind, nodeId, servicePackages...)`：
+- `PortalStart`、`GameStart`（同构支持 `normal` 本服与 `cross` 跨服）、`CenterStart`、`InsightStart`
+- 统一底层基础设施初始化入口为 `CommonStart.start(kind, nodeId, serverType, servicePackages...)`：
   1. 初始化 `NodeContext`（节点类型、编号与进程名）
   2. 加载分层配置 `ConfigLoader`（内置 YAML -> Nacos 配置中心 -> 环境变量覆盖）
   3. 调用 `ServiceLifecycle.init(packages)` 自动扫描所有 `IService` 实现类，先全部登记至 `SingletonFactory`，再按 `EServiceOrder` 依次执行 `onInit()` 完成依赖字段绑定与基础初始化（天然支持多跳循环依赖）
@@ -70,4 +70,4 @@
 2. 所有 `IActorHandler` 必须归属 `game.<node>.modules.actorHandler`；
 3. `manager/` 只能被同领域 `XxxService` 或同领域兄弟 `manager` 依赖、禁止暴露 `public static getIns()` 且严禁 `manager` 回调本领域 `XxxService`（反射 + 源码双层校验）；
 4. 禁止回退私有延迟 `SingletonFactory.getInst` getter 样板，并禁止托管组件在 `onInit()` 之外的业务方法体内直接调用 `.getIns()`；
-5. 全集群 5 类节点扫描并执行 `SingletonFactory.registerAndInit(...)` 依赖闭环校验通过。
+5. 全集群 4 类节点扫描并执行 `SingletonFactory.registerAndInit(...)` 依赖闭环校验通过，且断言 `:common` 不含地图引擎/MapActor，非 `game` 节点绝不加载任何地图相关组件。

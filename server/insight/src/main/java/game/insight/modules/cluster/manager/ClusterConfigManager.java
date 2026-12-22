@@ -26,6 +26,7 @@ public final class ClusterConfigManager implements IService {
     public Map<String, Object> getGlobalConfigSnapshot() {
         // 1. 读取当前内存生效的 Luban 全局配置实例
         GlobalConfig global = GlobalConfigModule.getGlobal();
+
         // 2. 按有序键值表组装运营面板所需的全部核心配置字段
         Map<String, Object> fieldName2ValueMap = new LinkedHashMap<>();
         fieldName2ValueMap.put("serverCount", global.serverCount);
@@ -58,6 +59,7 @@ public final class ClusterConfigManager implements IService {
         // 1. 构造空配置热重载 RPC 请求与结果聚合容器
         DaemonReloadConfigAsk reloadRequest = DaemonReloadConfigAsk.getDefaultInstance();
         List<NodeConfigReloadResponse> reloadResults = new ArrayList<>();
+
         // 2. 遍历各类节点广播重载指令并逐节点汇总成功或异常结果
         for (NodeKind kind : NodeKind.values()) {
             Map<NodeId, RpcResult<DaemonReloadConfigAnswer>> nodeId2ReloadResultMap =
@@ -86,6 +88,7 @@ public final class ClusterConfigManager implements IService {
                 }
             }
         }
+
         // 3. 按节点类型与节点 ID 排序后返回汇总列表
         reloadResults.sort(Comparator.comparing(NodeConfigReloadResponse::nodeKind)
                 .thenComparingInt(NodeConfigReloadResponse::nodeId));

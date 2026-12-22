@@ -29,6 +29,7 @@ public final class IdService implements IService {
         if (existing != null) {
             return existing;
         }
+
         // 2. 双重检查加锁，按节点类型与节点编号计算唯一分区号并懒初始化 IdGroup
         chatIdLock.lock();
         try {

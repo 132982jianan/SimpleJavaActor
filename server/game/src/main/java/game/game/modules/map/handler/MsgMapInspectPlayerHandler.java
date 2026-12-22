@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapInspectPlayerReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapInspectPlayerReq;
  */
 public final class MsgMapInspectPlayerHandler extends AbsPlayerRequestHandler<PlayerActor, MapInspectPlayerReq> {
     // 查询场景中指定玩家的战力、称号与装备详情
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapInspectPlayerReq request) {
-        mapProxyService.handleMapInspectPlayer(actor, request);
+        mapService.handleMapInspectPlayer(actor, request);
     }
 }

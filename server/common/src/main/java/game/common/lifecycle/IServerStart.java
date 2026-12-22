@@ -1,5 +1,6 @@
 package game.common.lifecycle;
 
+import game.common.nacos.GameServerType;
 import game.common.nacos.NodeId;
 import game.common.nacos.NodeKind;
 
@@ -9,7 +10,7 @@ import game.common.nacos.NodeKind;
 public interface IServerStart {
     NodeKind getKind();
 
-    void start(NodeId nodeId);
+    void start(NodeId nodeId, GameServerType serverType);
 
     void stop();
 }

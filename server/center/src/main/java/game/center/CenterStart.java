@@ -5,6 +5,7 @@ import game.center.rpc.CenterRpcImpl;
 import game.common.CommonStart;
 import game.common.constant.PackageConstant;
 import game.common.lifecycle.IServerStart;
+import game.common.nacos.GameServerType;
 import game.common.nacos.NacosClient;
 import game.common.nacos.NodeId;
 import game.common.nacos.NodeInfo;
@@ -31,7 +32,7 @@ public final class CenterStart implements IServerStart {
     }
 
     @Override
-    public void start(NodeId nodeId) {
+    public void start(NodeId nodeId, GameServerType serverType) {
         NodeInfo localNodeInfo = CommonStart.start(NodeKind.center, nodeId, PackageConstant.CENTER_SERVICES);
         CrossMatchService.getIns().startMatchTicker();
         RpcServer startedRpcServer = new RpcServer(

@@ -22,6 +22,8 @@ enum MsgId {
   MsgRoleRandomNameResp = 110;// 获取随机角色昵称响应
   MsgPlayerLoginReq = 111;    // 选定角色进入游戏请求
   MsgPlayerLoginResp = 112;   // 选定角色进入游戏响应
+  MsgTransferLoginReq = 113;  // 跨服直连免选角令牌登录请求
+  MsgTransferLoginResp = 114; // 跨服直连免选角令牌登录响应
 
   MsgAccountFailPush = 150;       // 账号登录失败推送
   MsgAccountLogoutPush = 152;     // 账号登出或互踢推送
@@ -29,6 +31,7 @@ enum MsgId {
   MsgPlayerInfoPush = 156;        // 玩家全量档案变动同步推送
   MsgGameTimeSyncPush = 158;      // GM 调时同步推送
   MsgPlayerDayChangedPush = 162;  // 玩家业务日期变化推送
+  MsgCrossTransferPush = 164;     // 服务端指令客户端断开当前连接并直连目标服推送
 
   // ==================== 场景地图、战斗、副本与复活 (200~299) ====================
   MsgMapEnterReq = 201;           // 客户端场景就绪请求进入地图

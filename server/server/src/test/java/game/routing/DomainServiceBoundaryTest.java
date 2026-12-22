@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
@@ -78,7 +79,7 @@ class DomainServiceBoundaryTest {
     void domainManagersAreDependenciesOnlyOfOwnServiceAndSiblingManagersAndNeverCallBackOwnService() throws IOException {
         List<String> violations = new ArrayList<>();
         Set<String> managedServiceNames = new HashSet<>();
-        for (String node : List.of("common", "portal", "game", "center", "map", "insight")) {
+        for (String node : List.of("common", "portal", "game", "center", "insight")) {
             for (IService component : ServiceRegistry.scan("game." + node)) {
                 Class<?> owner = component.getClass();
                 managedServiceNames.add(owner.getName());
@@ -144,9 +145,35 @@ class DomainServiceBoundaryTest {
         }
     }
 
+    @Test
+    void commonHasNoMapEngineAndNonGameNodesNeverLoadMapComponents() throws IOException {
+        Path serverRoot = resolveServerRoot();
+        Path commonJava = serverRoot.resolve("common/src/main/java");
+        try (Stream<Path> paths = Files.walk(commonJava)) {
+            List<String> forbiddenInCommon = paths
+                    .filter(p -> p.toString().endsWith(".java"))
+                    .map(p -> commonJava.relativize(p).toString().replace('\\', '/'))
+                    .filter(rel -> rel.contains("mapengine/")
+                            || rel.endsWith("/MapService.java")
+                            || rel.endsWith("/MapActor.java")
+                            || rel.endsWith("/MapActorHandler.java"))
+                    .toList();
+            assertTrue(forbiddenInCommon.isEmpty(), ":common 禁止包含地图引擎或 MapActor 组件: " + forbiddenInCommon);
+        }
+
+        for (NodeKind nonGame : List.of(NodeKind.portal, NodeKind.center, NodeKind.insight)) {
+            List<IService> services = ServiceRegistry.scan(PackageConstant.COMMON_SERVICES, "game." + nonGame.name());
+            for (IService service : services) {
+                String name = service.getClass().getName();
+                assertFalse(name.contains(".map."), nonGame + " 节点不应加载地图服务: " + name);
+                assertFalse(name.endsWith("MapActorHandler"), nonGame + " 节点不应加载 MapActorHandler: " + name);
+            }
+        }
+    }
+
     private void checkSourceLevelBoundaries(Set<String> managedServiceNames, List<String> violations) throws IOException {
         Path serverRoot = resolveServerRoot();
-        for (String module : List.of("common", "portal", "game", "center", "map", "insight")) {
+        for (String module : List.of("common", "portal", "game", "center", "insight")) {
             Path srcMainJava = serverRoot.resolve(module).resolve("src/main/java");
             if (!Files.isDirectory(srcMainJava)) {
                 continue;

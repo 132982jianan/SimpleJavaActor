@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapPickItemReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapPickItemReq;
  */
 public final class MsgMapPickItemHandler extends AbsPlayerRequestHandler<PlayerActor, MapPickItemReq> {
     // 路由拾取请求至所在地图 Actor
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapPickItemReq request) {
-        mapProxyService.handleMapPickItem(actor, request);
+        mapService.handleMapPickItem(actor, request);
     }
 }

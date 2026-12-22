@@ -5,15 +5,12 @@ import game.common.db.model.BagItemDoc;
 import game.common.db.model.QuickPotionDoc;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.modules.player.config.PlayerConfigModule;
-import game.common.nacos.NodeId;
-import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.common.xls.HeroConfig;
 import game.common.xls.ItemConfig;
 import game.common.xls.ShopConfig;
 import game.common.xls.ShopItemConfig;
-import game.common.modules.map.MapService;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.model.Player;
@@ -50,16 +47,13 @@ import java.util.Locale;
 public final class RoleGameplayManager implements IService {
     // 读取与变更角色档案、下发响应、推进任务进度、解锁称号与同步全量状态
     private PlayerService playerService;
-    // 本服地图丢弃道具、喝药与 GM 召唤世界 Boss 路由
+    // 同进程地图丢弃道具、喝药、GM 召唤世界 Boss 以及分线查询与切线指令
     private MapService mapService;
-    // 执行 GM 分线查询与切线指令
-    private MapProxyService mapProxyService;
 
     @Override
     public void onInit() {
         playerService = PlayerService.getIns();
         mapService = MapService.getIns();
-        mapProxyService = MapProxyService.getIns();
     }
 
     /*
@@ -76,6 +70,7 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, BagSwapPosResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build());
             return;
         }
+
         // 2. 查找源槽位物品并与目标槽位互换索引位置
         BagItemDoc item1 = findBagSlot(role, idx1);
         if (item1 == null) {
@@ -87,6 +82,7 @@ public final class RoleGameplayManager implements IService {
         if (item2 != null) {
             item2.setIndex(idx1);
         }
+
         // 3. 回包成功并推送全量角色档案
         playerService.postToClient(player, BagSwapPosResp.newBuilder().setCode(ErrorCode.ErrOk).build());
         playerService.syncFullPlayerState(player, false);
@@ -202,18 +198,15 @@ public final class RoleGameplayManager implements IService {
         int num = slot.getNum();
         role.getBag().remove(slot);
 
-        // 2. 异步通知当前本服或跨服地图在玩家脚下生成地面掉落物
+        // 2. 异步通知同进程地图在玩家脚下生成地面掉落物
         MapActorDropItemAsk dropAsk = MapActorDropItemAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
                 .setItemId(itemId)
                 .setNum(num)
                 .build();
-        if (player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0) {
-            Cluster.postMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.dropItem(dropAsk));
-        } else {
-            mapService.postDropItem(dropAsk);
-        }
+        mapService.postDropItem(dropAsk);
+
         // 3. 回包成功并推送全量角色状态
         playerService.postToClient(player, BagDropItemResp.newBuilder().setCode(ErrorCode.ErrOk).build());
         playerService.syncFullPlayerState(player, false);
@@ -231,21 +224,21 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, UsePotionResp.newBuilder().setCode(ErrorCode.ItemNotFound).build());
             return;
         }
-        // 2. 路由调用当前本服或跨服地图执行喝药回血回蓝结算
+
+        // 2. 同进程直调当前地图执行喝药回血回蓝结算
         int itemId = quick.getItemId();
         MapActorUsePotionAsk potionAsk = MapActorUsePotionAsk.newBuilder()
                 .setMapIndex(player.getCurrentMapIndex())
                 .setRoleId(player.getPlayerId())
                 .setItemId(itemId)
                 .build();
-        MapActorUsePotionAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
-                ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.usePotion(potionAsk))
-                : mapService.usePotion(potionAsk);
+        MapActorUsePotionAnswer ans = mapService.usePotion(potionAsk);
         if (ans == null || ans.getCode() != ErrorCode.ErrOk) {
             ErrorCode err = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
             playerService.postToClient(player, UsePotionResp.newBuilder().setCode(err).build());
             return;
         }
+
         // 3. 扣减药槽数量（用尽清零），回包恢复量并同步全量状态
         quick.setNum(quick.getNum() - 1);
         if (quick.getNum() <= 0) {
@@ -280,6 +273,7 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, SkillLearnResp.newBuilder().setCode(ErrorCode.SkillNotUnlocked).build());
             return;
         }
+
         // 2. 记录已学技能并自动填入首个空闲快捷技能槽
         if (!role.getLearnedSkills().contains(req.getSkillId())) {
             role.getLearnedSkills().add(req.getSkillId());
@@ -293,6 +287,7 @@ public final class RoleGameplayManager implements IService {
                 }
             }
         }
+
         // 3. 回包学习成功并同步最新技能栏至客户端与地图实体
         playerService.postToClient(player, SkillLearnResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -313,6 +308,7 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, SkillEquipResp.newBuilder().setCode(ErrorCode.SkillNotUnlocked).build());
             return;
         }
+
         // 2. 清除原槽位去重并写入新目标槽位，回包并同步至地图实体
         List<Integer> slots = role.getSkillSlots();
         int oldIdx = slots.indexOf(req.getSkillId());
@@ -341,6 +337,7 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, ShopBuyResp.newBuilder().setCode(ErrorCode.ShopNotInSameMap).build());
             return;
         }
+
         // 2. 计算总价并校验角色金币余额充足
         int count = Math.max(1, Math.min(99, req.getCount()));
         long totalCost = (long) shopItem.gold * count;
@@ -348,6 +345,7 @@ public final class RoleGameplayManager implements IService {
             playerService.postToClient(player, ShopBuyResp.newBuilder().setCode(ErrorCode.GoldNotEnough).build());
             return;
         }
+
         // 3. 扣款发道具、推进商店购买任务进度并同步全量状态
         role.setGold(role.getGold() - totalCost);
         playerService.addItemOrDeliverMail(player, shopItem.itemId, count, "商店购买补发");
@@ -378,6 +376,7 @@ public final class RoleGameplayManager implements IService {
         }
         String[] parts = raw.split("\\s+");
         String cmd = parts[0].toLowerCase(Locale.ROOT);
+
         // 2. 按指令名分发执行资源发放、召唤 Boss、测试邮件或分线调试
         String output;
         boolean syncMap = false;
@@ -407,9 +406,7 @@ public final class RoleGameplayManager implements IService {
                 MapActorGmSpawnBossAsk spawnAsk = MapActorGmSpawnBossAsk.newBuilder()
                         .setMapIndex(player.getCurrentMapIndex())
                         .build();
-                MapActorGmSpawnBossAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
-                        ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.gmSpawnBoss(spawnAsk))
-                        : mapService.gmSpawnBoss(spawnAsk);
+                MapActorGmSpawnBossAnswer ans = mapService.gmSpawnBoss(spawnAsk);
                 output = ans != null ? ans.getMessage() : "召唤 Boss 失败";
             }
             case "mail" -> {
@@ -418,11 +415,12 @@ public final class RoleGameplayManager implements IService {
             }
             case "line" -> {
                 int targetLineId = parts.length > 1 ? (int) parseLong(parts[1], 1L) : 1;
-                output = mapProxyService.executeGmSwitchLine(actor, targetLineId);
+                output = mapService.executeGmSwitchLine(actor, targetLineId);
             }
-            case "sublines" -> output = mapProxyService.formatGmSubLineSummary(actor);
+            case "sublines" -> output = mapService.formatGmSubLineSummary(actor);
             default -> output = "不支持的 GM 指令: " + cmd + "（支持 addgold / addexp / additem / spawnboss / mail / line / sublines）";
         }
+
         // 3. 回包执行结果文本并按需同步最新角色状态
         playerService.postToClient(player, GmCommandResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)

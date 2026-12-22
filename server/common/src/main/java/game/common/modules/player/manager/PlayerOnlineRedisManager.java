@@ -43,6 +43,7 @@ public final class PlayerOnlineRedisManager implements IService {
         if (raw == null || raw.isBlank()) {
             return null;
         }
+
         // 2. 解析为正整数节点 ID，格式非法时返回 null
         try {
             int parsed = Integer.parseInt(raw.trim());
@@ -72,6 +73,7 @@ public final class PlayerOnlineRedisManager implements IService {
         if (allOnlineEntries == null || allOnlineEntries.isEmpty()) {
             return;
         }
+
         // 2. 筛选归属于目标 Game 节点的残留玩家 ID 列表
         String targetGameIdText = String.valueOf(gameNodeId);
         List<String> stalePlayerIds = new ArrayList<>();
@@ -80,6 +82,7 @@ public final class PlayerOnlineRedisManager implements IService {
                 stalePlayerIds.add(entry.getKey());
             }
         }
+
         // 3. 批量从 Redis 在线 Hash 中清理残留记录
         if (!stalePlayerIds.isEmpty()) {
             commands.hdel(RedisKeyEnum.ONLINE_PLAYER_HASH.getKey(), stalePlayerIds.toArray(new String[0]));

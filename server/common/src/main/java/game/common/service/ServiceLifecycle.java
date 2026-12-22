@@ -33,6 +33,7 @@ public final class ServiceLifecycle {
             if (initialized || closed) {
                 throw new IllegalStateException("单例组件不能重复装配");
             }
+
             // 2. 扫描目标包下全部 IService 并按序注册执行 onInit 装配
             initialized = true;
             managedServices = ServiceRegistry.scan(packageNames);
@@ -53,6 +54,7 @@ public final class ServiceLifecycle {
             if (!initialized || started || closed) {
                 throw new IllegalStateException("单例组件尚未装配或已启动、关闭");
             }
+
             // 2. 按初始化顺序触发所有组件的 onAfterInit 启动回调
             started = true;
             for (IService service : managedServices) {

@@ -87,6 +87,7 @@ public final class RpcClient implements Closeable {
         for (RpcClient client : snapshot) {
             client.channel.shutdown();
         }
+
         // 2. 在 5 秒宽限窗口内轮询等待所有通道完全终止
         long deadline = System.currentTimeMillis() + 5_000L;
         while (System.currentTimeMillis() < deadline) {
@@ -107,6 +108,7 @@ public final class RpcClient implements Closeable {
                 break;
             }
         }
+
         // 3. 对超时仍未结束的通道执行 shutdownNow 强制回收
         for (RpcClient client : snapshot) {
             if (!client.channel.isTerminated()) {

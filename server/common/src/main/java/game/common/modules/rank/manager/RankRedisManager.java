@@ -131,9 +131,11 @@ public final class RankRedisManager implements IService {
         for (int i = 0; i < roleIds.size(); i++) {
             fields[i] = String.valueOf(roleIds.get(i));
         }
+
         // 2. 批量拉取区服排行榜角色元数据 Hash 条目
         List<KeyValue<String, String>> hashEntries = redisManager.getRedisCommands()
                 .hmget(buildSectorMetaKey(sectorId), fields);
+
         // 3. 反序列化有效 JSON 条目并组装 roleId -> 元数据映射
         Map<Long, RankPlayerMeta> roleId2RankPlayerMetaMap = new LinkedHashMap<>();
         for (KeyValue<String, String> entry : hashEntries) {

@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapCopyMatchCancelReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapCopyMatchCancelReq;
  */
 public final class MsgMapCopyMatchCancelHandler extends AbsPlayerRequestHandler<PlayerActor, MapCopyMatchCancelReq> {
     // 通知 Center 移出跨服副本匹配队列
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapCopyMatchCancelReq request) {
-        mapProxyService.handleCopyMatchCancel(actor, request);
+        mapService.handleCopyMatchCancel(actor, request);
     }
 }

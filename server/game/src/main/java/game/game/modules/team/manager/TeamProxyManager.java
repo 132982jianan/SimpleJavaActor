@@ -1,5 +1,6 @@
 package game.game.modules.team.manager;
 
+import game.common.context.NodeContext;
 import game.common.db.DbRole;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
@@ -59,11 +60,13 @@ public final class TeamProxyManager implements IService {
                 .setTeamName(req.getTeamName())
                 .setGoalMapId(req.getGoalMapId())
                 .build());
+
         // 2. 创建成功时更新本地队伍 ID 并同步至当前地图实体
         if (ans.getCode() == ErrorCode.ErrOk && ans.hasTeam()) {
             player.setTeamId(ans.getTeam().getTeamId());
             playerService.syncFullPlayerState(player, true);
         }
+
         // 3. 组装并下发创建队伍响应
         TeamCreateResp.Builder resp = TeamCreateResp.newBuilder().setCode(ans.getCode());
         if (ans.hasTeam()) {
@@ -146,11 +149,13 @@ public final class TeamProxyManager implements IService {
                 .setTeamId(req.getTeamId())
                 .setAccept(req.getAccept())
                 .build());
+
         // 2. 接受并成功入队时绑定本地 teamId 并同步场景实体
         if (ans.getCode() == ErrorCode.ErrOk && req.getAccept() && ans.hasTeam()) {
             player.setTeamId(ans.getTeam().getTeamId());
             playerService.syncFullPlayerState(player, true);
         }
+
         // 3. 封装队伍详情并回包客户端
         TeamRespondInviteResp.Builder resp = TeamRespondInviteResp.newBuilder().setCode(ans.getCode());
         if (ans.hasTeam()) {
@@ -167,10 +172,12 @@ public final class TeamProxyManager implements IService {
     private static CenterTeamActionAsk.Builder buildBaseAsk(Player player, int actionType) {
         // 1. 提取角色档案并填充跨服组队操作所需的通用身份、战力、地图与分线字段
         DbRole role = player.getDbRole();
+        int currentNodeId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : role.getSectorId();
         return CenterTeamActionAsk.newBuilder()
                 .setActionType(actionType)
                 .setRoleId(role.getId())
                 .setSectorId(role.getSectorId())
+                .setCurrentNodeId(currentNodeId)
                 .setNickname(role.getNickname())
                 .setHeroId(role.getHeroId())
                 .setLevel(role.getLevel())

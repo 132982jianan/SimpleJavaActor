@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：Nacos 服务发现管理器，监听各 NodeKind 的健康实例变化，提供健康实例轮询与变更订阅。
+ 功能：Nacos 服务发现管理器，监听各 NodeKind 的健康实例变化，提供健康实例轮询、normal/cross 过滤与变更订阅。
  */
 public final class NacosServiceDiscovery {
     private static final Logger logger = LoggerFactory.getLogger(NacosServiceDiscovery.class);
@@ -28,6 +28,8 @@ public final class NacosServiceDiscovery {
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<NodeKind, AtomicInteger> nodeKind2RoundRobinCounterMap =
             new ConcurrentHashMap<>();
+    private static final AtomicInteger normalGameRoundRobinCounter = new AtomicInteger(0);
+    private static final AtomicInteger crossGameRoundRobinCounter = new AtomicInteger(0);
 
     private NacosServiceDiscovery() {
     }
@@ -43,13 +45,11 @@ public final class NacosServiceDiscovery {
      功能：按指定节点类型列表拉取初始健康实例并注册 Nacos 变更订阅。
      */
     public static void start(List<NodeKind> kinds) {
-        // 1. 校验 Nacos NamingService 已就绪并读取当前配置分组
         NamingService naming = NacosClient.getNamingService();
         if (naming == null) {
             throw new IllegalStateException("Nacos NamingService 未初始化");
         }
         String group = NacosClient.getConfig().getGroup();
-        // 2. 逐类拉取初始实例刷新本地缓存，并注册 Nacos 实时变更监听器
         for (NodeKind kind : kinds) {
             List<Instance> initialInstances = NacosClient.awaitStartup(
                     "查询 " + kind + " 节点",
@@ -71,7 +71,6 @@ public final class NacosServiceDiscovery {
     }
 
     private static void refreshInstances(NodeKind kind, List<Instance> instances) {
-        // 1. 过滤健康且启用的 Nacos 实例并转换为不可变节点快照表
         Map<NodeId, NodeInfo> nodeId2HealthyNodeInfoMap = new LinkedHashMap<>();
         if (instances != null) {
             for (Instance nacosInstance : instances) {
@@ -84,7 +83,6 @@ public final class NacosServiceDiscovery {
                 }
             }
         }
-        // 2. 原子替换该节点类型的健康节点缓存映射
         nodeKind2NodeInfoMap.put(kind, Collections.unmodifiableMap(nodeId2HealthyNodeInfoMap));
         logger.debug(
                 "Nacos 实例刷新: kind={}, healthyCount={}, ids={}",
@@ -92,7 +90,6 @@ public final class NacosServiceDiscovery {
                 nodeId2HealthyNodeInfoMap.size(),
                 nodeId2HealthyNodeInfoMap.keySet()
         );
-        // 3. 依次触发已注册的节点变更订阅者回调
         CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(kind);
         if (subscribers != null) {
             for (INodeChangeSubscriber subscriber : subscribers) {
@@ -118,6 +115,16 @@ public final class NacosServiceDiscovery {
     }
 
     /*
+     功能：取消指定节点类型的本地变更回调监听器。
+     */
+    public static void unsubscribe(NodeKind kind, INodeChangeSubscriber subscriber) {
+        CopyOnWriteArrayList<INodeChangeSubscriber> subscribers = nodeKind2SubscriberListMap.get(kind);
+        if (subscribers != null) {
+            subscribers.remove(subscriber);
+        }
+    }
+
+    /*
      功能：获取指定节点类型当前缓存的全部健康节点映射。
      */
     public static Map<NodeId, NodeInfo> getNodes(NodeKind kind) {
@@ -129,6 +136,67 @@ public final class NacosServiceDiscovery {
      */
     public static NodeInfo getNode(NodeKind kind, NodeId nodeId) {
         return getNodes(kind).get(nodeId);
+    }
+
+    /*
+     功能：获取全部健康普通区服（serverType=normal）的 Game 节点映射。
+     */
+    public static Map<NodeId, NodeInfo> getNormalGameNodes() {
+        Map<NodeId, NodeInfo> nodeId2NormalMap = new LinkedHashMap<>();
+        for (Map.Entry<NodeId, NodeInfo> entry : getNodes(NodeKind.game).entrySet()) {
+            if (entry.getValue().isNormalGame()) {
+                nodeId2NormalMap.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return Collections.unmodifiableMap(nodeId2NormalMap);
+    }
+
+    /*
+     功能：获取全部健康跨服（serverType=cross）的 Game 节点映射。
+     */
+    public static Map<NodeId, NodeInfo> getCrossGameNodes() {
+        Map<NodeId, NodeInfo> nodeId2CrossMap = new LinkedHashMap<>();
+        for (Map.Entry<NodeId, NodeInfo> entry : getNodes(NodeKind.game).entrySet()) {
+            if (entry.getValue().isCrossGame()) {
+                nodeId2CrossMap.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return Collections.unmodifiableMap(nodeId2CrossMap);
+    }
+
+    /*
+     功能：按节点 ID 升序轮询选取一个健康的普通区服 Game 节点。
+     */
+    public static NodeInfo chooseNormalGame() {
+        List<NodeInfo> nodes = new ArrayList<>(getNormalGameNodes().values());
+        if (nodes.isEmpty()) {
+            return null;
+        }
+        nodes.sort(Comparator.comparingInt(info -> info.nodeId().id()));
+        int index = (normalGameRoundRobinCounter.getAndIncrement() & Integer.MAX_VALUE) % nodes.size();
+        return nodes.get(index);
+    }
+
+    /*
+     功能：按节点 ID 升序轮询选取一个健康的跨服 Game 节点。
+     */
+    public static NodeInfo chooseCrossGame() {
+        List<NodeInfo> nodes = new ArrayList<>(getCrossGameNodes().values());
+        if (nodes.isEmpty()) {
+            return null;
+        }
+        nodes.sort(Comparator.comparingInt(info -> info.nodeId().id()));
+        int index = (crossGameRoundRobinCounter.getAndIncrement() & Integer.MAX_VALUE) % nodes.size();
+        return nodes.get(index);
+    }
+
+    /*
+     功能：选取节点 ID 最小的跨服 Game 节点（常驻跨服公共大地图默认路由）。
+     */
+    public static NodeInfo chooseSingleCrossGame() {
+        return getCrossGameNodes().values().stream()
+                .min(Comparator.comparingInt(info -> info.nodeId().id()))
+                .orElse(null);
     }
 
     /*

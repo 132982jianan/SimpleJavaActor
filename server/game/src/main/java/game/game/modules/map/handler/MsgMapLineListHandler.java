@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapLineListReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapLineListReq;
  */
 public final class MsgMapLineListHandler extends AbsPlayerRequestHandler<PlayerActor, MapLineListReq> {
     // 查询本服或跨服静态地图的所有活跃分线摘要（含在线人数、负载与 Boss 状态）
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapLineListReq request) {
-        mapProxyService.handleMapLineList(actor, request);
+        mapService.handleMapLineList(actor, request);
     }
 }

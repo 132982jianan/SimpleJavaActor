@@ -70,6 +70,7 @@ public final class GameTimeBroadcastManager implements IService {
                 }
             }
         }
+
         // 3. 按节点类型与节点 ID 排序后返回汇总结果
         syncResults.sort(Comparator.comparing(NodeTimeSyncResult::nodeKind)
                 .thenComparingInt(NodeTimeSyncResult::nodeId));

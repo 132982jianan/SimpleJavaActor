@@ -789,6 +789,9 @@ export namespace proto {
         RoleNameInvalid = 104,
         RoleNameDuplicate = 105,
         RoleNotFound = 106,
+        ErrTransferInvalid = 107,
+        ErrCrossNotSupported = 108,
+        ErrTransferInProgress = 109,
         MapNotFound = 200,
         MapDoorTooFar = 201,
         MapSafeZoneNoPk = 202,
@@ -2171,12 +2174,15 @@ export namespace proto {
         MsgRoleRandomNameResp = 110,
         MsgPlayerLoginReq = 111,
         MsgPlayerLoginResp = 112,
+        MsgTransferLoginReq = 113,
+        MsgTransferLoginResp = 114,
         MsgAccountFailPush = 150,
         MsgAccountLogoutPush = 152,
         MsgPlayerLoginFinishPush = 154,
         MsgPlayerInfoPush = 156,
         MsgGameTimeSyncPush = 158,
         MsgPlayerDayChangedPush = 162,
+        MsgCrossTransferPush = 164,
         MsgMapEnterReq = 201,
         MsgMapEnterResp = 202,
         MsgMapMoveReq = 203,
@@ -3500,6 +3506,363 @@ export namespace proto {
 
         /**
          * Gets the default type url for PlayerLoginResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a TransferLoginReq. */
+    interface ITransferLoginReq {
+
+        /** TransferLoginReq transferToken */
+        transferToken?: (string|null);
+
+        /** TransferLoginReq roleId */
+        roleId?: (number|Long|null);
+    }
+
+    /** Represents a TransferLoginReq. */
+    class TransferLoginReq implements ITransferLoginReq {
+
+        /**
+         * Constructs a new TransferLoginReq.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ITransferLoginReq);
+
+        /** TransferLoginReq transferToken. */
+        public transferToken: string;
+
+        /** TransferLoginReq roleId. */
+        public roleId: (number|Long);
+
+        /**
+         * Creates a new TransferLoginReq instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns TransferLoginReq instance
+         */
+        public static create(properties?: proto.ITransferLoginReq): proto.TransferLoginReq;
+
+        /**
+         * Encodes the specified TransferLoginReq message. Does not implicitly {@link proto.TransferLoginReq.verify|verify} messages.
+         * @param message TransferLoginReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ITransferLoginReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified TransferLoginReq message, length delimited. Does not implicitly {@link proto.TransferLoginReq.verify|verify} messages.
+         * @param message TransferLoginReq message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ITransferLoginReq, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a TransferLoginReq message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns TransferLoginReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.TransferLoginReq;
+
+        /**
+         * Decodes a TransferLoginReq message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns TransferLoginReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.TransferLoginReq;
+
+        /**
+         * Verifies a TransferLoginReq message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a TransferLoginReq message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns TransferLoginReq
+         */
+        public static fromObject(object: { [k: string]: any }): proto.TransferLoginReq;
+
+        /**
+         * Creates a plain object from a TransferLoginReq message. Also converts values to other types if specified.
+         * @param message TransferLoginReq
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.TransferLoginReq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this TransferLoginReq to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for TransferLoginReq
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a TransferLoginResp. */
+    interface ITransferLoginResp {
+
+        /** TransferLoginResp code */
+        code?: (proto.ErrorCode|null);
+
+        /** TransferLoginResp player */
+        player?: (proto.IPlayerDetail|null);
+
+        /** TransferLoginResp sectorId */
+        sectorId?: (number|null);
+
+        /** TransferLoginResp serverTime */
+        serverTime?: (number|Long|null);
+
+        /** TransferLoginResp isCrossServer */
+        isCrossServer?: (boolean|null);
+    }
+
+    /** Represents a TransferLoginResp. */
+    class TransferLoginResp implements ITransferLoginResp {
+
+        /**
+         * Constructs a new TransferLoginResp.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ITransferLoginResp);
+
+        /** TransferLoginResp code. */
+        public code: proto.ErrorCode;
+
+        /** TransferLoginResp player. */
+        public player?: (proto.IPlayerDetail|null);
+
+        /** TransferLoginResp sectorId. */
+        public sectorId: number;
+
+        /** TransferLoginResp serverTime. */
+        public serverTime: (number|Long);
+
+        /** TransferLoginResp isCrossServer. */
+        public isCrossServer: boolean;
+
+        /**
+         * Creates a new TransferLoginResp instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns TransferLoginResp instance
+         */
+        public static create(properties?: proto.ITransferLoginResp): proto.TransferLoginResp;
+
+        /**
+         * Encodes the specified TransferLoginResp message. Does not implicitly {@link proto.TransferLoginResp.verify|verify} messages.
+         * @param message TransferLoginResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ITransferLoginResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified TransferLoginResp message, length delimited. Does not implicitly {@link proto.TransferLoginResp.verify|verify} messages.
+         * @param message TransferLoginResp message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ITransferLoginResp, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a TransferLoginResp message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns TransferLoginResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.TransferLoginResp;
+
+        /**
+         * Decodes a TransferLoginResp message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns TransferLoginResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.TransferLoginResp;
+
+        /**
+         * Verifies a TransferLoginResp message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a TransferLoginResp message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns TransferLoginResp
+         */
+        public static fromObject(object: { [k: string]: any }): proto.TransferLoginResp;
+
+        /**
+         * Creates a plain object from a TransferLoginResp message. Also converts values to other types if specified.
+         * @param message TransferLoginResp
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.TransferLoginResp, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this TransferLoginResp to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for TransferLoginResp
+         * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns The default type url
+         */
+        public static getTypeUrl(typeUrlPrefix?: string): string;
+    }
+
+    /** Properties of a CrossTransferPush. */
+    interface ICrossTransferPush {
+
+        /** CrossTransferPush targetWsUrl */
+        targetWsUrl?: (string|null);
+
+        /** CrossTransferPush transferToken */
+        transferToken?: (string|null);
+
+        /** CrossTransferPush roleId */
+        roleId?: (number|Long|null);
+
+        /** CrossTransferPush targetNodeId */
+        targetNodeId?: (number|null);
+
+        /** CrossTransferPush targetMapId */
+        targetMapId?: (number|null);
+
+        /** CrossTransferPush targetLineId */
+        targetLineId?: (number|null);
+
+        /** CrossTransferPush isCross */
+        isCross?: (boolean|null);
+    }
+
+    /** Represents a CrossTransferPush. */
+    class CrossTransferPush implements ICrossTransferPush {
+
+        /**
+         * Constructs a new CrossTransferPush.
+         * @param [properties] Properties to set
+         */
+        constructor(properties?: proto.ICrossTransferPush);
+
+        /** CrossTransferPush targetWsUrl. */
+        public targetWsUrl: string;
+
+        /** CrossTransferPush transferToken. */
+        public transferToken: string;
+
+        /** CrossTransferPush roleId. */
+        public roleId: (number|Long);
+
+        /** CrossTransferPush targetNodeId. */
+        public targetNodeId: number;
+
+        /** CrossTransferPush targetMapId. */
+        public targetMapId: number;
+
+        /** CrossTransferPush targetLineId. */
+        public targetLineId: number;
+
+        /** CrossTransferPush isCross. */
+        public isCross: boolean;
+
+        /**
+         * Creates a new CrossTransferPush instance using the specified properties.
+         * @param [properties] Properties to set
+         * @returns CrossTransferPush instance
+         */
+        public static create(properties?: proto.ICrossTransferPush): proto.CrossTransferPush;
+
+        /**
+         * Encodes the specified CrossTransferPush message. Does not implicitly {@link proto.CrossTransferPush.verify|verify} messages.
+         * @param message CrossTransferPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encode(message: proto.ICrossTransferPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Encodes the specified CrossTransferPush message, length delimited. Does not implicitly {@link proto.CrossTransferPush.verify|verify} messages.
+         * @param message CrossTransferPush message or plain object to encode
+         * @param [writer] Writer to encode to
+         * @returns Writer
+         */
+        public static encodeDelimited(message: proto.ICrossTransferPush, writer?: $protobuf.Writer): $protobuf.Writer;
+
+        /**
+         * Decodes a CrossTransferPush message from the specified reader or buffer.
+         * @param reader Reader or buffer to decode from
+         * @param [length] Message length if known beforehand
+         * @returns CrossTransferPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): proto.CrossTransferPush;
+
+        /**
+         * Decodes a CrossTransferPush message from the specified reader or buffer, length delimited.
+         * @param reader Reader or buffer to decode from
+         * @returns CrossTransferPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): proto.CrossTransferPush;
+
+        /**
+         * Verifies a CrossTransferPush message.
+         * @param message Plain object to verify
+         * @returns `null` if valid, otherwise the reason why it is not
+         */
+        public static verify(message: { [k: string]: any }): (string|null);
+
+        /**
+         * Creates a CrossTransferPush message from a plain object. Also converts values to their respective internal types.
+         * @param object Plain object
+         * @returns CrossTransferPush
+         */
+        public static fromObject(object: { [k: string]: any }): proto.CrossTransferPush;
+
+        /**
+         * Creates a plain object from a CrossTransferPush message. Also converts values to other types if specified.
+         * @param message CrossTransferPush
+         * @param [options] Conversion options
+         * @returns Plain object
+         */
+        public static toObject(message: proto.CrossTransferPush, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+        /**
+         * Converts this CrossTransferPush to JSON.
+         * @returns JSON object
+         */
+        public toJSON(): { [k: string]: any };
+
+        /**
+         * Gets the default type url for CrossTransferPush
          * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
          * @returns The default type url
          */

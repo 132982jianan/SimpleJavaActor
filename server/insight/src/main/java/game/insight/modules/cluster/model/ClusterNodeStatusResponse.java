@@ -6,6 +6,7 @@ package game.insight.modules.cluster.model;
 public record ClusterNodeStatusResponse(
         String nodeKind,
         int nodeId,
+        String serverType,
         String processName,
         String privateIp,
         int privateRpcPort,

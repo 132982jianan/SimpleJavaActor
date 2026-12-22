@@ -11,7 +11,6 @@ import game.common.nacos.NodeSubscriber;
 import game.rpc.proto.CenterRpcServiceGrpc;
 import game.rpc.proto.DaemonRpcServiceGrpc;
 import game.rpc.proto.GameRpcServiceGrpc;
-import game.rpc.proto.MapRpcServiceGrpc;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -338,11 +337,6 @@ public final class Cluster {
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
     }
 
-    private static MapRpcServiceGrpc.MapRpcServiceBlockingStub mapStub(RpcClient client) {
-        return MapRpcServiceGrpc.newBlockingStub(client.getChannel())
-                .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
-    }
-
     private static DaemonRpcServiceGrpc.DaemonRpcServiceBlockingStub daemonStub(RpcClient client) {
         return DaemonRpcServiceGrpc.newBlockingStub(client.getChannel())
                 .withDeadlineAfter(DEFAULT_TIMEOUT_SEC, TimeUnit.SECONDS);
@@ -360,6 +354,18 @@ public final class Cluster {
         postAllByNodeKind(NodeKind.game, Cluster::gameStub, block);
     }
 
+    public static void postAllNormalGame(Consumer<GameRpcServiceGrpc.GameRpcServiceBlockingStub> block) {
+        for (NodeId nodeId : NacosServiceDiscovery.getNormalGameNodes().keySet()) {
+            postGame(nodeId, block);
+        }
+    }
+
+    public static void postAllCrossGame(Consumer<GameRpcServiceGrpc.GameRpcServiceBlockingStub> block) {
+        for (NodeId nodeId : NacosServiceDiscovery.getCrossGameNodes().keySet()) {
+            postGame(nodeId, block);
+        }
+    }
+
     public static <R> R callCenter(Function<CenterRpcServiceGrpc.CenterRpcServiceBlockingStub, R> block) {
         NodeInfo centerNode = NacosServiceDiscovery.chooseSingle(NodeKind.center);
         if (centerNode == null) {
@@ -374,20 +380,6 @@ public final class Cluster {
             return;
         }
         post(NodeKind.center, centerNode.nodeId(), Cluster::centerStub, block);
-    }
-
-    public static <R> R callMap(
-            NodeId mapNodeId,
-            Function<MapRpcServiceGrpc.MapRpcServiceBlockingStub, R> block
-    ) {
-        return call(NodeKind.map, mapNodeId, Cluster::mapStub, block);
-    }
-
-    public static void postMap(
-            NodeId mapNodeId,
-            Consumer<MapRpcServiceGrpc.MapRpcServiceBlockingStub> block
-    ) {
-        post(NodeKind.map, mapNodeId, Cluster::mapStub, block);
     }
 
     public static <R> Map<NodeId, RpcResult<R>> callAllDaemon(

@@ -61,6 +61,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+
         // 2. 标记任务已领奖并发放金币、经验、道具与解锁称号
         target.setState(2);
         role.setGold(role.getGold() + cfg.rewardGold);
@@ -71,6 +72,7 @@ public final class SystemGameplayManager implements IService {
         if (cfg.unlockTitleId > 0) {
             playerService.unlockTitle(player, cfg.unlockTitleId);
         }
+
         // 3. 回包领奖成功并按需同步场景实体属性与外观
         playerService.postToClient(player, QuestClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -127,6 +129,7 @@ public final class SystemGameplayManager implements IService {
                 break;
             }
         }
+
         // 2. 若没有任何邮件成功领取则返回未找到错误码
         if (claimedIds.isEmpty()) {
             playerService.postToClient(player, MailClaimResp.newBuilder()
@@ -134,6 +137,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+
         // 3. 回包已领取邮件 ID 列表并同步全量角色档案
         playerService.postToClient(player, MailClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -171,6 +175,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+
         // 2. 计算 7 日循环签到天数、记录业务日并发放对应金币与道具奖励
         int nextDay = (role.getSignIn().getTotalDays() % 7) + 1;
         SignInConfig cfg = LegendConfigModule.getSignIn(nextDay);
@@ -182,6 +187,7 @@ public final class SystemGameplayManager implements IService {
                 playerService.addItemOrDeliverMail(player, cfg.rewardItemId, cfg.rewardItemNum, "每日签到补发");
             }
         }
+
         // 3. 回包签到结果并同步全量角色状态
         playerService.postToClient(player, SignInClaimResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)
@@ -206,6 +212,7 @@ public final class SystemGameplayManager implements IService {
                     .build());
             return;
         }
+
         // 2. 更新当前佩戴称号、回包并同步至场景实体展示
         role.setEquippedTitleId(targetTitleId);
         playerService.postToClient(player, TitleEquipResp.newBuilder()

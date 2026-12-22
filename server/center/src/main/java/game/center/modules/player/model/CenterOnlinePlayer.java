@@ -1,11 +1,12 @@
 package game.center.modules.player.model;
 
 /*
- 功能：Center 维护的全区服在线玩家实时索引条目（跨服邀请、跨服组队与匹配状态查询用）。
+ 功能：Center 维护的全区服在线玩家实时索引条目（区分归属区服 sectorId 与当前实际在线节点 currentNodeId）。
  */
 public record CenterOnlinePlayer(
         long roleId,
         int sectorId,
+        int currentNodeId,
         String nickname,
         int heroId,
         int level,
@@ -13,4 +14,7 @@ public record CenterOnlinePlayer(
         int mapId,
         int lineId
 ) {
+    public int resolveTargetNodeId() {
+        return currentNodeId > 0 ? currentNodeId : sectorId;
+    }
 }

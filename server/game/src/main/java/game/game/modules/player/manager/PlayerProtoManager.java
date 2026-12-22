@@ -93,6 +93,7 @@ public final class PlayerProtoManager implements IService {
         DbRole role = player.getDbRole();
         LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(role);
         role.setPower(stats.power());
+
         // 2. 构建用于地图世界引擎初始化或刷新的玩家战斗与外观快照
         return MapPlayerInit.newBuilder()
                 .setRoleId(role.getId())

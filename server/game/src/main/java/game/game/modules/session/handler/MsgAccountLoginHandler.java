@@ -18,6 +18,11 @@ public final class MsgAccountLoginHandler extends AbsPlayerRequestHandler<Sessio
     }
 
     @Override
+    public boolean allowInCrossServer() {
+        return false;
+    }
+
+    @Override
     public void handlePlayerRequest(SessionActor actor, AccountLoginReq request) {
         sessionService.handleSessionAccountLogin(actor, request);
     }

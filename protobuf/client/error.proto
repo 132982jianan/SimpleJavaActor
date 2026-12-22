@@ -23,6 +23,9 @@ enum ErrorCode {
   RoleNameInvalid = 104;     // 角色昵称长度不合法或包含敏感词
   RoleNameDuplicate = 105;   // 当前区服角色昵称已存在
   RoleNotFound = 106;        // 指定角色不存在或不属于当前账号
+  ErrTransferInvalid = 107;  // 跨服传送令牌无效或已过期
+  ErrCrossNotSupported = 108;// 当前跨服节点不支持该操作
+  ErrTransferInProgress = 109;// 角色正在跨服传送中，请稍候
 
   // ==================== 场景、战斗与跨服匹配 (200~299) ====================
   MapNotFound = 200;        // 目标地图或跨服副本不存在

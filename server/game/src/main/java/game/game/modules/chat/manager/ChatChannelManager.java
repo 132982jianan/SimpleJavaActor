@@ -1,14 +1,14 @@
 package game.game.modules.chat.manager;
 
+import game.common.context.NodeContext;
 import game.common.db.DbRole;
 import game.common.modules.chat.config.ChatConfigModule;
 import game.common.modules.id.IdService;
 import game.common.modules.legend.util.LegendTextUtil;
-import game.common.modules.map.MapService;
-import game.common.nacos.NodeId;
 import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.common.time.GameClock;
+import game.game.modules.map.MapService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.model.Player;
@@ -92,6 +92,7 @@ public final class ChatChannelManager implements IService {
                     .setActionType(9)
                     .setRoleId(role.getId())
                     .setSectorId(role.getSectorId())
+                    .setCurrentNodeId(NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : role.getSectorId())
                     .setNickname(role.getNickname())
                     .setHeroId(role.getHeroId())
                     .setSenderTitleId(role.getEquippedTitleId())
@@ -122,16 +123,14 @@ public final class ChatChannelManager implements IService {
                 .setSentAtMillis(nowMillis)
                 .build();
 
-        // 5. 地图频道路由至当前本服或跨服地图节点广播
+        // 5. 地图频道同进程直调当前 MapActor 广播
         if (channel == ChatChannel.ChatMap) {
             MapActorChatAsk chatAsk = MapActorChatAsk.newBuilder()
                     .setMapIndex(player.getCurrentMapIndex())
                     .setRoleId(role.getId())
                     .setMsg(msg)
                     .build();
-            MapActorChatAnswer ans = player.isCurrentCrossMap() && player.getCurrentMapNodeId() > 0
-                    ? Cluster.callMap(new NodeId(player.getCurrentMapNodeId()), stub -> stub.mapChat(chatAsk))
-                    : mapService.mapChat(chatAsk);
+            MapActorChatAnswer ans = mapService.mapChat(chatAsk);
             ErrorCode code = ans != null ? ans.getCode() : ErrorCode.MapNotFound;
             playerService.postToClient(player, ChatSendResp.newBuilder()
                     .setCode(code)
@@ -162,6 +161,7 @@ public final class ChatChannelManager implements IService {
         int limit = req.getLimit() > 0
                 ? Math.min(req.getLimit(), ChatConfigModule.getHistoryLimit())
                 : ChatConfigModule.getHistoryLimit();
+
         // 2. 加锁截取世界频道最近 N 条历史快照
         List<ChatMessage> snapshot = new ArrayList<>();
         if (req.getChannel() == ChatChannel.ChatWorld || req.getChannel() == ChatChannel.ChatUnknown) {
@@ -178,6 +178,7 @@ public final class ChatChannelManager implements IService {
                 historyLock.unlock();
             }
         }
+
         // 3. 回包下发聊天历史记录
         playerService.postToClient(player, ChatHistoryResp.newBuilder()
                 .setCode(ErrorCode.ErrOk)

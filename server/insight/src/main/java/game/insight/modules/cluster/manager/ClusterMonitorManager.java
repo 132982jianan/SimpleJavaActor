@@ -13,6 +13,7 @@ import game.rpc.proto.DaemonNodeStatusAsk;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /*
@@ -20,7 +21,7 @@ import java.util.Map;
  */
 public final class ClusterMonitorManager implements IService {
     /*
-     功能：采集 Nacos 全部注册节点的实时运行指标。
+     功能：采集 Nacos 全部注册节点的实时运行指标（含 game 节点的 NORMAL/CROSS 类型标识）。
      */
     public List<ClusterNodeStatusResponse> callAllDaemonNodeStatus() {
         // 1. 初始化状态采集请求与全集群响应列表
@@ -32,17 +33,22 @@ public final class ClusterMonitorManager implements IService {
             Map<NodeId, NodeInfo> nodeId2DiscoveredNodeInfoMap = NacosServiceDiscovery.getNodes(kind);
             Map<NodeId, RpcResult<DaemonNodeStatusAnswer>> nodeId2StatusResultMap =
                     Cluster.callAllDaemon(kind, stub -> stub.nodeStatus(nodeStatusRequest));
-            // 3. 合并 Nacos 节点元数据与 RPC 实时指标（不可达节点填充错误信息）
+
+            // 3. 合并 Nacos 元数据（含 game 的 NORMAL/CROSS 类型）与 RPC 实时指标
             for (Map.Entry<NodeId, NodeInfo> entry : nodeId2DiscoveredNodeInfoMap.entrySet()) {
                 NodeId nodeId = entry.getKey();
                 NodeInfo nodeInfo = entry.getValue();
                 RpcResult<DaemonNodeStatusAnswer> rpcResult = nodeId2StatusResultMap.get(nodeId);
                 DaemonNodeStatusAnswer statusResponse = rpcResult != null ? rpcResult.getOrNull() : null;
                 int publicPort = nodeInfo.publicWsPort() > 0 ? nodeInfo.publicWsPort() : nodeInfo.publicHttpPort();
+                String serverTypeText = nodeInfo.serverType() != null
+                        ? nodeInfo.serverType().name().toUpperCase(Locale.ROOT)
+                        : null;
                 if (statusResponse != null) {
                     nodeStatuses.add(new ClusterNodeStatusResponse(
                             kind.name(),
                             nodeId.id(),
+                            serverTypeText,
                             nodeInfo.processName(),
                             nodeInfo.privateIp(),
                             nodeInfo.privateRpcPort(),
@@ -66,6 +72,7 @@ public final class ClusterMonitorManager implements IService {
                     nodeStatuses.add(new ClusterNodeStatusResponse(
                             kind.name(),
                             nodeId.id(),
+                            serverTypeText,
                             nodeInfo.processName(),
                             nodeInfo.privateIp(),
                             nodeInfo.privateRpcPort(),
@@ -84,7 +91,8 @@ public final class ClusterMonitorManager implements IService {
                 }
             }
         }
-        // 4. 按节点类型与节点 ID 排序输出巡检结果
+
+        // 4. 按节点类型与节点 ID 排序后输出巡检结果
         nodeStatuses.sort(Comparator.comparing(ClusterNodeStatusResponse::nodeKind)
                 .thenComparingInt(ClusterNodeStatusResponse::nodeId));
         return nodeStatuses;

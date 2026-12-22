@@ -275,10 +275,23 @@ onBeforeUnmount(() => {
     <!-- 底层 2D 传奇实时战斗场景 -->
     <MapCanvas />
 
+    <!-- 跨服直连传送过渡提示 -->
+    <div v-if="store.transferring" class="transfer-overlay">
+      <div class="transfer-card legend-panel">
+        <div class="transfer-title">⚡ {{ store.transferHint || '正在跨服传送中...' }}</div>
+        <div class="transfer-sub">正在建立目标服加密直连并同步角色数据，请稍候</div>
+      </div>
+    </div>
+
     <!-- ==================== 顶部 HUD 栏 ==================== -->
     <header class="top-hud">
       <div class="top-left legend-panel">
-        <span class="sector-chip">{{ store.currentSectorName }}</span>
+        <span v-if="store.isCrossServer" class="cross-chip">
+          跨服{{ store.connectedNodeId > 100 ? store.connectedNodeId - 100 : store.connectedNodeId }}
+        </span>
+        <span class="sector-chip">
+          {{ store.isCrossServer ? `归属:${store.currentSectorName}` : store.currentSectorName }}
+        </span>
         <strong class="map-title">{{ mapCfg?.name ?? `地图#${store.mapId}` }}</strong>
         <button
           v-if="supportsSubLine"
@@ -1624,5 +1637,34 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.transfer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(8, 10, 18, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.transfer-card {
+  padding: 24px 36px;
+  text-align: center;
+  border: 1px solid rgba(251, 191, 36, 0.65);
+}
+
+.transfer-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fde68a;
+  margin-bottom: 8px;
+}
+
+.transfer-sub {
+  font-size: 13px;
+  color: #cbd5e1;
 }
 </style>

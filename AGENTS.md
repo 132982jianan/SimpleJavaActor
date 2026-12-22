@@ -4,7 +4,7 @@
 
 > **项目定位与架构演进**：
 > - 底座范式：纯 **Java 25 LTS 虚拟线程（Virtual Threads，含 JEP 491 彻底修复 `synchronized` Pinning 缺陷）+ `BlockingQueue` 邮箱 + 同步阻塞 I/O** 的分布式 Actor 框架。
-> - 业务形态：**5 服一服一进程（`1服`~`5服`）暗黑鎏金传奇 MMORPG**，复用与深化经典 MMO 地图战斗引擎（A* 寻路 + 灯塔 AOI + 静态地图动态分线 + 战法道 12 技能 + 暴击/闪避/吸血/护盾/毒雾破甲 + 世界 Boss + 屠龙宝刀死亡爆装）与商业级外围系统（跨服组队/换队长、跨服秘境与魔龙副本、任务、邮件、7 日签到、称号、三榜排行、多频道聊天与跑马灯）。
+> - 业务形态：**5 服一服一进程（`1服`~`5服`）暗黑鎏金传奇 MMORPG**，采用 **4 类节点（`portal` / `game` / `center` / `insight`）+ 同构 `game` 进程（`--serverType=normal|cross`）+ 带数据直连切服** 架构，复用与深化经典 MMO 地图战斗引擎（A* 寻路 + 灯塔 AOI + 静态地图动态分线 + 战法道 12 技能 + 暴击/闪避/吸血/护盾/毒雾破甲 + 世界 Boss + 屠龙宝刀死亡爆装）与商业级外围系统（跨服组队/换队长、跨服秘境与魔龙副本、任务、邮件、7 日签到、称号、三榜排行、多频道聊天与跑马灯）。
 
 ---
 
@@ -24,7 +24,7 @@
 | 服务发现与配置 | Nacos 3.1.0 做进程级节点注册发现（`NodeKind + NodeId`）；分层配置 `ConfigLoader`（`conf/{mongo,nacos,net,redis}.yml` 随包内置 + Nacos 配置优先 + 环境变量覆盖） |
 | 数据库与缓存 | MongoDB `5.0.14-focal`（全局账号库 `mmo_global` + 5 服物理隔离库 `mmo_s1`~`mmo_s5`）+ Redis `7.0.15-alpine`（Lettuce 同步命令，分服隔离 ZSet 战力/等级/财富榜、在线快照、分布式时间偏移持久化；固定键名统一由 `RedisKeyEnum` 集中管理，**不使用 Lua 脚本**） |
 | 压测工具 | `server/robot/` 独立加密 WebSocket 5 服传奇 MMO 压测 CLI（拉取 `/servers` 均匀分发至 `1服`~`5服` 登录、创角、进图、移动、施法、聊天与重连，不打入生产部署包） |
-| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 在容器内挂载命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist`，按依赖顺序启停 11 容器全集群（`portal` + `game1`~`game5` + `center` + `map1` + `insight` + `nacos/redis/mongodb`），全部端口由 `deploy/.env` 集中管理 |
+| 部署方式 | 不构建业务镜像，采用华为云 SWR 公共加速镜像 `eclipse-temurin:25-jdk-noble`；`deploy/start.bat` 在容器内挂载命名卷 `simplejavaactor-gradle-cache` 执行测试与 `:server:installDist`，按依赖顺序启停 11 容器全集群（`portal` + `game1`~`game5` + `center` + `cross1` + `insight` + `nacos/redis/mongodb`），全部端口由 `deploy/.env` 集中管理 |
 
 ---
 
@@ -118,22 +118,22 @@ SimpleJavaActor/
 
 ---
 
-## 4. 五类节点职责、端口自增与通信架构
+## 4. 四类节点职责、同构 Game 端口自增与通信架构
 
 ### 4.1 节点角色与端口自增规则
 
-同类型节点按 `--id=<N>`（默认 `1`）自动递增端口：
-- 内部 gRPC 端口：`baseRpcPort + id - 1`
-- 容器对外监听端口：`basePublicPort + id - 1`；Nacos 暴露对外端口：`basePublicPort + portOffset + id - 1`
-- 宿主机默认端口与 `SimpleKtActor` 保持一致（Portal `20000`、Game1/2 `20100`/`20101`、Insight `20900`、RPC `21000`/`21200+`/`21300`/`21400+`/`21500`、Nacos `38080`/`38848`/`39848`、Redis `36379`、MongoDB `37017`），全部经 `deploy/.env` 集中管理，如需与 `SimpleKtActor` 同机并跑仅修改 `.env` 即可。
+同类型节点按 `--id=<N>`（默认 `1`）与 `--serverType=<normal|cross>`（仅 `--kind=game` 支持）自动递增端口，启动参数严格仅支持 `--key=value`：
+- 内部 gRPC 端口：`baseRpcPort + index`（跨服 `cross` 基准 `21400`，`id > 100` 时索引为 `id - 101`）
+- 容器对外监听端口：`basePublicPort + index`（普通服 `20100+`，跨服 `20200+`）；Nacos 暴露对外端口叠加 `portOffset`
+- 全集群端口由 `deploy/.env` 集中管理（Portal `20000`、Game1~5 `20100~20104`、Cross1 `20200`、Insight `20900`、RPC `21000`/`21200+`/`21300`/`21400+`/`21500`、Nacos `38080`/`38848`/`39848`、Redis `36379`、MongoDB `37017`）。
 
 | NodeKind | 实例数 | 对外基准端口 | RPC 基准端口 | 核心职责 | 承载 Actor |
 |---|---|---|---|---|---|
-| `portal` | 唯一（1） | HTTP `20000` | `21000` | 聚合 Nacos 返回 `1服`~`5服` 区服列表与在线/维护状态（`GET /servers`、`GET /game`、`GET /health`） | 无业务 Actor |
-| `game` | 5（`game1`~`game5`，一服一进程） | WS `20100~20104` | `21200~21204` | 账号原子占位与跨服互踢、单服最多 3 角色管理、本服常驻地图多线分流（`map1` 比奇主城安全区 / `map2` 盟重荒野与赤月恶魔）、背包/装备/技能/商店/任务/邮件/7日签到/称号/GM、5 分钟脏存盘、上海逻辑零点跨天广播、本服 Redis 三榜、跨服地图与组队代理 | `SessionActor`、`AccountActor`、`PlayerActor`、`LocalMapActor` |
-| `center` | 唯一（1） | — | `21300` | 1~5 服在线索引与跨服路由（`CenterPlayerService`）、跨服组队与换队长/队聊（`TeamActor`）、跨服魔龙副本匹配（`CrossMatchActor`） | `TeamActor`、`CrossMatchActor` |
-| `map` | N（默认 1：`map1`） | — | `21400+` | 独立跨服地图服：承载常驻跨服公共大世界 `map4` 多线分流（沙巴克跨服秘境 + 暗之魔龙教主）与动态跨服副本 `map3`（魔龙巢穴），复用 `game.common.mapengine` 200ms 实时战斗引擎 | `CrossMapActor` |
-| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群 11 节点状态采集、全集群 Luban 配置表热重载 | 无业务 Actor |
+| `portal` | 唯一（1） | HTTP `20000` | `21000` | 聚合 Nacos 返回 `serverType=normal` 的 `1服`~`5服` 区服列表与 `crossReady`/`crossGameCount` 健康状态（`GET /servers`、`GET /game`、`GET /health`） | 无业务 Actor |
+| `game (normal)` | 5（`game1`~`game5`，`--id=1..5 --serverType=normal`） | WS `20100~20104` | `21200~21204` | 账号原子占位与跨服互踢、单服最多 3 角色管理、本服常驻地图多线分流（`map1` 比奇主城安全区 / `map2` 盟重荒野与赤月恶魔）、背包/装备/技能/商店/任务/邮件/7日签到/称号/GM、5 分钟脏存盘、上海逻辑零点跨天广播、本服 Redis 三榜、跨服主权状态机（`TransferService`） | `SessionActor`、`AccountActor`、`PlayerActor`、`MapActor` |
+| `game (cross)` | N（默认 1：`cross1`，`--id=101 --serverType=cross`） | WS `20200+` | `21400+` | 同构跨服游戏服：仅连接 `mmo_global`、受理一次性 `TransferLoginReq` 直连接入、同进程承载跨服公共大地图 `map4` 多线分流（沙巴克秘境）与动态跨服副本 `map3`（魔龙巢穴），定时/Boss 掉落/下线经 `SyncCrossRoleSnapshot` / `CommitTransferBack` 回写归属本服落库 | `SessionActor`、`AccountActor`、`PlayerActor`、`MapActor` |
+| `center` | 唯一（1） | — | `21300` | 1~5 服与跨服在线索引（区分 `sectorId` 与 `currentNodeId`）、跨服组队与换队长/队聊（`TeamActor`）、跨服魔龙副本匹配与跨服公共图分线调度（`CrossMatchActor`） | `TeamActor`、`CrossMatchActor` |
+| `insight` | 唯一（1） | HTTP `20900` | `21500` | 分布式逻辑时间调整与重置、全集群 11 节点状态采集（区分 `NORMAL`/`CROSS`）、全集群 Luban 配置表热重载 | 无业务 Actor |
 
 ### 4.2 跨进程 `Cluster`（`call` / `post`）与全 Protobuf 通信
 
@@ -152,7 +152,7 @@ SimpleJavaActor/
 
 ## 5. 依赖注入、生命周期与领域分层规范
 
-- **模块根目录唯一入口**：每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`MapStart`、`InsightStart`、`Application`）。
+- **模块根目录唯一入口**：每个 Gradle 模块根包下**仅保留唯一启动类**（`CommonStart`、`PortalStart`、`GameStart`、`CenterStart`、`InsightStart`、`Application`）。
 - **业务领域组织**：业务功能统一按领域组织在 `modules/<领域>/` 下：
   - 领域根包**仅保留唯一的 `XxxService`** 作为对外唯一入口；
   - 子功能实现为 `XxxManager` 放入 `manager/`（协议组装统一放 `manager/XxxProtoManager`）；
@@ -299,7 +299,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
    - 变量名清晰表达业务语义，杜绝 `res`、`req`、`p`、`pid`、`kv`、`client`、`connection` 等脱离上下文的泛化短名。
    - 内存与运行时 `Map` 变量统一采用 `<keyDesc>2<ValueDesc>Map` 命名（如 `actorId2ActorMap`、`playerId2RoomRouteMap`、`serviceClass2InstanceMap`）；MongoDB 文档字段保持简洁 Schema 命名。
    - 在 Actor 邮箱内直接执行消息处理的 Service/Manager 方法统一以 `handle<领域/Actor><动作>` 命名（如 `handleRoomMove`、`handlePlayerReconnect`），与外部投递的 `requestXxx` / `notifyXxx` 明确区分。
-7. **Service / Manager / Rpc 注释规范**：所有 `XxxService`、`XxxManager`、`XxxRpcImpl` 类前与每一个对外方法前必须添加 `/* 功能：... */` 多行块注释。
+7. **Service / Manager / Rpc 注释规范**：所有 `XxxService`、`XxxManager`、`XxxRpcImpl` 类前与每一个对外方法前必须添加 `/* 功能：... */` 多行块注释；多步骤方法体内必须按 `// 1. ...`、`// 2. ...`、`// 3. ...` 划分逻辑步骤，且每个步骤注释（`// 2.` 及以后）上方必须保留一个空行，避免代码过于密集。
 8. **脚本零绝对路径**：`protobuf/导出协议.bat`、`excel/导出配置.bat`、`deploy/start.bat`、`deploy/stop.bat` 全部基于 `%~dp0` 相对路径解析，严禁硬编码本机绝对路径。
 9. **Git 提交规范**：所有 Git `commit message` 统一使用简洁清晰的中文（如 `新增：`、`修复：`、`优化：`、`重构：`、`文档：`）。
 

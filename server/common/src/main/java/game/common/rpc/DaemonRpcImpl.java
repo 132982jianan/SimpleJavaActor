@@ -84,6 +84,7 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
         // 1. 获取当前节点信息并将目标逻辑时间偏移应用到本机时钟
         NodeInfo node = currentNodeInfo();
         boolean applied = gameTimeService.applyNodeOffset(request.getOffsetMillis(), request.getForceReset());
+
         // 2. 记录同步日志并返回本节点最新时钟状态响应
         logger.info(
                 "收到分布式时间同步: node={}, targetOffset={}, forceReset={}, applied={}, dayKey={}",
@@ -109,6 +110,7 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
         Runtime runtime = Runtime.getRuntime();
         long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
         long maxMb = runtime.maxMemory() / (1024L * 1024L);
+
         // 2. 结合当前物理与逻辑时间组装巡检状态回包
         return DaemonNodeStatusAnswer.newBuilder()
                 .setNodeKind(node != null ? node.kind().name() : "unknown")
@@ -129,6 +131,7 @@ public final class DaemonRpcImpl extends DaemonRpcServiceGrpc.DaemonRpcServiceIm
         NodeInfo node = currentNodeInfo();
         try {
             configService.reload();
+
             // 2. 重载成功返回确认响应，失败时捕获异常并上报错误原因
             return DaemonReloadConfigAnswer.newBuilder()
                     .setNodeKind(node != null ? node.kind().name() : "unknown")

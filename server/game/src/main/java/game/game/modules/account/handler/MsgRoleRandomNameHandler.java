@@ -18,6 +18,11 @@ public final class MsgRoleRandomNameHandler extends AbsPlayerRequestHandler<Acco
     }
 
     @Override
+    public boolean allowInCrossServer() {
+        return false;
+    }
+
+    @Override
     public void handlePlayerRequest(AccountActor actor, RoleRandomNameReq request) {
         accountService.handleRoleRandomName(actor, request);
     }

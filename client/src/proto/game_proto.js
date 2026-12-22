@@ -507,6 +507,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -624,6 +627,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -1341,6 +1356,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -1473,6 +1491,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -2778,6 +2808,9 @@ export const proto = $root.proto = (() => {
      * @property {number} RoleNameInvalid=104 RoleNameInvalid value
      * @property {number} RoleNameDuplicate=105 RoleNameDuplicate value
      * @property {number} RoleNotFound=106 RoleNotFound value
+     * @property {number} ErrTransferInvalid=107 ErrTransferInvalid value
+     * @property {number} ErrCrossNotSupported=108 ErrCrossNotSupported value
+     * @property {number} ErrTransferInProgress=109 ErrTransferInProgress value
      * @property {number} MapNotFound=200 MapNotFound value
      * @property {number} MapDoorTooFar=201 MapDoorTooFar value
      * @property {number} MapSafeZoneNoPk=202 MapSafeZoneNoPk value
@@ -2828,6 +2861,9 @@ export const proto = $root.proto = (() => {
         values[valuesById[104] = "RoleNameInvalid"] = 104;
         values[valuesById[105] = "RoleNameDuplicate"] = 105;
         values[valuesById[106] = "RoleNotFound"] = 106;
+        values[valuesById[107] = "ErrTransferInvalid"] = 107;
+        values[valuesById[108] = "ErrCrossNotSupported"] = 108;
+        values[valuesById[109] = "ErrTransferInProgress"] = 109;
         values[valuesById[200] = "MapNotFound"] = 200;
         values[valuesById[201] = "MapDoorTooFar"] = 201;
         values[valuesById[202] = "MapSafeZoneNoPk"] = 202;
@@ -3058,12 +3094,15 @@ export const proto = $root.proto = (() => {
                 case 110:
                 case 111:
                 case 112:
+                case 113:
+                case 114:
                 case 150:
                 case 152:
                 case 154:
                 case 156:
                 case 158:
                 case 162:
+                case 164:
                 case 201:
                 case 202:
                 case 203:
@@ -3240,6 +3279,14 @@ export const proto = $root.proto = (() => {
             case 112:
                 message.msgId = 112;
                 break;
+            case "MsgTransferLoginReq":
+            case 113:
+                message.msgId = 113;
+                break;
+            case "MsgTransferLoginResp":
+            case 114:
+                message.msgId = 114;
+                break;
             case "MsgAccountFailPush":
             case 150:
                 message.msgId = 150;
@@ -3263,6 +3310,10 @@ export const proto = $root.proto = (() => {
             case "MsgPlayerDayChangedPush":
             case 162:
                 message.msgId = 162;
+                break;
+            case "MsgCrossTransferPush":
+            case 164:
+                message.msgId = 164;
                 break;
             case "MsgMapEnterReq":
             case 201:
@@ -7534,12 +7585,15 @@ export const proto = $root.proto = (() => {
      * @property {number} MsgRoleRandomNameResp=110 MsgRoleRandomNameResp value
      * @property {number} MsgPlayerLoginReq=111 MsgPlayerLoginReq value
      * @property {number} MsgPlayerLoginResp=112 MsgPlayerLoginResp value
+     * @property {number} MsgTransferLoginReq=113 MsgTransferLoginReq value
+     * @property {number} MsgTransferLoginResp=114 MsgTransferLoginResp value
      * @property {number} MsgAccountFailPush=150 MsgAccountFailPush value
      * @property {number} MsgAccountLogoutPush=152 MsgAccountLogoutPush value
      * @property {number} MsgPlayerLoginFinishPush=154 MsgPlayerLoginFinishPush value
      * @property {number} MsgPlayerInfoPush=156 MsgPlayerInfoPush value
      * @property {number} MsgGameTimeSyncPush=158 MsgGameTimeSyncPush value
      * @property {number} MsgPlayerDayChangedPush=162 MsgPlayerDayChangedPush value
+     * @property {number} MsgCrossTransferPush=164 MsgCrossTransferPush value
      * @property {number} MsgMapEnterReq=201 MsgMapEnterReq value
      * @property {number} MsgMapEnterResp=202 MsgMapEnterResp value
      * @property {number} MsgMapMoveReq=203 MsgMapMoveReq value
@@ -7647,12 +7701,15 @@ export const proto = $root.proto = (() => {
         values[valuesById[110] = "MsgRoleRandomNameResp"] = 110;
         values[valuesById[111] = "MsgPlayerLoginReq"] = 111;
         values[valuesById[112] = "MsgPlayerLoginResp"] = 112;
+        values[valuesById[113] = "MsgTransferLoginReq"] = 113;
+        values[valuesById[114] = "MsgTransferLoginResp"] = 114;
         values[valuesById[150] = "MsgAccountFailPush"] = 150;
         values[valuesById[152] = "MsgAccountLogoutPush"] = 152;
         values[valuesById[154] = "MsgPlayerLoginFinishPush"] = 154;
         values[valuesById[156] = "MsgPlayerInfoPush"] = 156;
         values[valuesById[158] = "MsgGameTimeSyncPush"] = 158;
         values[valuesById[162] = "MsgPlayerDayChangedPush"] = 162;
+        values[valuesById[164] = "MsgCrossTransferPush"] = 164;
         values[valuesById[201] = "MsgMapEnterReq"] = 201;
         values[valuesById[202] = "MsgMapEnterResp"] = 202;
         values[valuesById[203] = "MsgMapMoveReq"] = 203;
@@ -9401,6 +9458,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -9518,6 +9578,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -10174,6 +10246,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -10289,6 +10364,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -11472,6 +11559,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -11595,6 +11685,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -11826,6 +11928,1300 @@ export const proto = $root.proto = (() => {
         };
 
         return PlayerLoginResp;
+    })();
+
+    proto.TransferLoginReq = (function() {
+
+        /**
+         * Properties of a TransferLoginReq.
+         * @memberof proto
+         * @interface ITransferLoginReq
+         * @property {string|null} [transferToken] TransferLoginReq transferToken
+         * @property {number|Long|null} [roleId] TransferLoginReq roleId
+         */
+
+        /**
+         * Constructs a new TransferLoginReq.
+         * @memberof proto
+         * @classdesc Represents a TransferLoginReq.
+         * @implements ITransferLoginReq
+         * @constructor
+         * @param {proto.ITransferLoginReq=} [properties] Properties to set
+         */
+        function TransferLoginReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * TransferLoginReq transferToken.
+         * @member {string} transferToken
+         * @memberof proto.TransferLoginReq
+         * @instance
+         */
+        TransferLoginReq.prototype.transferToken = "";
+
+        /**
+         * TransferLoginReq roleId.
+         * @member {number|Long} roleId
+         * @memberof proto.TransferLoginReq
+         * @instance
+         */
+        TransferLoginReq.prototype.roleId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * Creates a new TransferLoginReq instance using the specified properties.
+         * @function create
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {proto.ITransferLoginReq=} [properties] Properties to set
+         * @returns {proto.TransferLoginReq} TransferLoginReq instance
+         */
+        TransferLoginReq.create = function create(properties) {
+            return new TransferLoginReq(properties);
+        };
+
+        /**
+         * Encodes the specified TransferLoginReq message. Does not implicitly {@link proto.TransferLoginReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {proto.ITransferLoginReq} message TransferLoginReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TransferLoginReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.transferToken);
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int64(message.roleId);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified TransferLoginReq message, length delimited. Does not implicitly {@link proto.TransferLoginReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {proto.ITransferLoginReq} message TransferLoginReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TransferLoginReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a TransferLoginReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.TransferLoginReq} TransferLoginReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TransferLoginReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.TransferLoginReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.transferToken = reader.string();
+                        break;
+                    }
+                case 2: {
+                        message.roleId = reader.int64();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a TransferLoginReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.TransferLoginReq} TransferLoginReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TransferLoginReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a TransferLoginReq message.
+         * @function verify
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        TransferLoginReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                if (!$util.isString(message.transferToken))
+                    return "transferToken: string expected";
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                if (!$util.isInteger(message.roleId) && !(message.roleId && $util.isInteger(message.roleId.low) && $util.isInteger(message.roleId.high)))
+                    return "roleId: integer|Long expected";
+            return null;
+        };
+
+        /**
+         * Creates a TransferLoginReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.TransferLoginReq} TransferLoginReq
+         */
+        TransferLoginReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.TransferLoginReq)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.TransferLoginReq: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.TransferLoginReq();
+            if (object.transferToken != null)
+                message.transferToken = String(object.transferToken);
+            if (object.roleId != null)
+                if ($util.Long)
+                    message.roleId = $util.Long.fromValue(object.roleId, false);
+                else if (typeof object.roleId === "string")
+                    message.roleId = parseInt(object.roleId, 10);
+                else if (typeof object.roleId === "number")
+                    message.roleId = object.roleId;
+                else if (typeof object.roleId === "object")
+                    message.roleId = new $util.LongBits(object.roleId.low >>> 0, object.roleId.high >>> 0).toNumber();
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a TransferLoginReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {proto.TransferLoginReq} message TransferLoginReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        TransferLoginReq.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.transferToken = "";
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.roleId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.roleId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+            }
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                object.transferToken = message.transferToken;
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.roleId = typeof message.roleId === "number" ? BigInt(message.roleId) : $util.Long.fromBits(message.roleId.low >>> 0, message.roleId.high >>> 0, false).toBigInt();
+                else if (typeof message.roleId === "number")
+                    object.roleId = options.longs === String ? String(message.roleId) : message.roleId;
+                else
+                    object.roleId = options.longs === String ? $util.Long.prototype.toString.call(message.roleId) : options.longs === Number ? new $util.LongBits(message.roleId.low >>> 0, message.roleId.high >>> 0).toNumber() : message.roleId;
+            return object;
+        };
+
+        /**
+         * Converts this TransferLoginReq to JSON.
+         * @function toJSON
+         * @memberof proto.TransferLoginReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        TransferLoginReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for TransferLoginReq
+         * @function getTypeUrl
+         * @memberof proto.TransferLoginReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        TransferLoginReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.TransferLoginReq";
+        };
+
+        return TransferLoginReq;
+    })();
+
+    proto.TransferLoginResp = (function() {
+
+        /**
+         * Properties of a TransferLoginResp.
+         * @memberof proto
+         * @interface ITransferLoginResp
+         * @property {proto.ErrorCode|null} [code] TransferLoginResp code
+         * @property {proto.IPlayerDetail|null} [player] TransferLoginResp player
+         * @property {number|null} [sectorId] TransferLoginResp sectorId
+         * @property {number|Long|null} [serverTime] TransferLoginResp serverTime
+         * @property {boolean|null} [isCrossServer] TransferLoginResp isCrossServer
+         */
+
+        /**
+         * Constructs a new TransferLoginResp.
+         * @memberof proto
+         * @classdesc Represents a TransferLoginResp.
+         * @implements ITransferLoginResp
+         * @constructor
+         * @param {proto.ITransferLoginResp=} [properties] Properties to set
+         */
+        function TransferLoginResp(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * TransferLoginResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.TransferLoginResp
+         * @instance
+         */
+        TransferLoginResp.prototype.code = 0;
+
+        /**
+         * TransferLoginResp player.
+         * @member {proto.IPlayerDetail|null|undefined} player
+         * @memberof proto.TransferLoginResp
+         * @instance
+         */
+        TransferLoginResp.prototype.player = null;
+
+        /**
+         * TransferLoginResp sectorId.
+         * @member {number} sectorId
+         * @memberof proto.TransferLoginResp
+         * @instance
+         */
+        TransferLoginResp.prototype.sectorId = 0;
+
+        /**
+         * TransferLoginResp serverTime.
+         * @member {number|Long} serverTime
+         * @memberof proto.TransferLoginResp
+         * @instance
+         */
+        TransferLoginResp.prototype.serverTime = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * TransferLoginResp isCrossServer.
+         * @member {boolean} isCrossServer
+         * @memberof proto.TransferLoginResp
+         * @instance
+         */
+        TransferLoginResp.prototype.isCrossServer = false;
+
+        /**
+         * Creates a new TransferLoginResp instance using the specified properties.
+         * @function create
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {proto.ITransferLoginResp=} [properties] Properties to set
+         * @returns {proto.TransferLoginResp} TransferLoginResp instance
+         */
+        TransferLoginResp.create = function create(properties) {
+            return new TransferLoginResp(properties);
+        };
+
+        /**
+         * Encodes the specified TransferLoginResp message. Does not implicitly {@link proto.TransferLoginResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {proto.ITransferLoginResp} message TransferLoginResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TransferLoginResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.player != null && Object.hasOwnProperty.call(message, "player"))
+                $root.proto.PlayerDetail.encode(message.player, writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
+            if (message.sectorId != null && Object.hasOwnProperty.call(message, "sectorId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.sectorId);
+            if (message.serverTime != null && Object.hasOwnProperty.call(message, "serverTime"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int64(message.serverTime);
+            if (message.isCrossServer != null && Object.hasOwnProperty.call(message, "isCrossServer"))
+                writer.uint32(/* id 5, wireType 0 =*/40).bool(message.isCrossServer);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified TransferLoginResp message, length delimited. Does not implicitly {@link proto.TransferLoginResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {proto.ITransferLoginResp} message TransferLoginResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        TransferLoginResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a TransferLoginResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.TransferLoginResp} TransferLoginResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TransferLoginResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.TransferLoginResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.player = $root.proto.PlayerDetail.decode(reader, reader.uint32(), undefined, long + 1);
+                        break;
+                    }
+                case 3: {
+                        message.sectorId = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.serverTime = reader.int64();
+                        break;
+                    }
+                case 5: {
+                        message.isCrossServer = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a TransferLoginResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.TransferLoginResp} TransferLoginResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        TransferLoginResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a TransferLoginResp message.
+         * @function verify
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        TransferLoginResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 107:
+                case 108:
+                case 109:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.player != null && Object.hasOwnProperty.call(message, "player")) {
+                let error = $root.proto.PlayerDetail.verify(message.player, long + 1);
+                if (error)
+                    return "player." + error;
+            }
+            if (message.sectorId != null && Object.hasOwnProperty.call(message, "sectorId"))
+                if (!$util.isInteger(message.sectorId))
+                    return "sectorId: integer expected";
+            if (message.serverTime != null && Object.hasOwnProperty.call(message, "serverTime"))
+                if (!$util.isInteger(message.serverTime) && !(message.serverTime && $util.isInteger(message.serverTime.low) && $util.isInteger(message.serverTime.high)))
+                    return "serverTime: integer|Long expected";
+            if (message.isCrossServer != null && Object.hasOwnProperty.call(message, "isCrossServer"))
+                if (typeof message.isCrossServer !== "boolean")
+                    return "isCrossServer: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a TransferLoginResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.TransferLoginResp} TransferLoginResp
+         */
+        TransferLoginResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.TransferLoginResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.TransferLoginResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.TransferLoginResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.player != null) {
+                if (!$util.isObject(object.player))
+                    throw TypeError(".proto.TransferLoginResp.player: object expected");
+                message.player = $root.proto.PlayerDetail.fromObject(object.player, long + 1);
+            }
+            if (object.sectorId != null)
+                message.sectorId = object.sectorId | 0;
+            if (object.serverTime != null)
+                if ($util.Long)
+                    message.serverTime = $util.Long.fromValue(object.serverTime, false);
+                else if (typeof object.serverTime === "string")
+                    message.serverTime = parseInt(object.serverTime, 10);
+                else if (typeof object.serverTime === "number")
+                    message.serverTime = object.serverTime;
+                else if (typeof object.serverTime === "object")
+                    message.serverTime = new $util.LongBits(object.serverTime.low >>> 0, object.serverTime.high >>> 0).toNumber();
+            if (object.isCrossServer != null)
+                message.isCrossServer = Boolean(object.isCrossServer);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a TransferLoginResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {proto.TransferLoginResp} message TransferLoginResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        TransferLoginResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.code = options.enums === String ? "ErrOk" : 0;
+                object.player = null;
+                object.sectorId = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.serverTime = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.serverTime = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.isCrossServer = false;
+            }
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.player != null && Object.hasOwnProperty.call(message, "player"))
+                object.player = $root.proto.PlayerDetail.toObject(message.player, options, q + 1);
+            if (message.sectorId != null && Object.hasOwnProperty.call(message, "sectorId"))
+                object.sectorId = message.sectorId;
+            if (message.serverTime != null && Object.hasOwnProperty.call(message, "serverTime"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.serverTime = typeof message.serverTime === "number" ? BigInt(message.serverTime) : $util.Long.fromBits(message.serverTime.low >>> 0, message.serverTime.high >>> 0, false).toBigInt();
+                else if (typeof message.serverTime === "number")
+                    object.serverTime = options.longs === String ? String(message.serverTime) : message.serverTime;
+                else
+                    object.serverTime = options.longs === String ? $util.Long.prototype.toString.call(message.serverTime) : options.longs === Number ? new $util.LongBits(message.serverTime.low >>> 0, message.serverTime.high >>> 0).toNumber() : message.serverTime;
+            if (message.isCrossServer != null && Object.hasOwnProperty.call(message, "isCrossServer"))
+                object.isCrossServer = message.isCrossServer;
+            return object;
+        };
+
+        /**
+         * Converts this TransferLoginResp to JSON.
+         * @function toJSON
+         * @memberof proto.TransferLoginResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        TransferLoginResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for TransferLoginResp
+         * @function getTypeUrl
+         * @memberof proto.TransferLoginResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        TransferLoginResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.TransferLoginResp";
+        };
+
+        return TransferLoginResp;
+    })();
+
+    proto.CrossTransferPush = (function() {
+
+        /**
+         * Properties of a CrossTransferPush.
+         * @memberof proto
+         * @interface ICrossTransferPush
+         * @property {string|null} [targetWsUrl] CrossTransferPush targetWsUrl
+         * @property {string|null} [transferToken] CrossTransferPush transferToken
+         * @property {number|Long|null} [roleId] CrossTransferPush roleId
+         * @property {number|null} [targetNodeId] CrossTransferPush targetNodeId
+         * @property {number|null} [targetMapId] CrossTransferPush targetMapId
+         * @property {number|null} [targetLineId] CrossTransferPush targetLineId
+         * @property {boolean|null} [isCross] CrossTransferPush isCross
+         */
+
+        /**
+         * Constructs a new CrossTransferPush.
+         * @memberof proto
+         * @classdesc Represents a CrossTransferPush.
+         * @implements ICrossTransferPush
+         * @constructor
+         * @param {proto.ICrossTransferPush=} [properties] Properties to set
+         */
+        function CrossTransferPush(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * CrossTransferPush targetWsUrl.
+         * @member {string} targetWsUrl
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.targetWsUrl = "";
+
+        /**
+         * CrossTransferPush transferToken.
+         * @member {string} transferToken
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.transferToken = "";
+
+        /**
+         * CrossTransferPush roleId.
+         * @member {number|Long} roleId
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.roleId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * CrossTransferPush targetNodeId.
+         * @member {number} targetNodeId
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.targetNodeId = 0;
+
+        /**
+         * CrossTransferPush targetMapId.
+         * @member {number} targetMapId
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.targetMapId = 0;
+
+        /**
+         * CrossTransferPush targetLineId.
+         * @member {number} targetLineId
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.targetLineId = 0;
+
+        /**
+         * CrossTransferPush isCross.
+         * @member {boolean} isCross
+         * @memberof proto.CrossTransferPush
+         * @instance
+         */
+        CrossTransferPush.prototype.isCross = false;
+
+        /**
+         * Creates a new CrossTransferPush instance using the specified properties.
+         * @function create
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {proto.ICrossTransferPush=} [properties] Properties to set
+         * @returns {proto.CrossTransferPush} CrossTransferPush instance
+         */
+        CrossTransferPush.create = function create(properties) {
+            return new CrossTransferPush(properties);
+        };
+
+        /**
+         * Encodes the specified CrossTransferPush message. Does not implicitly {@link proto.CrossTransferPush.verify|verify} messages.
+         * @function encode
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {proto.ICrossTransferPush} message CrossTransferPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CrossTransferPush.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.targetWsUrl != null && Object.hasOwnProperty.call(message, "targetWsUrl"))
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.targetWsUrl);
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.transferToken);
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int64(message.roleId);
+            if (message.targetNodeId != null && Object.hasOwnProperty.call(message, "targetNodeId"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.targetNodeId);
+            if (message.targetMapId != null && Object.hasOwnProperty.call(message, "targetMapId"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.targetMapId);
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.targetLineId);
+            if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
+                writer.uint32(/* id 7, wireType 0 =*/56).bool(message.isCross);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified CrossTransferPush message, length delimited. Does not implicitly {@link proto.CrossTransferPush.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {proto.ICrossTransferPush} message CrossTransferPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        CrossTransferPush.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a CrossTransferPush message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.CrossTransferPush} CrossTransferPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CrossTransferPush.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.CrossTransferPush();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.targetWsUrl = reader.string();
+                        break;
+                    }
+                case 2: {
+                        message.transferToken = reader.string();
+                        break;
+                    }
+                case 3: {
+                        message.roleId = reader.int64();
+                        break;
+                    }
+                case 4: {
+                        message.targetNodeId = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        message.targetMapId = reader.int32();
+                        break;
+                    }
+                case 6: {
+                        message.targetLineId = reader.int32();
+                        break;
+                    }
+                case 7: {
+                        message.isCross = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a CrossTransferPush message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.CrossTransferPush} CrossTransferPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        CrossTransferPush.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a CrossTransferPush message.
+         * @function verify
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        CrossTransferPush.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.targetWsUrl != null && Object.hasOwnProperty.call(message, "targetWsUrl"))
+                if (!$util.isString(message.targetWsUrl))
+                    return "targetWsUrl: string expected";
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                if (!$util.isString(message.transferToken))
+                    return "transferToken: string expected";
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                if (!$util.isInteger(message.roleId) && !(message.roleId && $util.isInteger(message.roleId.low) && $util.isInteger(message.roleId.high)))
+                    return "roleId: integer|Long expected";
+            if (message.targetNodeId != null && Object.hasOwnProperty.call(message, "targetNodeId"))
+                if (!$util.isInteger(message.targetNodeId))
+                    return "targetNodeId: integer expected";
+            if (message.targetMapId != null && Object.hasOwnProperty.call(message, "targetMapId"))
+                if (!$util.isInteger(message.targetMapId))
+                    return "targetMapId: integer expected";
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                if (!$util.isInteger(message.targetLineId))
+                    return "targetLineId: integer expected";
+            if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
+                if (typeof message.isCross !== "boolean")
+                    return "isCross: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a CrossTransferPush message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.CrossTransferPush} CrossTransferPush
+         */
+        CrossTransferPush.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.CrossTransferPush)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.CrossTransferPush: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.CrossTransferPush();
+            if (object.targetWsUrl != null)
+                message.targetWsUrl = String(object.targetWsUrl);
+            if (object.transferToken != null)
+                message.transferToken = String(object.transferToken);
+            if (object.roleId != null)
+                if ($util.Long)
+                    message.roleId = $util.Long.fromValue(object.roleId, false);
+                else if (typeof object.roleId === "string")
+                    message.roleId = parseInt(object.roleId, 10);
+                else if (typeof object.roleId === "number")
+                    message.roleId = object.roleId;
+                else if (typeof object.roleId === "object")
+                    message.roleId = new $util.LongBits(object.roleId.low >>> 0, object.roleId.high >>> 0).toNumber();
+            if (object.targetNodeId != null)
+                message.targetNodeId = object.targetNodeId | 0;
+            if (object.targetMapId != null)
+                message.targetMapId = object.targetMapId | 0;
+            if (object.targetLineId != null)
+                message.targetLineId = object.targetLineId | 0;
+            if (object.isCross != null)
+                message.isCross = Boolean(object.isCross);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a CrossTransferPush message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {proto.CrossTransferPush} message CrossTransferPush
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        CrossTransferPush.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.targetWsUrl = "";
+                object.transferToken = "";
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.roleId = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.roleId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.targetNodeId = 0;
+                object.targetMapId = 0;
+                object.targetLineId = 0;
+                object.isCross = false;
+            }
+            if (message.targetWsUrl != null && Object.hasOwnProperty.call(message, "targetWsUrl"))
+                object.targetWsUrl = message.targetWsUrl;
+            if (message.transferToken != null && Object.hasOwnProperty.call(message, "transferToken"))
+                object.transferToken = message.transferToken;
+            if (message.roleId != null && Object.hasOwnProperty.call(message, "roleId"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.roleId = typeof message.roleId === "number" ? BigInt(message.roleId) : $util.Long.fromBits(message.roleId.low >>> 0, message.roleId.high >>> 0, false).toBigInt();
+                else if (typeof message.roleId === "number")
+                    object.roleId = options.longs === String ? String(message.roleId) : message.roleId;
+                else
+                    object.roleId = options.longs === String ? $util.Long.prototype.toString.call(message.roleId) : options.longs === Number ? new $util.LongBits(message.roleId.low >>> 0, message.roleId.high >>> 0).toNumber() : message.roleId;
+            if (message.targetNodeId != null && Object.hasOwnProperty.call(message, "targetNodeId"))
+                object.targetNodeId = message.targetNodeId;
+            if (message.targetMapId != null && Object.hasOwnProperty.call(message, "targetMapId"))
+                object.targetMapId = message.targetMapId;
+            if (message.targetLineId != null && Object.hasOwnProperty.call(message, "targetLineId"))
+                object.targetLineId = message.targetLineId;
+            if (message.isCross != null && Object.hasOwnProperty.call(message, "isCross"))
+                object.isCross = message.isCross;
+            return object;
+        };
+
+        /**
+         * Converts this CrossTransferPush to JSON.
+         * @function toJSON
+         * @memberof proto.CrossTransferPush
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        CrossTransferPush.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for CrossTransferPush
+         * @function getTypeUrl
+         * @memberof proto.CrossTransferPush
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        CrossTransferPush.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.CrossTransferPush";
+        };
+
+        return CrossTransferPush;
     })();
 
     proto.GameTimeSyncPush = (function() {
@@ -12277,6 +13673,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -12392,6 +13791,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -14359,6 +15770,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -14512,6 +15926,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -15284,6 +16710,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -15396,6 +16825,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -16097,6 +17538,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -16212,6 +17656,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -16895,6 +18351,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -17016,6 +18475,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -17678,6 +19149,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -17796,6 +19270,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -18558,6 +20044,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -18699,6 +20188,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -19395,6 +20896,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -19510,6 +21014,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -20094,6 +21610,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -20206,6 +21725,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -20897,6 +22428,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -21024,6 +22558,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -21730,6 +23276,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -21860,6 +23409,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -22593,6 +24154,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -22717,6 +24281,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -29502,6 +31078,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -29640,6 +31219,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -30778,6 +32369,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -30890,6 +32484,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -31530,6 +33136,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -31642,6 +33251,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -32258,6 +33879,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -32370,6 +33994,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -32986,6 +34622,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -33098,6 +34737,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -33729,6 +35380,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -33844,6 +35498,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -34481,6 +36147,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -34596,6 +36265,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -35242,6 +36923,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -35354,6 +37038,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -36009,6 +37705,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -36124,6 +37823,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -36777,6 +38488,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -36892,6 +38606,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -37529,6 +39255,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -37644,6 +39373,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -38247,6 +39988,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -38368,6 +40112,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -39074,6 +40830,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -39193,6 +40952,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -39866,6 +41637,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -39981,6 +41755,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -40611,6 +42397,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -40731,6 +42520,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -41376,6 +43177,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -41491,6 +43295,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -42642,6 +44458,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -42763,6 +44582,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -43435,6 +45266,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -43552,6 +45386,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -44208,6 +46054,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -44325,6 +46174,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -44912,6 +46773,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -45024,6 +46888,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -45656,6 +47532,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -45768,6 +47647,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -46400,6 +48291,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -46512,6 +48406,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -47168,6 +49074,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -47280,6 +49189,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:
@@ -47951,6 +49872,9 @@ export const proto = $root.proto = (() => {
                 case 104:
                 case 105:
                 case 106:
+                case 107:
+                case 108:
+                case 109:
                 case 200:
                 case 201:
                 case 202:
@@ -48068,6 +49992,18 @@ export const proto = $root.proto = (() => {
             case "RoleNotFound":
             case 106:
                 message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
                 break;
             case "MapNotFound":
             case 200:

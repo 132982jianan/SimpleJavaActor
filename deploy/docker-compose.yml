@@ -75,14 +75,16 @@ services:
     ports:
       - "${HOST_PORT_CENTER_RPC}:21300"
 
-  map1:
+  # 跨服同构 Game 节点（--serverType=cross，承载跨服公共图 map4 沙巴克秘境与跨服动态副本 map3 魔龙巢穴，直连 WS 20200）
+  cross1:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=map --id=1
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=101 --serverType=cross
     environment:
       - TZ=${CONTAINER_TIMEZONE}
-      - RPC_CONFIG_PRIVATE_IP=map1
+      - RPC_CONFIG_PRIVATE_IP=cross1
     ports:
-      - "${HOST_PORT_MAP1_RPC}:21400"
+      - "${HOST_PORT_CROSS1}:20200"
+      - "${HOST_PORT_CROSS1_RPC}:21400"
 
   insight:
     <<: *java-node
@@ -94,10 +96,10 @@ services:
       - "${HOST_PORT_INSIGHT}:20900"
       - "${HOST_PORT_INSIGHT_RPC}:21500"
 
-  # 5 个独立区服进程（1服 ~ 5服，一服一进程，独立 Mongo 库 mmo_s1~mmo_s5）
+  # 5 个独立区服进程（1服 ~ 5服，--serverType=normal，独立 Mongo 库 mmo_s1~mmo_s5）
   game1:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=1
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=1 --serverType=normal
     environment:
       - TZ=${CONTAINER_TIMEZONE}
       - RPC_CONFIG_PRIVATE_IP=game1
@@ -107,7 +109,7 @@ services:
 
   game2:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=2
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=2 --serverType=normal
     environment:
       - TZ=${CONTAINER_TIMEZONE}
       - RPC_CONFIG_PRIVATE_IP=game2
@@ -117,7 +119,7 @@ services:
 
   game3:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=3
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=3 --serverType=normal
     environment:
       - TZ=${CONTAINER_TIMEZONE}
       - RPC_CONFIG_PRIVATE_IP=game3
@@ -127,7 +129,7 @@ services:
 
   game4:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=4
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=4 --serverType=normal
     environment:
       - TZ=${CONTAINER_TIMEZONE}
       - RPC_CONFIG_PRIVATE_IP=game4
@@ -137,7 +139,7 @@ services:
 
   game5:
     <<: *java-node
-    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=5
+    command: java -Xms64m -Xmx256m --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Dlog.console.level=INFO -jar ../lib/server.jar --kind=game --id=5 --serverType=normal
     environment:
       - TZ=${CONTAINER_TIMEZONE}
       - RPC_CONFIG_PRIVATE_IP=game5

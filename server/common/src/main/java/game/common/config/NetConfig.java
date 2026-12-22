@@ -1,6 +1,7 @@
 package game.common.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import game.common.nacos.GameServerType;
 import game.common.nacos.NodeId;
 import game.common.nacos.NodeKind;
 import java.net.Inet4Address;
@@ -11,7 +12,7 @@ import java.util.Enumeration;
 import java.util.List;
 
 /*
- 功能：节点网络与端口基准配置，按同类型节点 --id 自增端口。
+ 功能：节点网络与端口基准配置，按节点类型、serverType 与 --id 自增端口。
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class NetConfig {
@@ -22,8 +23,9 @@ public class NetConfig {
     private int portalRpcBasePort = 21000;
     private int gameWsBasePort = 20100;
     private int gameRpcBasePort = 21200;
+    private int crossGameWsBasePort = 20200;
+    private int crossGameRpcBasePort = 21400;
     private int centerRpcBasePort = 21300;
-    private int mapRpcBasePort = 21400;
     private int insightHttpBasePort = 20900;
     private int insightRpcBasePort = 21500;
 
@@ -86,20 +88,28 @@ public class NetConfig {
         this.gameRpcBasePort = gameRpcBasePort;
     }
 
+    public int getCrossGameWsBasePort() {
+        return crossGameWsBasePort;
+    }
+
+    public void setCrossGameWsBasePort(int crossGameWsBasePort) {
+        this.crossGameWsBasePort = crossGameWsBasePort;
+    }
+
+    public int getCrossGameRpcBasePort() {
+        return crossGameRpcBasePort;
+    }
+
+    public void setCrossGameRpcBasePort(int crossGameRpcBasePort) {
+        this.crossGameRpcBasePort = crossGameRpcBasePort;
+    }
+
     public int getCenterRpcBasePort() {
         return centerRpcBasePort;
     }
 
     public void setCenterRpcBasePort(int centerRpcBasePort) {
         this.centerRpcBasePort = centerRpcBasePort;
-    }
-
-    public int getMapRpcBasePort() {
-        return mapRpcBasePort;
-    }
-
-    public void setMapRpcBasePort(int mapRpcBasePort) {
-        this.mapRpcBasePort = mapRpcBasePort;
     }
 
     public int getInsightHttpBasePort() {
@@ -147,20 +157,37 @@ public class NetConfig {
         }
     }
 
+    public static int resolveCrossPortIndex(NodeId nodeId) {
+        return nodeId.id() > 100 ? nodeId.id() - 101 : nodeId.id() - 1;
+    }
+
     public int rpcPort(NodeKind kind, NodeId nodeId) {
+        return rpcPort(kind, nodeId, kind == NodeKind.game ? GameServerType.normal : null);
+    }
+
+    public int rpcPort(NodeKind kind, NodeId nodeId, GameServerType serverType) {
+        if (kind == NodeKind.game && serverType == GameServerType.cross) {
+            return crossGameRpcBasePort + resolveCrossPortIndex(nodeId);
+        }
         int base = switch (kind) {
             case portal -> portalRpcBasePort;
             case game -> gameRpcBasePort;
             case center -> centerRpcBasePort;
-            case map -> mapRpcBasePort;
             case insight -> insightRpcBasePort;
         };
         return base + nodeId.id() - 1;
     }
 
     public int publicWsPort(NodeKind kind, NodeId nodeId) {
+        return publicWsPort(kind, nodeId, kind == NodeKind.game ? GameServerType.normal : null);
+    }
+
+    public int publicWsPort(NodeKind kind, NodeId nodeId, GameServerType serverType) {
         int offset = resolvePortOffset();
         if (kind == NodeKind.game) {
+            if (serverType == GameServerType.cross) {
+                return crossGameWsBasePort + offset + resolveCrossPortIndex(nodeId);
+            }
             return gameWsBasePort + offset + nodeId.id() - 1;
         }
         return 0;
@@ -176,6 +203,13 @@ public class NetConfig {
     }
 
     public int listenWsPort(NodeId nodeId) {
+        return listenWsPort(nodeId, GameServerType.normal);
+    }
+
+    public int listenWsPort(NodeId nodeId, GameServerType serverType) {
+        if (serverType == GameServerType.cross) {
+            return crossGameWsBasePort + resolveCrossPortIndex(nodeId);
+        }
         return gameWsBasePort + nodeId.id() - 1;
     }
 

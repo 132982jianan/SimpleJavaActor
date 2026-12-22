@@ -18,6 +18,11 @@ public final class MsgRoleCreateHandler extends AbsPlayerRequestHandler<AccountA
     }
 
     @Override
+    public boolean allowInCrossServer() {
+        return false;
+    }
+
+    @Override
     public void handlePlayerRequest(AccountActor actor, RoleCreateReq request) {
         accountService.handleRoleCreate(actor, request);
     }

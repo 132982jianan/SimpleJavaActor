@@ -32,6 +32,7 @@ import game.game.modules.account.actor.AccountActorId;
 import game.game.modules.account.actor.AccountActorState;
 import game.game.modules.player.PlayerService;
 import game.game.modules.session.SessionService;
+import game.game.modules.transfer.TransferService;
 import game.proto.AccountLoginResp;
 import game.proto.ClientMsg;
 import game.proto.ErrorCode;
@@ -45,6 +46,9 @@ import game.proto.RoleDeleteResp;
 import game.proto.RoleRandomNameReq;
 import game.proto.RoleRandomNameResp;
 import game.rpc.proto.AccountHeartbeatAsk;
+import game.rpc.proto.AccountTransferLoginAnswer;
+import game.rpc.proto.AccountTransferLoginAsk;
+import game.rpc.proto.AccountTransferOutCloseAsk;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
 import game.rpc.proto.GameAccountLogoutAnswer;
@@ -57,6 +61,8 @@ import game.rpc.proto.PlayerClientMsgAsk;
 import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
 import game.rpc.proto.PlayerLogoutAsk;
+import game.rpc.proto.PlayerTransferLoginAnswer;
+import game.rpc.proto.PlayerTransferLoginAsk;
 import game.rpc.proto.SessionKickAsk;
 import game.rpc.proto.SessionPushAsk;
 import java.time.Instant;
@@ -65,7 +71,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：AccountActor 生命周期、全局账号跨服原子占位互踢、本服多角色（最多 3 角色战法道创角/删角/选角）管理器。
+ 功能：AccountActor 生命周期、全局账号跨服原子占位互踢、跨服顶号回收、直连切服免选角接管与本服多角色管理器。
  */
 public final class AccountActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(AccountActorManager.class);
@@ -74,12 +80,14 @@ public final class AccountActorManager implements IService {
     private SessionService sessionService;
     // 查找 AccountActor 阶段可处理的客户端协议处理器（创角/删角/随机昵称/选角登录）
     private PlayerRequestRegistry playerRequestRegistry;
-    // 向 AccountActor 邮箱投递登录、登出、心跳、消息转发与停服关闭指令
+    // 向 AccountActor 邮箱投递登录、切服登录、静默迁出关闭、登出、心跳、消息转发与停服关闭指令
     private ActorManagerService actorManagerService;
     // 分配本服全局唯一角色 ID 与新手欢迎邮件 ID
     private IdService idService;
-    // 触发选定角色上线/下线以及将已登录角色的上行业务消息和心跳转发至 PlayerActor
+    // 触发选定角色上线/切服上线/下线以及将已登录角色的上行业务消息和心跳转发至 PlayerActor
     private PlayerService playerService;
+    // 识别跨服游玩中的账号并触发跨服强踢回收最新快照后放行本服顶号登录
+    private TransferService transferService;
 
     @Override
     public void onInit() {
@@ -88,13 +96,13 @@ public final class AccountActorManager implements IService {
         actorManagerService = ActorManagerService.getIns();
         idService = IdService.getIns();
         playerService = PlayerService.getIns();
+        transferService = TransferService.getIns();
     }
 
     /*
      功能：同步向目标 AccountActor 投递账号登录请求并等待结果。
      */
     public GameAccountLoginAnswer callAccountActorLogin(GameAccountLoginAsk request) {
-        // 1. 同步调用目标 AccountActor 执行登录占位
         GameAccountLoginAnswer answer = actorManagerService.callProto(
                 new AccountActorId(request.getAccountId()),
                 request
@@ -102,12 +110,41 @@ public final class AccountActorManager implements IService {
         if (answer != null) {
             return answer;
         }
-        // 2. Actor 未响应时兜底返回服务繁忙错误
         return GameAccountLoginAnswer.newBuilder()
                 .setOk(false)
                 .setErrorCode(ErrorCode.ErrServerBusy)
                 .setMessage("账号服务暂不可用")
                 .build();
+    }
+
+    /*
+     功能：同步向目标 AccountActor 投递跨服或回服令牌免选角登录请求。
+     */
+    public AccountTransferLoginAnswer callAccountActorTransferLogin(AccountTransferLoginAsk request) {
+        AccountTransferLoginAnswer answer = actorManagerService.callProto(
+                new AccountActorId(request.getAccountId()),
+                request
+        );
+        if (answer != null) {
+            return answer;
+        }
+        return AccountTransferLoginAnswer.newBuilder()
+                .setOk(false)
+                .setErrorCode(ErrorCode.ErrServerBusy)
+                .build();
+    }
+
+    /*
+     功能：玩家切服迁出后异步静默关闭旧进程 AccountActor（不释放全局账号占位）。
+     */
+    public void postAccountActorTransferOutClose(String accountId, long sessionId) {
+        actorManagerService.postProto(
+                new AccountActorId(accountId),
+                AccountTransferOutCloseAsk.newBuilder()
+                        .setAccountId(accountId)
+                        .setSessionId(sessionId)
+                        .build()
+        );
     }
 
     /*
@@ -164,7 +201,7 @@ public final class AccountActorManager implements IService {
     }
 
     /*
-     功能：校验账号并争取全局 MongoDB 原子占位，触发同服或跨服互踢，成功后拉取本服角色列表返回客户端。
+     功能：校验账号并争取全局 MongoDB 原子占位，支持跨服在线顶号强踢回收并放行，成功后拉取本服角色列表返回客户端。
      */
     public GameAccountLoginAnswer handleLogin(AccountActor actor, GameAccountLoginAsk req, boolean spawning) {
         String accountId = actor.getActorId().accountId();
@@ -185,7 +222,12 @@ public final class AccountActorManager implements IService {
                     .build();
         }
 
-        // 2. 尝试在全局账号表中原子占位，不存在则首次建档插入
+        // 2. 若该账号正在跨服节点游玩，先同步强踢跨服连接并回收落库最新角色快照，释放旧占位后放行新设备登录
+        if (transferService.getCrossOutByAccount(accountId) != null) {
+            transferService.kickCrossPlayerForRelogin(accountId);
+        }
+
+        // 3. 尝试在全局账号表中原子占位，不存在则首次建档插入
         int selfSectorId = NodeContext.getNodeId().id();
         long physicalNow = GameClock.systemNowMillis();
         Instant physicalInstant = Instant.ofEpochMilli(physicalNow);
@@ -212,7 +254,7 @@ public final class AccountActorManager implements IService {
             }
         }
 
-        // 3. 占位失败说明账号在其他区服在线，触发跨服踢人或清理超时占位后关闭当前 Actor
+        // 4. 占位失败说明账号在其他区服在线，触发跨服踢人或清理超时占位后关闭当前 Actor
         if (dbAccount == null) {
             kickRemoteOrClearStale(accountId, selfSectorId, physicalNow);
             actor.close();
@@ -223,8 +265,8 @@ public final class AccountActorManager implements IService {
                     .build();
         }
 
-        // 4. 绑定账号状态并查询本服角色列表，下发 AccountLoginResp
-        actor.setState(new AccountActorState(dbAccount, req.getSessionId()));
+        // 5. 绑定账号状态并查询本服角色列表，下发 AccountLoginResp
+        actor.setState(new AccountActorState(dbAccount, req.getSessionId(), false));
 
         List<DbRole> roles = loadAccountRoles(accountId);
         AccountLoginResp.Builder respBuilder = AccountLoginResp.newBuilder()
@@ -245,8 +287,111 @@ public final class AccountActorManager implements IService {
                 .build();
     }
 
+    /*
+     功能：处理跨服或回服直连令牌免选角接入，派生临时/本服 AccountActor 并启动目标进程 PlayerActor。
+     */
+    public AccountTransferLoginAnswer handleTransferLogin(
+            AccountActor actor,
+            AccountTransferLoginAsk req,
+            boolean spawning
+    ) {
+        String accountId = req.getAccountId();
+        boolean isCrossTarget = req.getIsCrossTarget();
+
+        // 1. 构造或读取账号文档并绑定 AccountActorState
+        DbAccount dbAccount;
+        if (isCrossTarget) {
+            dbAccount = new DbAccount(
+                    accountId,
+                    req.getLoginName(),
+                    req.getHomeSectorId(),
+                    Instant.ofEpochMilli(GameClock.systemNowMillis()),
+                    req.getHomeSectorId(),
+                    GameClock.now()
+            );
+        } else {
+            int selfSectorId = NodeContext.getNodeId().id();
+            dbAccount = Db.dbAccount != null ? Db.dbAccount.findOne(accountId) : null;
+            if (dbAccount == null) {
+                dbAccount = new DbAccount(
+                        accountId,
+                        req.getLoginName(),
+                        selfSectorId,
+                        Instant.ofEpochMilli(GameClock.systemNowMillis()),
+                        selfSectorId,
+                        GameClock.now()
+                );
+            } else if (dbAccount.getGameId() == null) {
+                Instant physicalInstant = Instant.ofEpochMilli(GameClock.systemNowMillis());
+                DbAccount occupied = Db.dbAccount.findOneNullAndUpdate(
+                        accountId,
+                        "gameId",
+                        selfSectorId,
+                        selfSectorId,
+                        "loginInstant",
+                        physicalInstant
+                );
+                if (occupied != null) {
+                    dbAccount = occupied;
+                }
+            }
+        }
+        actor.setState(new AccountActorState(dbAccount, req.getSessionId(), isCrossTarget));
+
+        // 2. 启动目标进程的 PlayerActor
+        PlayerTransferLoginAnswer playerAns = playerService.callPlayerActorTransferLogin(
+                req.getRoleId(),
+                PlayerTransferLoginAsk.newBuilder()
+                        .setAccountId(accountId)
+                        .setLoginName(req.getLoginName())
+                        .setSessionId(req.getSessionId())
+                        .setRoleId(req.getRoleId())
+                        .setHomeSectorId(req.getHomeSectorId())
+                        .setTransferEpoch(req.getTransferEpoch())
+                        .setRoleSnapshotJson(req.getRoleSnapshotJson())
+                        .setTeamId(req.getTeamId())
+                        .setTargetMapId(req.getTargetMapId())
+                        .setTargetMapIndex(req.getTargetMapIndex())
+                        .setTargetLineId(req.getTargetLineId())
+                        .setSpawnX(req.getSpawnX())
+                        .setSpawnY(req.getSpawnY())
+                        .setReservationToken(req.getReservationToken())
+                        .setIsCrossServer(isCrossTarget)
+                        .build()
+        );
+        if (!playerAns.getOk()) {
+            actor.close();
+            return AccountTransferLoginAnswer.newBuilder()
+                    .setOk(false)
+                    .setErrorCode(ErrorCode.ErrTransferInvalid)
+                    .build();
+        }
+        actor.getState().setPlayerId(req.getRoleId());
+        return AccountTransferLoginAnswer.newBuilder()
+                .setOk(true)
+                .setErrorCode(ErrorCode.ErrOk)
+                .build();
+    }
+
+    /*
+     功能：玩家切服迁出后静默关闭旧进程 AccountActor（不释放全局账号占位、不发 Center.Offline）。
+     */
+    public void handleTransferOutClose(AccountActor actor, AccountTransferOutCloseAsk req) {
+        if (!actor.hasState()) {
+            actor.close();
+            return;
+        }
+        AccountActorState state = actor.getState();
+        if (req.getSessionId() > 0L && state.getSessionId() != req.getSessionId()) {
+            return;
+        }
+        state.setPlayerId(null);
+        actor.close();
+        logger.info("AccountActor 切服迁出静默关闭（保留全局占位）: accountId={}", actor.getActorId().accountId());
+    }
+
     private void kickRemoteOrClearStale(String accountId, int selfGameId, long physicalNow) {
-        // 1. 查询全局账号记录，确认当前占位所在远端区服
+        // 1. 查询当前 MongoDB 占位归属服，若为空或已在本服则直接返回
         DbAccount existingAccount = Db.dbAccount.findOne(accountId);
         if (existingAccount == null || existingAccount.getGameId() == null) {
             return;
@@ -256,7 +401,7 @@ public final class AccountActorManager implements IService {
             return;
         }
 
-        // 2. 向旧区服发起跨服 RPC 踢人请求
+        // 2. 向旧归属服发起跨服顶号踢人 RPC，目标服失联且占位超时则原子清理僵尸占位
         GameKickAccountAnswer kickResp = Cluster.callGame(new NodeId(oldGameId), stub -> stub.kickAccount(
                 GameKickAccountAsk.newBuilder()
                         .setAccountId(accountId)
@@ -265,7 +410,6 @@ public final class AccountActorManager implements IService {
                         .build()
         ));
 
-        // 3. 若旧区服失联且占位超过超时阈值，原子清理僵尸占位
         boolean kicked = kickResp != null;
         long lastLogin = existingAccount.getLoginInstant() != null
                 ? existingAccount.getLoginInstant().toEpochMilli()
@@ -299,17 +443,16 @@ public final class AccountActorManager implements IService {
     }
 
     /*
-     功能：执行账号登出收尾，依次下线角色、原子释放 MongoDB 占位并按需踢断客户端会话。
+     功能：执行账号登出收尾，依次下线角色、本服节点原子释放 MongoDB 占位并按需踢断客户端会话。
      */
     public void performAccountLogout(AccountActor actor, LogoutReason reason, String message, boolean kickClient) {
-        // 1. 校验 Actor 状态，若未初始化则直接关闭
         if (!actor.hasState()) {
             actor.close();
             return;
         }
         AccountActorState state = actor.getState();
 
-        // 2. 若已进入角色，同步通知 PlayerActor 完成下线清理与存盘
+        // 1. 若已进入角色，同步通知 PlayerActor 完成下线清理与存盘/跨服回传
         Long playerId = state.getPlayerId();
         if (playerId != null) {
             playerService.callPlayerActorLogout(
@@ -322,26 +465,28 @@ public final class AccountActorManager implements IService {
             state.setPlayerId(null);
         }
 
-        // 3. 按原占位条件原子清空全局 MongoDB 账号占位
-        DbAccount previous = state.getDbAccount();
-        DbAccount cleared = new DbAccount(
-                previous.getId(),
-                previous.getLoginName(),
-                null,
-                null,
-                previous.getLastSectorId(),
-                previous.getCreatedAt()
-        );
-        cleared.setSector2LastRoleIdMap(previous.getSector2LastRoleIdMap());
-        Db.dbAccount.replaceOne(
-                "gameId",
-                previous.getGameId(),
-                "loginInstant",
-                previous.getLoginInstant(),
-                cleared
-        );
+        // 2. 非跨服临时账号才释放本服全局 MongoDB 占位（跨服登出由 HomeGame.CommitTransferBack 统一释放）
+        if (!state.isCrossTempAccount() && Db.dbAccount != null) {
+            DbAccount previous = state.getDbAccount();
+            DbAccount cleared = new DbAccount(
+                    previous.getId(),
+                    previous.getLoginName(),
+                    null,
+                    null,
+                    previous.getLastSectorId(),
+                    previous.getCreatedAt()
+            );
+            cleared.setSector2LastRoleIdMap(previous.getSector2LastRoleIdMap());
+            Db.dbAccount.replaceOne(
+                    "gameId",
+                    previous.getGameId(),
+                    "loginInstant",
+                    previous.getLoginInstant(),
+                    cleared
+            );
+        }
 
-        // 4. 按需踢断客户端会话并关闭当前 AccountActor
+        // 3. 按需踢断客户端会话并关闭当前 AccountActor
         if (kickClient) {
             sessionService.postSessionActorKick(SessionKickAsk.newBuilder()
                     .setSessionId(state.getSessionId())
@@ -350,8 +495,8 @@ public final class AccountActorManager implements IService {
                     .build());
         }
         actor.close();
-        logger.info("AccountActor 已登出并释放占位: accountId={}, reason={}",
-                actor.getActorId().accountId(), reason);
+        logger.info("AccountActor 已登出: accountId={}, crossTemp={}, reason={}",
+                actor.getActorId().accountId(), state.isCrossTempAccount(), reason);
     }
 
     /*
@@ -375,7 +520,7 @@ public final class AccountActorManager implements IService {
      功能：在 AccountActor 邮箱内分发角色管理协议或将已登录角色消息转发至 PlayerActor。
      */
     public void handleClientMsg(AccountActor actor, GameClientMsgAsk req) {
-        // 1. 校验 Actor 状态与当前会话一致性
+        // 1. 校验 Actor 状态与当前绑定会话一致性
         if (!actor.hasState()) {
             return;
         }
@@ -384,10 +529,21 @@ public final class AccountActorManager implements IService {
             return;
         }
 
-        // 2. 优先匹配 AccountActor 阶段处理器（创角/删角/随机名/选角登录）
+        // 2. 优先匹配并分发 AccountActor 阶段协议（跨服临时账号或跨服节点拒绝大厅协议）
         AbsPlayerRequestHandler<AccountActor, ?> handler =
                 playerRequestRegistry.find(req.getMsgId(), AccountActor.class);
         if (handler != null) {
+            if (state.isCrossTempAccount() || !handler.allowInCrossServer() && NodeContext.isIdentityInitialized() && NodeContext.isCrossGame()) {
+                ClientMsg reply = ClientMsgProtocol.buildInvalidRequestReply(req.getMsgId());
+                sessionService.postSessionActorPush(SessionPushAsk.newBuilder()
+                        .setSessionId(state.getSessionId())
+                        .setMsgId(reply.getMsgId())
+                        .setBody(reply.getBody())
+                        .setAccountId(actor.getActorId().accountId())
+                        .setPlayerId(state.getPlayerId() != null ? state.getPlayerId() : 0L)
+                        .build());
+                return;
+            }
             boolean dispatched = handler.dispatchPlayerRequest(
                     actor,
                     req.getBody(),
@@ -407,7 +563,7 @@ public final class AccountActorManager implements IService {
             return;
         }
 
-        // 3. 其余业务协议转发至已选定角色的 PlayerActor 邮箱
+        // 3. 校验已选定角色并将业务上行消息转发至 PlayerActor
         Long playerId = state.getPlayerId();
         if (playerId == null) {
             MsgLog.logClientRecvBytes(actor.getActorId().accountId(), null, req.getMsgId(), req.getBody());
@@ -429,11 +585,11 @@ public final class AccountActorManager implements IService {
      功能：处理本服创建传奇角色（战法道三选一、最多 3 角色、昵称合法性与敏感词校验、赠送新手药水与欢迎邮件）。
      */
     public void handleRoleCreate(AccountActor actor, RoleCreateReq request) {
+        // 1. 校验职业配置与角色昵称长度及敏感词
         AccountActorState state = actor.getState();
         String accountId = state.getDbAccount().getId();
         int sectorId = NodeContext.getNodeId().id();
 
-        // 1. 校验职业配置与角色昵称长度及敏感词
         HeroConfig heroCfg = LegendConfigModule.getHero(request.getHeroId());
         if (heroCfg == null) {
             postToClient(state.getSessionId(), accountId, null,
@@ -447,7 +603,7 @@ public final class AccountActorManager implements IService {
             return;
         }
 
-        // 2. 校验单服角色数量上限与全服昵称唯一性
+        // 2. 校验本服角色数量上限与全服昵称唯一性
         List<DbRole> existingRoles = loadAccountRoles(accountId);
         if (existingRoles.size() >= AccountConfigModule.getMaxRolesPerAccount()) {
             postToClient(state.getSessionId(), accountId, null,
@@ -518,21 +674,23 @@ public final class AccountActorManager implements IService {
      功能：软删除当前账号在本服的指定角色。
      */
     public void handleRoleDelete(AccountActor actor, RoleDeleteReq request) {
+        // 1. 禁止删除当前正处于登录在线状态的角色
         AccountActorState state = actor.getState();
         String accountId = state.getDbAccount().getId();
-        // 1. 禁止删除当前正处于登录在线状态的角色
         if (state.getPlayerId() != null && state.getPlayerId() == request.getRoleId()) {
             postToClient(state.getSessionId(), accountId, state.getPlayerId(),
                     RoleDeleteResp.newBuilder().setCode(ErrorCode.ErrInvalidParam).build());
             return;
         }
-        // 2. 查询角色并校验存在性与账号归属
+
+        // 2. 查询目标角色并校验存在性与账号归属
         DbRole role = Db.dbRole.findOne(request.getRoleId());
         if (role == null || role.isDeleted() || !accountId.equals(role.getAccountId())) {
             postToClient(state.getSessionId(), accountId, null,
                     RoleDeleteResp.newBuilder().setCode(ErrorCode.RoleNotFound).build());
             return;
         }
+
         // 3. 标记软删除落库并回包确认
         role.setDeleted(true);
         Db.dbRole.replace(role);
@@ -557,11 +715,11 @@ public final class AccountActorManager implements IService {
      功能：选定本服某个角色并触发 PlayerActor 上线初始化。
      */
     public void handlePlayerLogin(AccountActor actor, PlayerLoginReq request) {
+        // 1. 校验目标角色存在且归属当前账号
         AccountActorState state = actor.getState();
         String accountId = state.getDbAccount().getId();
         int selfSectorId = NodeContext.getNodeId().id();
 
-        // 1. 校验目标角色是否存在且归属当前账号
         long targetRoleId = request.getRoleId();
         DbRole role = Db.dbRole.findOne(targetRoleId);
         if (role == null || role.isDeleted() || !accountId.equals(role.getAccountId())) {
@@ -570,7 +728,7 @@ public final class AccountActorManager implements IService {
             return;
         }
 
-        // 2. 若此前已选过另一角色，先同步触发旧角色下线
+        // 2. 若此前已登录另一角色，先同步触发旧角色下线
         if (state.getPlayerId() != null && state.getPlayerId() != targetRoleId) {
             playerService.callPlayerActorLogout(
                     state.getPlayerId(),

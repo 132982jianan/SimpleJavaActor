@@ -21,6 +21,8 @@ import game.rpc.proto.SessionShutdownAnswer;
 import game.rpc.proto.SessionShutdownAsk;
 import game.rpc.proto.SessionSyncGameTimeAnswer;
 import game.rpc.proto.SessionSyncGameTimeAsk;
+import game.rpc.proto.SessionTransferCloseAnswer;
+import game.rpc.proto.SessionTransferCloseAsk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,7 +32,7 @@ import org.slf4j.LoggerFactory;
 public final class SessionActorHandler extends AbsActorHandler<SessionActorId, SessionActorState, SessionActor> {
     private static final Logger logger = LoggerFactory.getLogger(SessionActorHandler.class);
 
-    // 处理会话上行分流、逻辑时钟推送、下行字节写出、踢出连接与断连收尾
+    // 处理会话上行分流、逻辑时钟推送、下行字节写出、切服重定向关闭、踢出连接与断连收尾
     private SessionService sessionService;
 
     @Override
@@ -42,7 +44,7 @@ public final class SessionActorHandler extends AbsActorHandler<SessionActorId, S
     protected void configure(ActorRegistryBuilder<SessionActorId, SessionActorState, SessionActor> builder) {
         /*******************玩家请求*******************/
 
-        //功能：（Game.GameClientHandler -> Game.SessionActor）按消息号分流：心跳在 Game 应答，账号登录在 Game 校验，其余已登录消息投递本机 AccountActor。
+        //功能：（Game.GameClientHandler -> Game.SessionActor）按消息号分流：心跳/账号登录/令牌登录在 SessionActor 应答，其余已登录消息投递本机 AccountActor。
         builder.protoRequest(SessionClientMsgAsk.class, SessionClientMsgAnswer.class, (actor, ask) -> {
             sessionService.handleSessionClientMsg(actor, ask);
             return SessionClientMsgAnswer.newBuilder().setOk(true).build();
@@ -76,6 +78,12 @@ public final class SessionActorHandler extends AbsActorHandler<SessionActorId, S
         builder.protoRequest(SessionKickAsk.class, SessionKickAnswer.class, (actor, ask) -> {
             sessionService.handleSessionKick(actor, ask.getReason(), ask.getMessage());
             return SessionKickAnswer.newBuilder().setOk(true).build();
+        });
+
+        //功能：（Game.PlayerActor 跨服迁出/迁回 -> Game.SessionActor）推送 CrossTransferPush 重定向并静默关闭旧连接（不触发普通登出）。
+        builder.protoRequest(SessionTransferCloseAsk.class, SessionTransferCloseAnswer.class, (actor, ask) -> {
+            sessionService.handleSessionTransferClose(actor, ask.getPush());
+            return SessionTransferCloseAnswer.newBuilder().setOk(true).build();
         });
 
         //功能：（Game.GameClientHandler.channelInactive -> Game.SessionActor）结束本地会话；普通断连时通知本机 AccountActor 释放账号。

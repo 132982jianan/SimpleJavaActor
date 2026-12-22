@@ -10,6 +10,9 @@ import game.proto.RoleCreateReq;
 import game.proto.RoleDeleteReq;
 import game.proto.RoleRandomNameReq;
 import game.rpc.proto.AccountHeartbeatAsk;
+import game.rpc.proto.AccountTransferLoginAnswer;
+import game.rpc.proto.AccountTransferLoginAsk;
+import game.rpc.proto.AccountTransferOutCloseAsk;
 import game.rpc.proto.GameAccountLoginAnswer;
 import game.rpc.proto.GameAccountLoginAsk;
 import game.rpc.proto.GameAccountLogoutAnswer;
@@ -23,7 +26,7 @@ import game.rpc.proto.GameKickAccountAsk;
  功能：账号与本服角色选择领域服务唯一入口。
  */
 public final class AccountService implements IService {
-    // 托管 AccountActor 跨服原子占位互踢、本服 3 角色管理与选角登录
+    // 托管 AccountActor 跨服原子占位互踢、直连切服临时账号接管、本服 3 角色管理与选角登录
     private AccountActorManager accountActorManager;
 
     public static AccountService getIns() {
@@ -40,6 +43,20 @@ public final class AccountService implements IService {
      */
     public GameAccountLoginAnswer callAccountActorLogin(GameAccountLoginAsk request) {
         return accountActorManager.callAccountActorLogin(request);
+    }
+
+    /*
+     功能：执行跨服或回服直连令牌免选角登录。
+     */
+    public AccountTransferLoginAnswer callAccountActorTransferLogin(AccountTransferLoginAsk request) {
+        return accountActorManager.callAccountActorTransferLogin(request);
+    }
+
+    /*
+     功能：玩家切服迁出后异步静默关闭旧进程 AccountActor（不释放全局账号占位）。
+     */
+    public void postAccountActorTransferOutClose(String accountId, long sessionId) {
+        accountActorManager.postAccountActorTransferOutClose(accountId, sessionId);
     }
 
     /*
@@ -82,6 +99,24 @@ public final class AccountService implements IService {
      */
     public GameAccountLoginAnswer handleAccountLogin(AccountActor actor, GameAccountLoginAsk req, boolean spawning) {
         return accountActorManager.handleLogin(actor, req, spawning);
+    }
+
+    /*
+     功能：AccountActor 邮箱内处理切服令牌免选角登录。
+     */
+    public AccountTransferLoginAnswer handleAccountTransferLogin(
+            AccountActor actor,
+            AccountTransferLoginAsk req,
+            boolean spawning
+    ) {
+        return accountActorManager.handleTransferLogin(actor, req, spawning);
+    }
+
+    /*
+     功能：AccountActor 邮箱内静默关闭切服迁出的旧进程账号。
+     */
+    public void handleAccountTransferOutClose(AccountActor actor, AccountTransferOutCloseAsk req) {
+        accountActorManager.handleTransferOutClose(actor, req);
     }
 
     /*

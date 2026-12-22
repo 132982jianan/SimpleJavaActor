@@ -1,14 +1,21 @@
 package game.game.modules.player.manager;
 
+import com.google.protobuf.ByteString;
 import game.common.actor.ActorManagerService;
 import game.common.concurrent.VirtualExecutors;
+import game.common.context.NodeContext;
 import game.common.db.DbRole;
 import game.common.log.CallOrigin;
 import game.common.mongo.Db;
+import game.common.nacos.NodeId;
+import game.common.rpc.Cluster;
 import game.common.service.IService;
 import game.game.modules.player.actor.PlayerActor;
 import game.game.modules.player.actor.PlayerActorId;
 import game.game.modules.player.model.Player;
+import game.game.modules.transfer.model.RoleSnapshotCodec;
+import game.rpc.proto.GameSyncRoleSnapshotAnswer;
+import game.rpc.proto.GameSyncRoleSnapshotAsk;
 import game.rpc.proto.PlayerSaveProfileAsk;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -17,7 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /*
- 功能：在线角色主档脏存盘管理器；每 5 分钟向 PlayerActor 投递存盘检查消息，下线时强制重试落库至本服 mmo_sN.Role。
+ 功能：在线角色主档脏存盘管理器；普通服直接写本服 mmo_sN.Role，跨服节点经 SyncCrossRoleSnapshot RPC 回写归属本服落库。
  */
 public final class PlayerSaveManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(PlayerSaveManager.class);
@@ -51,14 +58,17 @@ public final class PlayerSaveManager implements IService {
     }
 
     /*
-     功能：检测角色档案是否相对上次存盘发生变化，有变更时写入 MongoDB。
+     功能：检测角色档案是否相对上次存盘发生变化，普通服直写 MongoDB，跨服节点同步回写 HomeGame 落库。
      */
     public boolean saveChangedProfile(Player player) {
+        if (player.isCrossServer()) {
+            return player.saveIfChanged(snapshot -> syncCrossSnapshotToHome(player, snapshot));
+        }
         return player.saveIfChanged(Db.dbRole::replace);
     }
 
     /*
-     功能：角色下线时使用默认持久化和重试间隔强制保存最新档案。
+     功能：角色下线或跨服迁出前使用默认持久化和重试间隔强制保存最新档案至本服 MongoDB。
      */
     public boolean saveProfileOnLogout(Player player) {
         return saveProfileOnLogout(player, Db.dbRole::replace, LOGOUT_RETRY_DELAY_MILLIS);
@@ -92,7 +102,31 @@ public final class PlayerSaveManager implements IService {
                 }
             }
         }
+
         // 2. 重试耗尽仍未成功则返回 false
         return false;
+    }
+
+    private boolean syncCrossSnapshotToHome(Player player, DbRole snapshot) {
+        // 1. 序列化最新完整 DbRole 快照并携带当前跨服节点 ID 与 transferEpoch
+        int selfCrossNodeId = NodeContext.isIdentityInitialized() ? NodeContext.getNodeId().id() : 0;
+        byte[] jsonBytes = RoleSnapshotCodec.encode(snapshot);
+
+        // 2. 同步调用归属本服 SyncCrossRoleSnapshot RPC 落库并校验返回结果
+        GameSyncRoleSnapshotAnswer ans = Cluster.callGame(
+                new NodeId(player.getSectorId()),
+                stub -> stub.syncCrossRoleSnapshot(GameSyncRoleSnapshotAsk.newBuilder()
+                        .setRoleId(player.getPlayerId())
+                        .setCrossNodeId(selfCrossNodeId)
+                        .setTransferEpoch(player.getTransferEpoch())
+                        .setRoleSnapshotJson(ByteString.copyFrom(jsonBytes))
+                        .build())
+        );
+        if (ans == null || !ans.getOk()) {
+            logger.warn("跨服定时同步角色快照至 HomeGame 失败: roleId={}, homeSector={}服, msg={}",
+                    player.getPlayerId(), player.getSectorId(), ans != null ? ans.getMessage() : "RPC 不可达");
+            return false;
+        }
+        return true;
     }
 }

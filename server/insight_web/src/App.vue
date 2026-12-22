@@ -96,6 +96,7 @@
         <thead>
           <tr>
             <th>进程</th>
+            <th>节点类型</th>
             <th>内网 RPC</th>
             <th>对外端口</th>
             <th>状态</th>
@@ -108,6 +109,11 @@
         <tbody>
           <tr v-for="node in nodes" :key="node.processName">
             <td><strong>{{ node.processName }}</strong></td>
+            <td>
+              <span v-if="node.serverType === 'CROSS'" class="badge cross-tag">CROSS</span>
+              <span v-else-if="node.serverType === 'NORMAL'" class="badge">NORMAL</span>
+              <span v-else class="cfg-key">{{ node.nodeKind }}</span>
+            </td>
             <td>{{ node.privateIp }}:{{ node.privateRpcPort }}</td>
             <td>{{ node.publicPort > 0 ? `${node.publicIp}:${node.publicPort}` : '-' }}</td>
             <td><span :class="node.reachable ? 'ok' : 'bad'">{{ node.reachable ? '健康' : node.error }}</span></td>
@@ -117,7 +123,7 @@
             <td>{{ node.availableProcessors }}</td>
           </tr>
           <tr v-if="nodes.length === 0">
-            <td colspan="8" class="empty">暂无节点数据，请确认 Insight 服务已启动</td>
+            <td colspan="9" class="empty">暂无节点数据，请确认 Insight 服务已启动</td>
           </tr>
         </tbody>
       </table>
@@ -176,6 +182,7 @@ interface NodeTimeSyncResult {
 interface ClusterNodeStatusResponse {
   nodeKind: string
   nodeId: number
+  serverType?: string
   processName: string
   privateIp: string
   privateRpcPort: number
@@ -423,6 +430,10 @@ h1 {
   border-radius: 999px;
   font-size: 12px;
   color: #38bdf8;
+}
+.cross-tag {
+  border-color: #f59e0b;
+  color: #fbbf24;
 }
 .clock-grid {
   display: grid;

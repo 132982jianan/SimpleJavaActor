@@ -24,7 +24,7 @@ pushd "%DEPLOY_DIR%"
 
 echo ============================================================
 echo   SimpleJavaActor 传奇 MMO 5 服集群有序优雅停服（按服务依赖逆序）
-echo   顺序: portal/insight -^> game1~game5/map1 -^> center -^> infra
+echo   顺序: portal/insight -^> game1~game5/cross1 -^> center -^> infra
 echo   策略: 仅发送 SIGTERM 并等待进程彻底退出，严禁超时 SIGKILL 强杀
 echo ============================================================
 echo.
@@ -33,8 +33,10 @@ echo [1/5] 停止入口服与运维服（portal / insight），切断外部新�
 call :graceful_stop_layer "portal insight"
 if errorlevel 1 goto :stop_failed
 
-echo [2/5] 停止业务节点（game1~game5 / map1），等待角色档案落库与跨服地图收口...
-call :graceful_stop_layer "game1 game2 game3 game4 game5 map1"
+echo [2/5] 停止业务节点（cross1 / game1~game5），等待跨服回传落库与本服角色收口...
+call :graceful_stop_layer "cross1"
+if errorlevel 1 goto :stop_failed
+call :graceful_stop_layer "game1 game2 game3 game4 game5"
 if errorlevel 1 goto :stop_failed
 
 echo [3/5] 停止中心服（center），等待跨服队伍/匹配 Actor 排空与 Nacos 注销...

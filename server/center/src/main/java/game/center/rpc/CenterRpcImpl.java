@@ -57,9 +57,11 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
     public void playerOnline(CenterPlayerOnlineAsk request, StreamObserver<CenterPlayerOnlineAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
             // 1. 登记全区服在线玩家实时索引快照
+            int currentNodeId = request.getCurrentNodeId() > 0 ? request.getCurrentNodeId() : request.getSectorId();
             centerPlayerService.onPlayerOnline(new CenterOnlinePlayer(
                     request.getRoleId(),
                     request.getSectorId(),
+                    currentNodeId,
                     request.getNickname(),
                     request.getHeroId(),
                     request.getLevel(),
@@ -67,6 +69,7 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
                     request.getMapId(),
                     request.getLineId()
             ));
+
             // 2. 通知队伍服务恢复在线状态并回传角色所属 teamId
             long teamId = teamService.onPlayerOnline(request);
             return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(teamId).build();
@@ -79,11 +82,16 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
     @Override
     public void playerOffline(CenterPlayerOfflineAsk request, StreamObserver<CenterPlayerOfflineAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
+            // 1. 移除全区服在线玩家索引
             centerPlayerService.onPlayerOffline(request.getRoleId());
+
+            // 2. 自动取消尚未完成的跨服副本匹配队列
             crossMatchService.cancelCopyMatch(CenterCancelCopyMatchAsk.newBuilder()
                     .setRoleId(request.getRoleId())
                     .setSectorId(request.getSectorId())
                     .build());
+
+            // 3. 通知跨服队伍服务更新成员离线状态
             teamService.onPlayerOffline(request);
             return CenterPlayerOfflineAnswer.newBuilder().setOk(true).build();
         });
@@ -95,13 +103,17 @@ public final class CenterRpcImpl extends CenterRpcServiceGrpc.CenterRpcServiceIm
     @Override
     public void playerUpdate(CenterPlayerUpdateAsk request, StreamObserver<CenterPlayerUpdateAnswer> responseObserver) {
         RpcUnary.reply(responseObserver, () -> {
+            // 1. 刷新全区服在线索引中的等级、战力、地图分线与当前所在节点
             centerPlayerService.onPlayerUpdate(
                     request.getRoleId(),
                     request.getLevel(),
                     request.getPower(),
                     request.getMapId(),
-                    request.getLineId()
+                    request.getLineId(),
+                    request.getCurrentNodeId()
             );
+
+            // 2. 同步刷新所在队伍中的成员快照
             teamService.onPlayerUpdate(request);
             return CenterPlayerUpdateAnswer.newBuilder().setOk(true).build();
         });

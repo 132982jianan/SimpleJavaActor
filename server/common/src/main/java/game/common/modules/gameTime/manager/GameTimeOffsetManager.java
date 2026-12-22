@@ -113,6 +113,7 @@ public final class GameTimeOffsetManager implements IService {
             if (acquiredLockToken == null) {
                 throw new IllegalStateException("获取分布式时间修改锁超时: lockName=" + lockName);
             }
+
             // 3. 在持锁临界区内执行目标操作，并在退出时无条件释放 Redis 锁与进程锁
             try {
                 return action.get();

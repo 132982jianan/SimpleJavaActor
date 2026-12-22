@@ -9,21 +9,24 @@ import game.game.modules.session.actor.SessionActorState;
 import game.game.modules.session.manager.SessionActorManager;
 import game.game.modules.session.manager.SessionRouteManager;
 import game.proto.AccountLoginReq;
+import game.proto.CrossTransferPush;
 import game.proto.HeartBeatReq;
 import game.proto.LogoutReason;
+import game.proto.TransferLoginReq;
 import game.rpc.proto.SessionClientMsgAsk;
 import game.rpc.proto.SessionConnectedAsk;
 import game.rpc.proto.SessionDisconnectedAsk;
 import game.rpc.proto.SessionKickAsk;
 import game.rpc.proto.SessionPushAsk;
+import game.rpc.proto.SessionTransferCloseAsk;
 
 /*
  功能：Game 客户端会话领域服务唯一入口，监听分布式逻辑时钟变更并向在线会话广播校时。
  */
 public final class SessionService implements IService, IGameTimeListener {
-    // 向 SessionActor 邮箱投递建连、上行消息、断连、推送、踢出、时钟广播与停服关闭
+    // 向 SessionActor 邮箱投递建连、上行消息、断连、推送、切服关闭、踢出、时钟广播与停服关闭
     private SessionActorManager sessionActorManager;
-    // 处理会话层心跳、账号登录校验、上行分流、下行写出与断连收尾逻辑
+    // 处理会话层心跳、账号登录校验、跨服令牌接入、上行分流、下行写出、切服关闭与断连收尾逻辑
     private SessionRouteManager sessionRouteManager;
     // 订阅/注销本节点逻辑时钟变更事件以实时向全服在线会话广播校时
     private GameTimeService gameTimeService;
@@ -97,6 +100,13 @@ public final class SessionService implements IService, IGameTimeListener {
     }
 
     /*
+     功能：向 SessionActor 投递切服重定向推送与静默关闭连接指令。
+     */
+    public boolean postSessionActorTransferClose(SessionTransferCloseAsk request) {
+        return sessionActorManager.postSessionActorTransferClose(request);
+    }
+
+    /*
      功能：停服优雅关闭全部 SessionActor。
      */
     public void callAllSessionActorShutdown() {
@@ -125,6 +135,13 @@ public final class SessionService implements IService, IGameTimeListener {
     }
 
     /*
+     功能：在 SessionActor 邮箱内处理跨服/回服一次性令牌免选角登录请求。
+     */
+    public void handleSessionTransferLogin(SessionActor actor, TransferLoginReq request) {
+        sessionRouteManager.handleTransferLogin(actor, request);
+    }
+
+    /*
      功能：在 SessionActor 邮箱内向客户端推送当前分布式逻辑时间。
      */
     public void handleSessionPushGameTime(SessionActorState state) {
@@ -143,6 +160,13 @@ public final class SessionService implements IService, IGameTimeListener {
      */
     public void handleSessionKick(SessionActor actor, LogoutReason reason, String message) {
         sessionRouteManager.handleKick(actor, reason, message);
+    }
+
+    /*
+     功能：在 SessionActor 邮箱内推送切服重定向并静默关闭旧连接。
+     */
+    public void handleSessionTransferClose(SessionActor actor, CrossTransferPush push) {
+        sessionRouteManager.handleTransferClose(actor, push);
     }
 
     /*

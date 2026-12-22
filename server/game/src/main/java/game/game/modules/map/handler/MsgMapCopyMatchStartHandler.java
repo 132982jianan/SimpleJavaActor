@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapCopyMatchStartReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapCopyMatchStartReq;
  */
 public final class MsgMapCopyMatchStartHandler extends AbsPlayerRequestHandler<PlayerActor, MapCopyMatchStartReq> {
     // 提交单人或跨服队伍至 Center 跨服匹配队列
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapCopyMatchStartReq request) {
-        mapProxyService.handleCopyMatchStart(actor, request);
+        mapService.handleCopyMatchStart(actor, request);
     }
 }

@@ -11,6 +11,7 @@ import game.common.modules.gameTime.GameTimeService;
 import game.common.mongo.Db;
 import game.common.mongo.GlobalDb;
 import game.common.mongo.Mongo;
+import game.common.nacos.GameServerType;
 import game.common.nacos.NacosClient;
 import game.common.nacos.NacosServiceDiscovery;
 import game.common.nacos.NodeId;
@@ -51,14 +52,27 @@ public final class CommonStart {
     }
 
     /*
-     功能：初始化 SingletonFactory 单例依赖、日志、Nacos、Luban 配置、MongoDB、Redis、分布式时钟与服务发现。
+     功能：非 game 节点或默认普通服启动入口。
      */
     public static NodeInfo start(NodeKind kind, NodeId nodeId, String... servicePackages) {
-        // step1: 写入统一节点上下文标识，并按节点类型和编号重配 Log4j2 日志文件
-        NodeContext.initIdentity(kind, nodeId);
+        GameServerType defaultType = kind == NodeKind.game ? GameServerType.normal : null;
+        return start(kind, nodeId, defaultType, servicePackages);
+    }
+
+    /*
+     功能：初始化 SingletonFactory 单例依赖、日志、Nacos、Luban 配置、MongoDB、Redis、分布式时钟与服务发现。
+     */
+    public static NodeInfo start(
+            NodeKind kind,
+            NodeId nodeId,
+            GameServerType serverType,
+            String... servicePackages
+    ) {
+        // step1: 写入统一节点上下文标识，并按节点类型、运行模式和编号重配 Log4j2 日志文件
+        NodeContext.initIdentity(kind, nodeId, serverType);
         String processName = NodeContext.getProcessName();
         Log4j2.reconfigure(processName);
-        logger.info("开始启动公共基础设施: process={}", processName);
+        logger.info("开始启动公共基础设施: process={}, kind={}, serverType={}", processName, kind, serverType);
 
         // step2: 扫描并装配公共组件与本节点业务单例（SingletonFactory）
         List<String> scanPackages = new ArrayList<>();
@@ -74,12 +88,12 @@ public final class CommonStart {
         // step4: 加载 Luban 业务配置与网络端口配置，构建并写入本节点元信息
         ConfigService.getIns().load();
         netConfig = ConfigLoader.load("net", NetConfig.class);
-        NodeInfo localNodeInfo = NodeInfo.createLocal(kind, nodeId, netConfig);
+        NodeInfo localNodeInfo = NodeInfo.createLocal(kind, nodeId, serverType, netConfig);
         NodeContext.initNodeInfo(localNodeInfo);
 
-        // step5: 初始化 MongoDB 客户端与业务集合（game 按 mmo_sN 独立分库，账号全局共享）
+        // step5: 初始化 MongoDB 客户端与业务集合（普通 game 连接 mmo_sN，跨服 game 与其余节点仅连接 mmo_global）
         Mongo.init();
-        Db.start(kind, nodeId);
+        Db.start(kind, nodeId, serverType);
 
         // step6: 初始化 Redis 连接并恢复分布式逻辑时钟偏移
         RedisManager redisManager = RedisManager.getIns();

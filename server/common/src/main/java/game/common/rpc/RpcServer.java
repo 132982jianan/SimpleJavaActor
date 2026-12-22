@@ -125,6 +125,7 @@ public final class RpcServer {
         // 1. 标记节点未就绪并切换健康检查至终止状态，拦截新业务流量
         markNotReady();
         healthStatusManager.enterTerminalState();
+
         // 2. 触发 gRPC 服务端优雅停机，等待 5 秒超时后强制 shutdownNow
         grpcServer.shutdown();
         try {

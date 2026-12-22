@@ -41,6 +41,7 @@ public final class InsightTimeManager implements IService {
             return buildInvalidTimeResponse("operation 不能为空");
         }
         String op = req.operation().trim().toUpperCase();
+
         // 2. 按指定操作计算目标时间戳并分发至 GameTimeService 执行推进或重置
         return switch (op) {
             case "SET" -> {

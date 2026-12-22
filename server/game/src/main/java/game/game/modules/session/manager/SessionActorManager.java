@@ -11,12 +11,13 @@ import game.rpc.proto.SessionKickAsk;
 import game.rpc.proto.SessionPushAsk;
 import game.rpc.proto.SessionShutdownAsk;
 import game.rpc.proto.SessionSyncGameTimeAsk;
+import game.rpc.proto.SessionTransferCloseAsk;
 
 /*
  功能：SessionActor 生命周期与 100% Protobuf 路由投递管理器。
  */
 public final class SessionActorManager implements IService {
-    // 向 SessionActor 邮箱投递会话生命周期消息、逻辑时钟广播与停服优雅关闭
+    // 向 SessionActor 邮箱投递会话生命周期消息、逻辑时钟广播、切服重定向关闭与停服优雅关闭
     private ActorManagerService actorManagerService;
 
     @Override
@@ -60,6 +61,13 @@ public final class SessionActorManager implements IService {
      功能：向指定 SessionActor 异步投递踢出连接通知。
      */
     public boolean postSessionActorKick(SessionKickAsk request) {
+        return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
+    }
+
+    /*
+     功能：向指定 SessionActor 异步投递跨服重定向推送与静默关闭连接指令。
+     */
+    public boolean postSessionActorTransferClose(SessionTransferCloseAsk request) {
         return actorManagerService.postProto(new SessionActorId(request.getSessionId()), request);
     }
 

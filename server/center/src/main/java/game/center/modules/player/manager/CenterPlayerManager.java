@@ -25,11 +25,20 @@ public final class CenterPlayerManager implements IService {
     }
 
     /*
-     功能：更新在线玩家的等级、战力及所在地图分线快照。
+     功能：更新在线玩家的等级、战力、所在地图分线与当前实际在线节点 ID。
      */
-    public void updateStats(long roleId, int level, int power, int mapId, int lineId) {
-        roleId2OnlinePlayerMap.computeIfPresent(roleId, (ignored, old) ->
-                new CenterOnlinePlayer(old.roleId(), old.sectorId(), old.nickname(), old.heroId(), level, power, mapId, lineId));
+    public void updateStats(long roleId, int level, int power, int mapId, int lineId, int currentNodeId) {
+        roleId2OnlinePlayerMap.computeIfPresent(roleId, (ignored, old) -> new CenterOnlinePlayer(
+                old.roleId(),
+                old.sectorId(),
+                currentNodeId > 0 ? currentNodeId : old.currentNodeId(),
+                old.nickname(),
+                old.heroId(),
+                level,
+                power,
+                mapId,
+                lineId
+        ));
     }
 
     /*

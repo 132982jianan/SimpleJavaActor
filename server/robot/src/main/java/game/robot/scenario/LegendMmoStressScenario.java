@@ -7,6 +7,7 @@ import game.proto.AccountLoginResp;
 import game.proto.ChatChannel;
 import game.proto.ChatSendReq;
 import game.proto.ClientMsg;
+import game.proto.CrossTransferPush;
 import game.proto.ErrorCode;
 import game.proto.LoginType;
 import game.proto.MapEnterReq;
@@ -24,6 +25,8 @@ import game.proto.PlayerLoginReq;
 import game.proto.PlayerLoginResp;
 import game.proto.RoleCreateReq;
 import game.proto.RoleCreateResp;
+import game.proto.TransferLoginReq;
+import game.proto.TransferLoginResp;
 import game.robot.client.PortalServerItem;
 import game.robot.client.RobotSessionState;
 import game.robot.client.RobotWsClient;
@@ -148,14 +151,25 @@ public final class LegendMmoStressScenario {
         AtomicLong lastSkillSentMillis = new AtomicLong(0L);
         AtomicBoolean disconnectedReported = new AtomicBoolean(false);
         AtomicBoolean reconnectTested = new AtomicBoolean(false);
+        AtomicBoolean transferring = new AtomicBoolean(false);
         CompletableFuture<Void> readyFuture = new CompletableFuture<>();
 
         RobotWsClient[] clientHolder = new RobotWsClient[1];
         RobotWsClient client = new RobotWsClient(
                 eventLoopGroup,
-                msg -> handleServerMessage(clientHolder[0], state, msg, loginStartMillis, lastSkillSentMillis, readyFuture),
+                msg -> handleServerMessage(
+                        eventLoopGroup,
+                        clientHolder,
+                        state,
+                        msg,
+                        loginStartMillis,
+                        lastSkillSentMillis,
+                        readyFuture,
+                        transferring,
+                        disconnectedReported
+                ),
                 cause -> {
-                    if (disconnectedReported.compareAndSet(false, true)) {
+                    if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
                         metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
                     }
                 }
@@ -185,8 +199,10 @@ public final class LegendMmoStressScenario {
             int baseSkillId = heroId == 1 ? 1001 : (heroId == 2 ? 1101 : 1201);
             int step = 0;
 
-            while (running.get() && System.currentTimeMillis() < deadlineMillis && client.isConnected()) {
-                if (state.isInMap()) {
+            while (running.get() && System.currentTimeMillis() < deadlineMillis
+                    && (clientHolder[0].isConnected() || transferring.get())) {
+                client = clientHolder[0];
+                if (state.isInMap() && !transferring.get()) {
                     step++;
                     if (step % 2 == 1) {
                         int nx = Math.max(120, Math.min(1800, state.getX() + ThreadLocalRandom.current().nextInt(-160, 161)));
@@ -237,15 +253,18 @@ public final class LegendMmoStressScenario {
                             RobotWsClient newClient = new RobotWsClient(
                                     eventLoopGroup,
                                     msg -> handleServerMessage(
-                                            clientHolder[0],
+                                            eventLoopGroup,
+                                            clientHolder,
                                             state,
                                             msg,
                                             loginStartMillis,
                                             lastSkillSentMillis,
-                                            reconnectReady
+                                            reconnectReady,
+                                            transferring,
+                                            disconnectedReported
                                     ),
                                     cause -> {
-                                        if (disconnectedReported.compareAndSet(false, true)) {
+                                        if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
                                             metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
                                         }
                                     }
@@ -277,13 +296,17 @@ public final class LegendMmoStressScenario {
     }
 
     private void handleServerMessage(
-            RobotWsClient client,
+            EventLoopGroup eventLoopGroup,
+            RobotWsClient[] clientHolder,
             RobotSessionState state,
             ClientMsg msg,
             AtomicLong loginStartMillis,
             AtomicLong lastSkillSentMillis,
-            CompletableFuture<Void> readyFuture
+            CompletableFuture<Void> readyFuture,
+            AtomicBoolean transferring,
+            AtomicBoolean disconnectedReported
     ) {
+        RobotWsClient client = clientHolder[0];
         try {
             switch (msg.getMsgId()) {
                 case MsgAccountFailPush -> {
@@ -330,6 +353,60 @@ public final class LegendMmoStressScenario {
                         metrics.onLoginSuccess(System.currentTimeMillis() - loginStartMillis.get());
                     }
                 }
+                case MsgTransferLoginResp -> {
+                    TransferLoginResp resp = TransferLoginResp.parseFrom(msg.getBody());
+                    if (resp.getCode() != ErrorCode.ErrOk) {
+                        transferring.set(false);
+                        metrics.recordError(resp.getCode());
+                    } else {
+                        state.setLoggedIn(true);
+                    }
+                }
+                case MsgCrossTransferPush -> {
+                    CrossTransferPush push = CrossTransferPush.parseFrom(msg.getBody());
+                    if (transferring.compareAndSet(false, true)) {
+                        state.setInMap(false);
+                        Thread.ofVirtual().name("robot-transfer-" + state.getLoginName()).start(() -> {
+                            try {
+                                RobotWsClient oldClient = clientHolder[0];
+                                RobotWsClient targetClient = new RobotWsClient(
+                                        eventLoopGroup,
+                                        nextMsg -> handleServerMessage(
+                                                eventLoopGroup,
+                                                clientHolder,
+                                                state,
+                                                nextMsg,
+                                                loginStartMillis,
+                                                lastSkillSentMillis,
+                                                readyFuture,
+                                                transferring,
+                                                disconnectedReported
+                                        ),
+                                        cause -> {
+                                            if (!transferring.get() && disconnectedReported.compareAndSet(false, true)) {
+                                                metrics.onDisconnected(state.isLoggedIn(), state.isInMap());
+                                            }
+                                        }
+                                );
+                                clientHolder[0] = targetClient;
+                                oldClient.close();
+                                targetClient.connect(push.getTargetWsUrl(), 10_000L);
+                                targetClient.sendProto(
+                                        MsgId.MsgTransferLoginReq,
+                                        TransferLoginReq.newBuilder()
+                                                .setTransferToken(push.getTransferToken())
+                                                .setRoleId(push.getRoleId())
+                                                .build()
+                                );
+                            } catch (Exception ex) {
+                                transferring.set(false);
+                                metrics.onConnectFailure();
+                                logger.warn("机器人跨服直连失败: loginName={}, target={}, err={}",
+                                        state.getLoginName(), push.getTargetWsUrl(), ex.getMessage());
+                            }
+                        });
+                    }
+                }
                 case MsgPlayerLoginFinishPush -> {
                     PlayerLoginFinishPush push = PlayerLoginFinishPush.parseFrom(msg.getBody());
                     state.setMapId(push.getMapId());
@@ -337,6 +414,7 @@ public final class LegendMmoStressScenario {
                 }
                 case MsgMapEnterResp -> {
                     MapEnterResp resp = MapEnterResp.parseFrom(msg.getBody());
+                    transferring.set(false);
                     if (resp.getCode() == ErrorCode.ErrOk) {
                         state.setMapId(resp.getMapId());
                         state.setMeEntityId(resp.getMeEntityId());

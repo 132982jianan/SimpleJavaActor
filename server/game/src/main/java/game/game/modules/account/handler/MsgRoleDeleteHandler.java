@@ -18,6 +18,11 @@ public final class MsgRoleDeleteHandler extends AbsPlayerRequestHandler<AccountA
     }
 
     @Override
+    public boolean allowInCrossServer() {
+        return false;
+    }
+
+    @Override
     public void handlePlayerRequest(AccountActor actor, RoleDeleteReq request) {
         accountService.handleRoleDelete(actor, request);
     }

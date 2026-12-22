@@ -68,6 +68,7 @@ public final class EventManager implements IService {
                     );
                 }
             }
+
             // 2. 写时复制构造新的不可变监听快照并替换映射
             List<EventListener> updated = new ArrayList<>(existing.size() + 1);
             updated.addAll(existing);
@@ -90,6 +91,7 @@ public final class EventManager implements IService {
         } finally {
             registryLock.unlock();
         }
+
         // 2. 在锁外按注册顺序串行触发各监听器并按策略处理异常
         for (EventListener listener : listeners) {
             try {

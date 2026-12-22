@@ -10,14 +10,11 @@ public final class PackageConstant {
     // Portal 入口服单例生命周期组件扫描包
     public static final String PORTAL_SERVICES = "game.portal";
 
-    // Game 大厅服单例生命周期组件扫描包
+    // Game 大厅服与跨服同构节点单例生命周期组件扫描包
     public static final String GAME_SERVICES = "game.game";
 
     // Center 中心服单例生命周期组件扫描包
     public static final String CENTER_SERVICES = "game.center";
-
-    // Map 跨服地图服单例生命周期组件扫描包
-    public static final String MAP_SERVICES = "game.map";
 
     // Insight 运维服单例生命周期组件扫描包
     public static final String INSIGHT_SERVICES = "game.insight";

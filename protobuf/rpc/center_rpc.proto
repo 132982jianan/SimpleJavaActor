@@ -16,7 +16,7 @@ service CenterRpcService {
   rpc PlayerOnline(CenterPlayerOnlineAsk) returns (CenterPlayerOnlineAnswer);
   // 玩家下线注销（自动处理离线退匹配与队伍离线状态）
   rpc PlayerOffline(CenterPlayerOfflineAsk) returns (CenterPlayerOfflineAnswer);
-  // 更新在线玩家实时信息（等级/战力/地图变动）
+  // 更新在线玩家实时信息（等级/战力/地图变动与当前在线 Game 节点）
   rpc PlayerUpdate(CenterPlayerUpdateAsk) returns (CenterPlayerUpdateAnswer);
 
   // 跨服组队操作统一入口（列表/建队/加入/退出/踢人/换队长/邀请/回应/队聊）
@@ -27,7 +27,7 @@ service CenterRpcService {
   // 取消跨服副本匹配
   rpc CancelCopyMatch(CenterCancelCopyMatchAsk) returns (CenterCancelCopyMatchAnswer);
 
-  // 查询跨服公共大地图（如 map4 沙巴克跨服秘境）分线路由所在 Map 节点
+  // 查询跨服公共大地图（如 map4 沙巴克跨服秘境）分线路由所在 CrossGame 节点
   rpc RouteCrossPublicMap(CenterRouteCrossMapAsk) returns (CenterRouteCrossMapAnswer);
   // 查询跨服公共大地图全部活跃分线摘要
   rpc QueryCrossMapLines(CenterQueryCrossLinesAsk) returns (CenterQueryCrossLinesAnswer);
@@ -38,14 +38,15 @@ service CenterRpcService {
 // ==================== 在线玩家索引 ====================
 
 message CenterPlayerOnlineAsk {
-  int64 roleId = 1;    // 角色 ID
-  int32 sectorId = 2;  // 所属区服（即 Game 节点 ID）
-  string nickname = 3; // 昵称
-  int32 heroId = 4;    // 职业 ID
-  int32 level = 5;     // 等级
-  int32 power = 6;     // 战力
-  int32 mapId = 7;     // 当前地图 ID
-  int32 lineId = 8;    // 当前所在分线号（副本为 0）
+  int64 roleId = 1;        // 角色 ID
+  int32 sectorId = 2;      // 归属区服 ID（1~5）
+  string nickname = 3;     // 昵称
+  int32 heroId = 4;        // 职业 ID
+  int32 level = 5;         // 等级
+  int32 power = 6;         // 战力
+  int32 mapId = 7;         // 当前地图 ID
+  int32 lineId = 8;        // 当前所在分线号（副本为 0）
+  int32 currentNodeId = 9; // 当前实际连接的 Game 节点 ID（本服等于 sectorId，跨服等于 crossNodeId）
 }
 message CenterPlayerOnlineAnswer {
   bool ok = 1;       // 是否登记成功
@@ -61,12 +62,13 @@ message CenterPlayerOfflineAnswer {
 }
 
 message CenterPlayerUpdateAsk {
-  int64 roleId = 1;   // 角色 ID
-  int32 sectorId = 2; // 所属区服 ID
-  int32 level = 3;    // 最新等级
-  int32 power = 4;    // 最新战力
-  int32 mapId = 5;    // 最新地图 ID
-  int32 lineId = 6;   // 最新分线号（副本为 0）
+  int64 roleId = 1;        // 角色 ID
+  int32 sectorId = 2;      // 所属区服 ID
+  int32 level = 3;         // 最新等级
+  int32 power = 4;         // 最新战力
+  int32 mapId = 5;         // 最新地图 ID
+  int32 lineId = 6;        // 最新分线号（副本为 0）
+  int32 currentNodeId = 7; // 最新实际连接的 Game 节点 ID（0 表示沿用原值/回退 sectorId）
 }
 message CenterPlayerUpdateAnswer {
   bool ok = 1; // 是否更新成功
@@ -77,7 +79,7 @@ message CenterPlayerUpdateAnswer {
 message CenterTeamActionAsk {
   int32 actionType = 1;       // 1=list 2=create 3=join 4=leave 5=kick 6=transferLeader 7=invite 8=respondInvite 9=chat 10=getMine
   int64 roleId = 2;           // 发起者角色 ID
-  int32 sectorId = 3;         // 发起者区服 ID
+  int32 sectorId = 3;         // 发起者归属区服 ID
   string nickname = 4;        // 发起者昵称
   int32 heroId = 5;           // 发起者职业 ID
   int32 level = 6;            // 发起者等级
@@ -92,6 +94,7 @@ message CenterTeamActionAsk {
   string chatContent = 15;    // 队伍聊天内容
   int32 senderTitleId = 16;   // 发送者称号 ID
   int32 lineId = 17;          // 发起者当前分线号（副本为 0）
+  int32 currentNodeId = 18;   // 发起者当前实际连接的 Game 节点 ID（默认回退 sectorId）
 }
 message CenterTeamActionAnswer {
   proto.ErrorCode code = 1;        // 业务错误码
@@ -103,10 +106,11 @@ message CenterTeamActionAnswer {
 // ==================== 跨服副本匹配 ====================
 
 message CenterStartCopyMatchAsk {
-  int64 roleId = 1;    // 发起匹配的角色 ID（若在队中需为队长）
-  int32 sectorId = 2;  // 发起者区服 ID
-  int32 doorId = 3;    // 副本传送阵 ID
-  int64 teamId = 4;    // 当前队伍 ID（0 为单人匹配）
+  int64 roleId = 1;        // 发起匹配的角色 ID（若在队中需为队长）
+  int32 sectorId = 2;      // 发起者归属区服 ID
+  int32 doorId = 3;        // 副本传送阵 ID
+  int64 teamId = 4;        // 当前队伍 ID（0 为单人匹配）
+  int32 currentNodeId = 5; // 发起者当前实际连接的 Game 节点 ID
 }
 message CenterStartCopyMatchAnswer {
   proto.ErrorCode code = 1; // 业务错误码
@@ -131,10 +135,11 @@ message CenterRouteCrossMapAsk {
 }
 message CenterRouteCrossMapAnswer {
   proto.ErrorCode code = 1;  // 错误码
-  int32 mapNodeId = 2;       // 承载该跨服公共地图的 Map 节点 ID
+  int32 mapNodeId = 2;       // 承载该跨服公共地图的 CrossGame 节点 ID
   int64 mapIndex = 3;        // 跨服公共地图实例 ID
   int32 lineId = 4;          // 分配的分线号
   int64 reservationToken = 5;// 预占令牌
+  string crossWsUrl = 6;     // 目标 CrossGame 节点公网 WS 地址
 }
 
 message CenterQueryCrossLinesAsk {

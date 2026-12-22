@@ -51,7 +51,9 @@ class ClientMsgRoutingTest {
 
             PlayerRequestRegistry registry = PlayerRequestRegistry.getIns();
             for (MsgId id : requests) {
-                if (id == MsgId.MsgHeartBeatReq || id == MsgId.MsgAccountLoginReq) {
+                if (id == MsgId.MsgHeartBeatReq
+                        || id == MsgId.MsgAccountLoginReq
+                        || id == MsgId.MsgTransferLoginReq) {
                     assertNotNull(registry.find(id, SessionActor.class), "缺少 SessionActor Handler: " + id);
                 } else if (id == MsgId.MsgRoleCreateReq
                         || id == MsgId.MsgRoleDeleteReq

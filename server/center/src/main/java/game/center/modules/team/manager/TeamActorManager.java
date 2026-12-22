@@ -110,6 +110,7 @@ public final class TeamActorManager implements IService {
         // 1. 惰性初始化 TeamActor 状态容器
         ensureState(actor, spawning);
         TeamActorState state = actor.getState();
+
         // 2. 按动作码路由至对应的跨服组队处理子流程
         return switch (ask.getActionType()) {
             case ACTION_LIST -> handleList(state, ask);
@@ -142,6 +143,7 @@ public final class TeamActorManager implements IService {
             state.getRoleId2TeamIdMap().remove(ask.getRoleId());
             return CenterPlayerOnlineAnswer.newBuilder().setOk(true).setTeamId(0L).build();
         }
+
         // 2. 标记队员恢复在线并同步最新属性与地图分线后广播队伍更新
         TeamMemberRuntime member = team.findMember(ask.getRoleId());
         if (member != null) {
@@ -243,6 +245,7 @@ public final class TeamActorManager implements IService {
         if (leader == null || leader.getRoleId() == ask.getRoleId()) {
             return CenterTeamLeaderLocAnswer.newBuilder().setHasLeader(false).build();
         }
+
         // 2. 组装队长所在区服、地图、分线及在线状态返回
         return CenterTeamLeaderLocAnswer.newBuilder()
                 .setHasLeader(true)
@@ -324,6 +327,7 @@ public final class TeamActorManager implements IService {
         if (team.getMembers().size() >= team.getMaxMembers()) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamFull).build();
         }
+
         // 2. 将成员加入队伍并登记角色 -> 队伍索引
         team.getMembers().add(new TeamMemberRuntime(
                 ask.getRoleId(),
@@ -360,6 +364,7 @@ public final class TeamActorManager implements IService {
             notifyGamePlayerTeamId(removed.getRoleId(), removed.getSectorId(), 0L);
             pushTeamRemoved(removed.getRoleId(), removed.getSectorId(), reasonText);
         }
+
         // 2. 若队伍已空则销毁队伍，否则在原队长离开时顺延移交队长并广播最新队伍快照
         if (team.getMembers().isEmpty()) {
             state.getTeamId2TeamMap().remove(teamId);
@@ -398,6 +403,7 @@ public final class TeamActorManager implements IService {
         if (targetId == ask.getRoleId() || team.findMember(targetId) == null) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamMemberNotFound).build();
         }
+
         // 2. 复用退队逻辑移出被踢成员并下发移出原因
         return handleLeave(state, targetId, "您已被队长移出队伍");
     }
@@ -419,6 +425,7 @@ public final class TeamActorManager implements IService {
         if (newLeader == null || newLeader.getRoleId() == ask.getRoleId()) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamMemberNotFound).build();
         }
+
         // 2. 更新队长角色 ID 并向全队广播队长转让通知
         team.setLeaderRoleId(newLeader.getRoleId());
         broadcastTeamUpdate(team, "队长已转让给【" + newLeader.getNickname() + "】！");
@@ -445,6 +452,7 @@ public final class TeamActorManager implements IService {
         if (state.getRoleId2TeamIdMap().containsKey(target.roleId())) {
             return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.TeamAlreadyIn).build();
         }
+
         // 2. 组装跨服组队邀请推送并定向下发至目标玩家所在 Game 服
         TeamInvitePush invitePush = TeamInvitePush.newBuilder()
                 .setTeamId(team.getTeamId())
@@ -453,7 +461,7 @@ public final class TeamActorManager implements IService {
                 .setInviterSectorId(ask.getSectorId())
                 .setInviterName(ask.getNickname())
                 .build();
-        pushToGamePlayer(target.roleId(), target.sectorId(), MsgId.MsgTeamInvitePush, invitePush.toByteString());
+        pushToGamePlayer(target.roleId(), target.resolveTargetNodeId(), MsgId.MsgTeamInvitePush, invitePush.toByteString());
         return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).build();
     }
 
@@ -485,11 +493,13 @@ public final class TeamActorManager implements IService {
                 .setContent(LegendTextUtil.filterSensitiveWords(ask.getChatContent()))
                 .setSentAtMillis(GameClock.nowMillis())
                 .build();
+
         // 2. 向所有在线队员所在 Game 服广播队聊推送并返回消息回执
         ChatMessagePush push = ChatMessagePush.newBuilder().setMessage(msg).build();
         for (TeamMemberRuntime member : team.getMembers()) {
             if (member.isOnline()) {
-                pushToGamePlayer(member.getRoleId(), member.getSectorId(), MsgId.MsgChatMessagePush, push.toByteString());
+                int targetNodeId = centerPlayerService.resolveCurrentNodeId(member.getRoleId(), member.getSectorId());
+                pushToGamePlayer(member.getRoleId(), targetNodeId, MsgId.MsgChatMessagePush, push.toByteString());
             }
         }
         return CenterTeamActionAnswer.newBuilder().setCode(ErrorCode.ErrOk).setChatMsg(msg).build();
@@ -503,7 +513,8 @@ public final class TeamActorManager implements IService {
                 .build();
         for (TeamMemberRuntime member : team.getMembers()) {
             if (member.isOnline()) {
-                pushToGamePlayer(member.getRoleId(), member.getSectorId(), MsgId.MsgTeamUpdatePush, push.toByteString());
+                int targetNodeId = centerPlayerService.resolveCurrentNodeId(member.getRoleId(), member.getSectorId());
+                pushToGamePlayer(member.getRoleId(), targetNodeId, MsgId.MsgTeamUpdatePush, push.toByteString());
             }
         }
     }
@@ -513,25 +524,27 @@ public final class TeamActorManager implements IService {
                 .setInTeam(false)
                 .setReason(reason != null ? reason : "")
                 .build();
-        pushToGamePlayer(roleId, sectorId, MsgId.MsgTeamUpdatePush, push.toByteString());
+        int targetNodeId = centerPlayerService.resolveCurrentNodeId(roleId, sectorId);
+        pushToGamePlayer(roleId, targetNodeId, MsgId.MsgTeamUpdatePush, push.toByteString());
     }
 
     private void notifyGamePlayerTeamId(long roleId, int sectorId, long teamId) {
+        int targetNodeId = centerPlayerService.resolveCurrentNodeId(roleId, sectorId);
         GameTeamOrMatchNotifyAsk notify = GameTeamOrMatchNotifyAsk.newBuilder()
                 .setRoleId(roleId)
                 .setNotifyType(1)
                 .setTeamId(teamId)
                 .build();
-        Cluster.postGame(new NodeId(sectorId), stub -> stub.notifyTeamOrMatch(notify));
+        Cluster.postGame(new NodeId(targetNodeId), stub -> stub.notifyTeamOrMatch(notify));
     }
 
-    private void pushToGamePlayer(long roleId, int sectorId, MsgId msgId, com.google.protobuf.ByteString body) {
+    private void pushToGamePlayer(long roleId, int targetNodeId, MsgId msgId, com.google.protobuf.ByteString body) {
         GamePushPlayerAsk pushAsk = GamePushPlayerAsk.newBuilder()
                 .setRoleId(roleId)
                 .setMsgId(msgId)
                 .setBody(body)
                 .build();
-        Cluster.postGame(new NodeId(sectorId), stub -> stub.pushToPlayer(pushAsk));
+        Cluster.postGame(new NodeId(targetNodeId), stub -> stub.pushToPlayer(pushAsk));
     }
 
     private static void ensureState(TeamActor actor, boolean spawning) {

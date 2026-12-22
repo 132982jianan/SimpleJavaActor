@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapRespawnReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapRespawnReq;
  */
 public final class MsgMapRespawnHandler extends AbsPlayerRequestHandler<PlayerActor, MapRespawnReq> {
     // 执行免费比奇安全区回城复活或消耗金币原地满血复活
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapRespawnReq request) {
-        mapProxyService.handleMapRespawn(actor, request);
+        mapService.handleMapRespawn(actor, request);
     }
 }

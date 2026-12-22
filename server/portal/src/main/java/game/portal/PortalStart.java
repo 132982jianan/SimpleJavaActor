@@ -4,6 +4,7 @@ import game.common.CommonStart;
 import game.common.constant.PackageConstant;
 import game.common.http.GameHttpServer;
 import game.common.lifecycle.IServerStart;
+import game.common.nacos.GameServerType;
 import game.common.nacos.NacosClient;
 import game.common.nacos.NodeId;
 import game.common.nacos.NodeInfo;
@@ -31,7 +32,7 @@ public final class PortalStart implements IServerStart {
     }
 
     @Override
-    public void start(NodeId nodeId) {
+    public void start(NodeId nodeId, GameServerType serverType) {
         NodeInfo nodeInfo = CommonStart.start(NodeKind.portal, nodeId, PackageConstant.PORTAL_SERVICES);
         int listenPort = CommonStart.getNetConfig().listenHttpPort(NodeKind.portal, nodeId);
 

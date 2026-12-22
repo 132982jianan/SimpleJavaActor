@@ -11,6 +11,7 @@ import game.game.modules.player.manager.PlayerActorManager;
 import game.game.modules.player.manager.PlayerProtoManager;
 import game.game.modules.player.manager.PlayerSyncManager;
 import game.game.modules.player.model.Player;
+import game.proto.ErrorCode;
 import game.proto.MsgId;
 import game.proto.PlayerDetail;
 import game.rpc.proto.GameBroadcastAnswer;
@@ -23,15 +24,19 @@ import game.rpc.proto.GameTeamOrMatchNotifyAnswer;
 import game.rpc.proto.GameTeamOrMatchNotifyAsk;
 import game.rpc.proto.MapPlayerInit;
 import game.rpc.proto.PlayerClientMsgAsk;
+import game.rpc.proto.PlayerCrossKickAnswer;
+import game.rpc.proto.PlayerCrossKickAsk;
 import game.rpc.proto.PlayerLoginAnswer;
 import game.rpc.proto.PlayerLoginAsk;
 import game.rpc.proto.PlayerLogoutAsk;
+import game.rpc.proto.PlayerTransferLoginAnswer;
+import game.rpc.proto.PlayerTransferLoginAsk;
 
 /*
- 功能：传奇角色领域服务唯一入口，对外封装 PlayerActor 调度、档案同步、经验/背包/邮件/任务/称号操作原语。
+ 功能：传奇角色领域服务唯一入口，对外封装 PlayerActor 调度、直连跨服迁入迁出、档案同步与经验/背包/邮件/任务/称号操作原语。
  */
 public final class PlayerService implements IService {
-    // 托管 PlayerActor 生命周期、战斗回调结算与通用角色变更原语
+    // 托管 PlayerActor 生命周期、直连跨服迁移、战斗回调结算与通用角色变更原语
     private PlayerActorManager playerActorManager;
     // 组装全量角色档案 PlayerDetail 与地图实体快照 MapPlayerInit
     private PlayerProtoManager playerProtoManager;
@@ -50,14 +55,28 @@ public final class PlayerService implements IService {
     }
 
     /*
-     功能：触发指定角色的 PlayerActor 登录初始化。
+     功能：触发指定角色的本服 PlayerActor 登录初始化。
      */
     public PlayerLoginAnswer callPlayerActorLogin(long roleId, PlayerLoginAsk ask) {
         return playerActorManager.callPlayerActorLogin(roleId, ask);
     }
 
     /*
-     功能：同步执行角色离图、下线通知与强制落库。
+     功能：触发跨服或回服直连令牌接入的 PlayerActor 创建与初始化。
+     */
+    public PlayerTransferLoginAnswer callPlayerActorTransferLogin(long roleId, PlayerTransferLoginAsk ask) {
+        return playerActorManager.callPlayerActorTransferLogin(roleId, ask);
+    }
+
+    /*
+     功能：跨服中被本服顶号时强踢跨服 PlayerActor 并回收最新角色快照。
+     */
+    public PlayerCrossKickAnswer callPlayerActorCrossKick(long roleId, PlayerCrossKickAsk ask) {
+        return playerActorManager.callPlayerActorCrossKick(roleId, ask);
+    }
+
+    /*
+     功能：同步执行角色离图、下线通知与强制落库或跨服回传。
      */
     public void callPlayerActorLogout(long roleId, PlayerLogoutAsk ask) {
         playerActorManager.callPlayerActorLogout(roleId, ask);
@@ -85,14 +104,14 @@ public final class PlayerService implements IService {
     }
 
     /*
-     功能：向本服全部在线玩家广播消息。
+     功能：向本节点全部在线玩家广播消息。
      */
     public GameBroadcastAnswer broadcastOnlinePlayers(GameBroadcastAsk ask) {
         return playerActorManager.broadcastOnlinePlayers(ask);
     }
 
     /*
-     功能：向在线 PlayerActor 投递来自本地或跨服地图的结算回调。
+     功能：向在线 PlayerActor 投递来自同进程 MapActor 的结算回调。
      */
     public GameMapCallbackAnswer postPlayerActorMapCallback(GameMapCallbackAsk ask) {
         return playerActorManager.postPlayerActorMapCallback(ask);
@@ -106,10 +125,24 @@ public final class PlayerService implements IService {
     }
 
     /*
-     功能：PlayerActor 邮箱内执行角色登录上线。
+     功能：PlayerActor 邮箱内执行本服角色登录上线。
      */
     public PlayerLoginAnswer handlePlayerLogin(PlayerActor actor, PlayerLoginAsk ask) {
         return playerActorManager.handleLogin(actor, ask);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内执行跨服或回服令牌直连上线。
+     */
+    public PlayerTransferLoginAnswer handlePlayerTransferLogin(PlayerActor actor, PlayerTransferLoginAsk ask) {
+        return playerActorManager.handleTransferLogin(actor, ask);
+    }
+
+    /*
+     功能：PlayerActor 邮箱内执行跨服顶号强踢并回收最新快照。
+     */
+    public PlayerCrossKickAnswer handlePlayerCrossKick(PlayerActor actor, PlayerCrossKickAsk ask) {
+        return playerActorManager.handleCrossKick(actor, ask);
     }
 
     /*
@@ -155,7 +188,7 @@ public final class PlayerService implements IService {
     }
 
     /*
-     功能：PlayerActor 邮箱内接收全服广播消息。
+     功能：PlayerActor 邮箱内接收广播消息。
      */
     public void handlePlayerBroadcast(PlayerActor actor, GameBroadcastAsk ask) {
         playerActorManager.handleBroadcastOnline(actor, ask);
@@ -175,7 +208,55 @@ public final class PlayerService implements IService {
         playerActorManager.handleTeamOrMatchNotify(actor, ask);
     }
 
-    // ==================== 供其他业务领域在 PlayerActor 邮箱内调用的安全服务方法 ====================
+    // ==================== 供同进程各业务领域在 PlayerActor 邮箱内调用的安全服务方法 ====================
+
+    /*
+     功能：发起带数据直连切入目标跨服 Game 节点（流程 A）。
+     */
+    public ErrorCode initiateTransferToCross(
+            PlayerActor actor,
+            int crossNodeId,
+            int targetMapId,
+            long targetMapIndex,
+            int targetLineId,
+            int spawnX,
+            int spawnY,
+            long reservationToken,
+            Message preResponse
+    ) {
+        return playerActorManager.initiateTransferToCross(
+                actor,
+                crossNodeId,
+                targetMapId,
+                targetMapIndex,
+                targetLineId,
+                spawnX,
+                spawnY,
+                reservationToken,
+                preResponse
+        );
+    }
+
+    /*
+     功能：发起带数据直连切回归属本服 Game 节点（流程 B）。
+     */
+    public ErrorCode initiateTransferBackToHome(
+            PlayerActor actor,
+            int targetMapId,
+            int preferredLineId,
+            int spawnX,
+            int spawnY,
+            Message preResponse
+    ) {
+        return playerActorManager.initiateTransferBackToHome(
+                actor,
+                targetMapId,
+                preferredLineId,
+                spawnX,
+                spawnY,
+                preResponse
+        );
+    }
 
     /*
      功能：向指定在线玩家推送 Protobuf 响应或通知。
@@ -213,7 +294,7 @@ public final class PlayerService implements IService {
     }
 
     /*
-     功能：使玩家安全离开当前所在本地或跨服地图。
+     功能：使玩家安全离开当前同进程地图。
      */
     public void leaveCurrentMap(Player player) {
         playerActorManager.leaveCurrentMap(player);

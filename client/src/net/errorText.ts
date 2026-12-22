@@ -25,6 +25,12 @@ export function errorCodeText(code: number | null | undefined): string {
       return '该角色昵称在本服已被使用，请换一个'
     case E.RoleNotFound:
       return '目标角色不存在'
+    case E.ErrTransferInvalid:
+      return '跨服传送令牌无效或已过期，请重新登录'
+    case E.ErrCrossNotSupported:
+      return '当前跨服节点不支持该操作'
+    case E.ErrTransferInProgress:
+      return '角色正在跨服传送中，请稍候'
     case E.MapNotFound:
       return '目标地图或副本不存在'
     case E.MapDoorTooFar:

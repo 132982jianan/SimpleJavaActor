@@ -3,7 +3,7 @@ import { proto } from '../proto/game_proto'
 import { GameSocket } from '../net/gameSocket'
 import { buildServerWsUrl, fetchServerList, type IServerItem } from '../net/portalApi'
 import { errorCodeText } from '../net/errorText'
-import { getItemConfig, getSkillConfig } from '../config/legendConfig'
+import { getItemConfig, getMapConfig, getSkillConfig } from '../config/legendConfig'
 
 export type ScreenStage = 'login' | 'roleSelect' | 'world'
 
@@ -98,6 +98,10 @@ export const useMmoStore = defineStore('mmo', {
     accountId: '',
     currentSectorId: 1,
     currentSectorName: '1服',
+    isCrossServer: false,
+    connectedNodeId: 1,
+    transferring: false,
+    transferHint: '',
 
     roles: [] as proto.IRoleSummary[],
     lastRoleId: '0',
@@ -232,16 +236,24 @@ export const useMmoStore = defineStore('mmo', {
       this.errorBanner = ''
 
       this.disconnect()
+      this.isCrossServer = false
+      this.connectedNodeId = sectorId
+      this.transferring = false
+      this.transferHint = ''
       const sock = new GameSocket()
       this.socket = sock
       sock.onMessage((msgId, body) => this.onServerMessage(msgId, body))
       sock.onClose((reason) => {
+        if (this.transferring) {
+          return
+        }
         if (this.stage !== 'login') {
           this.errorBanner = `已与 ${this.currentSectorName} 断开连接：${reason}`
           this.stage = 'login'
           this.player = null
           this.entities = {}
           this.autoBattle = false
+          this.isCrossServer = false
         }
       })
 
@@ -272,6 +284,9 @@ export const useMmoStore = defineStore('mmo', {
     },
 
     logoutToLogin() {
+      this.transferring = false
+      this.transferHint = ''
+      this.isCrossServer = false
       this.disconnect()
       this.stage = 'login'
       this.player = null
@@ -290,6 +305,69 @@ export const useMmoStore = defineStore('mmo', {
         this.socket.send(msgId, body)
       } catch (err) {
         this.pushToast(err instanceof Error ? err.message : '发送失败', 'warn')
+      }
+    },
+
+    async performCrossTransfer(push: proto.ICrossTransferPush) {
+      const targetUrl = push.targetWsUrl ?? ''
+      const transferToken = push.transferToken ?? ''
+      if (!targetUrl || !transferToken) {
+        this.pushToast('跨服传送参数异常，请重试', 'warn')
+        return
+      }
+      const targetMapCfg = getMapConfig(push.targetMapId ?? 0)
+      const targetMapName = targetMapCfg?.name ?? `地图#${push.targetMapId ?? 0}`
+      const lineSuffix = (push.targetLineId ?? 0) > 0 ? ` ${push.targetLineId}线` : ''
+      const directionLabel = push.isCross ? '跨服传送' : '返回本服'
+
+      this.transferring = true
+      this.transferHint = `正在${directionLabel}至【${targetMapName}${lineSuffix}】...`
+      this.autoBattle = false
+      this.deadInfo = null
+      this.linePanelOpen = false
+      this.copyMatchingDoorId = 0
+      this.entities = {}
+      this.selectedTargetId = 0
+      this.connectedNodeId = push.targetNodeId ?? this.currentSectorId
+
+      if (!this.socket) {
+        const sock = new GameSocket()
+        this.socket = sock
+        sock.onMessage((msgId, body) => this.onServerMessage(msgId, body))
+        sock.onClose((reason) => {
+          if (this.transferring) {
+            return
+          }
+          if (this.stage !== 'login') {
+            this.errorBanner = `已断开连接：${reason}`
+            this.stage = 'login'
+            this.player = null
+            this.entities = {}
+            this.autoBattle = false
+            this.isCrossServer = false
+          }
+        })
+      }
+
+      try {
+        await this.socket.connect(targetUrl)
+        this.sendMsg(
+          proto.MsgId.MsgTransferLoginReq,
+          proto.TransferLoginReq.encode(
+            proto.TransferLoginReq.create({
+              transferToken,
+              roleId: push.roleId,
+            }),
+          ).finish(),
+        )
+        this.pushToast(`已直连目标服，正在进入【${targetMapName}${lineSuffix}】`, 'gold')
+      } catch (err) {
+        this.transferring = false
+        this.transferHint = ''
+        this.isCrossServer = false
+        const msg = err instanceof Error ? err.message : String(err)
+        this.errorBanner = `跨服直连失败：${msg}`
+        this.stage = 'login'
       }
     },
 
@@ -673,9 +751,36 @@ export const useMmoStore = defineStore('mmo', {
             break
           }
           this.player = resp.player ?? null
+          this.isCrossServer = false
+          this.connectedNodeId = resp.sectorId || this.currentSectorId
           this.serverTimeOffset = toNum(resp.serverTime) - Date.now()
           this.stage = 'world'
           this.requestChatHistory(proto.ChatChannel.ChatWorld)
+          break
+        }
+        case M.MsgTransferLoginResp: {
+          const resp = proto.TransferLoginResp.decode(body)
+          if (resp.code !== proto.ErrorCode.ErrOk) {
+            this.transferring = false
+            this.transferHint = ''
+            this.pushToast(errorCodeText(resp.code), 'warn')
+            this.errorBanner = errorCodeText(resp.code)
+            this.stage = 'login'
+            break
+          }
+          this.player = resp.player ?? null
+          this.isCrossServer = Boolean(resp.isCrossServer)
+          if (resp.sectorId) {
+            this.currentSectorId = resp.sectorId
+            this.currentSectorName = `${resp.sectorId}服`
+          }
+          this.serverTimeOffset = toNum(resp.serverTime) - Date.now()
+          this.stage = 'world'
+          break
+        }
+        case M.MsgCrossTransferPush: {
+          const push = proto.CrossTransferPush.decode(body)
+          void this.performCrossTransfer(push)
           break
         }
         case M.MsgPlayerLoginFinishPush: {
@@ -705,6 +810,8 @@ export const useMmoStore = defineStore('mmo', {
         }
         case M.MsgMapEnterResp: {
           const resp = proto.MapEnterResp.decode(body)
+          this.transferring = false
+          this.transferHint = ''
           if (resp.code !== proto.ErrorCode.ErrOk) {
             this.pushToast(errorCodeText(resp.code), 'warn')
             break

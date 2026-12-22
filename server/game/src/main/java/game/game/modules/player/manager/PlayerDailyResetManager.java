@@ -139,6 +139,7 @@ public final class PlayerDailyResetManager implements IService, IGameTimeListene
                                 PlayerCheckDayAsk.getDefaultInstance()
                         );
                     }
+
                     // 3. 计算距次日零点的等待时长并阻塞等待，支持时钟变更信号提前唤醒
                     ZonedDateTime midnight = day.plusDays(1).atStartOfDay(GameConstants.GAME_ZONE);
                     long waitMillis = Math.max(50L, midnight.toInstant().toEpochMilli() - now.toInstant().toEpochMilli());

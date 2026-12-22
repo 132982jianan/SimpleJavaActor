@@ -134,6 +134,13 @@ public final class LegendConfigModule implements IConfigModule {
     }
 
     /*
+     功能：将传送门配置中的 64px 格坐标换算为像素中心点坐标（供 Center 与 Game 共同计算出生点）。
+     */
+    public static int doorCellCenter(int doorTileCoord) {
+        return doorTileCoord * 64 + 32;
+    }
+
+    /*
      功能：校验坐标是否处于比奇主城中心安全区（安全区内禁止玩家间互相攻击）。
      */
     public static boolean isInSafeZone(int mapId, double x, double y) {

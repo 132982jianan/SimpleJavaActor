@@ -18,6 +18,11 @@ public final class MsgPlayerLoginHandler extends AbsPlayerRequestHandler<Account
     }
 
     @Override
+    public boolean allowInCrossServer() {
+        return false;
+    }
+
+    @Override
     public void handlePlayerRequest(AccountActor actor, PlayerLoginReq request) {
         accountService.handlePlayerLogin(actor, request);
     }

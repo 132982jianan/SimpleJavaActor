@@ -1,22 +1,25 @@
 package game.game.modules.player.model;
 
 import game.common.db.DbRole;
-import game.common.mapengine.MapLineIdCodec;
+import game.game.modules.map.engine.MapLineIdCodec;
 import java.util.Objects;
 import java.util.function.Predicate;
 
 /*
- 功能：Game 进程内由 PlayerActor 独占的传奇角色运行时聚合对象（含脏存盘快照、当前所在本地/跨服地图路由与组队状态）。
+ 功能：Game 进程内由 PlayerActor 独占的传奇角色运行时聚合对象（含脏存盘快照、当前同进程地图路由、跨服代次与组队状态）。
  */
 public final class Player {
     private DbRole dbRole;
     private long sessionId;
+    private String loginName = "";
     private DbRole lastSavedProfile;
 
     private long currentMapIndex;
     private int currentLineId = MapLineIdCodec.LINE_START;
-    private int currentMapNodeId;
     private boolean currentCrossMap;
+    private boolean crossServer;
+    private long transferEpoch;
+    private boolean transferredOut;
     private boolean enteredMap;
     private long pendingLineReservationToken;
     private long lastSwitchLineMillis;
@@ -48,6 +51,14 @@ public final class Player {
 
     public int getSectorId() {
         return dbRole.getSectorId();
+    }
+
+    public String getLoginName() {
+        return loginName != null ? loginName : "";
+    }
+
+    public void setLoginName(String loginName) {
+        this.loginName = loginName != null ? loginName : "";
     }
 
     public DbRole getDbRole() {
@@ -100,20 +111,36 @@ public final class Player {
         this.lastSwitchLineMillis = lastSwitchLineMillis;
     }
 
-    public int getCurrentMapNodeId() {
-        return currentMapNodeId;
-    }
-
-    public void setCurrentMapNodeId(int currentMapNodeId) {
-        this.currentMapNodeId = currentMapNodeId;
-    }
-
     public boolean isCurrentCrossMap() {
         return currentCrossMap;
     }
 
     public void setCurrentCrossMap(boolean currentCrossMap) {
         this.currentCrossMap = currentCrossMap;
+    }
+
+    public boolean isCrossServer() {
+        return crossServer;
+    }
+
+    public void setCrossServer(boolean crossServer) {
+        this.crossServer = crossServer;
+    }
+
+    public long getTransferEpoch() {
+        return transferEpoch;
+    }
+
+    public void setTransferEpoch(long transferEpoch) {
+        this.transferEpoch = transferEpoch;
+    }
+
+    public boolean isTransferredOut() {
+        return transferredOut;
+    }
+
+    public void setTransferredOut(boolean transferredOut) {
+        this.transferredOut = transferredOut;
     }
 
     public boolean isEnteredMap() {
@@ -162,27 +189,14 @@ public final class Player {
     }
 
     public void bindLocalMap(int mapId, int lineId, long mapIndex, int x, int y, long reservationToken) {
-        this.dbRole.setMapId(mapId);
-        this.dbRole.setLineId(lineId);
-        this.dbRole.setX(x);
-        this.dbRole.setY(y);
-        this.currentLineId = lineId;
-        this.currentMapIndex = mapIndex;
-        this.currentMapNodeId = 0;
-        this.currentCrossMap = false;
-        this.enteredMap = false;
-        this.pendingLineReservationToken = reservationToken;
+        bindMapInCurrentProcess(mapId, lineId, mapIndex, false, x, y, reservationToken);
     }
 
-    public void bindCrossMap(int mapId, long mapIndex, int mapNodeId, int x, int y) {
-        bindCrossMap(mapId, 0, mapIndex, mapNodeId, x, y, 0L);
-    }
-
-    public void bindCrossMap(
+    public void bindMapInCurrentProcess(
             int mapId,
             int lineId,
             long mapIndex,
-            int mapNodeId,
+            boolean isCrossMap,
             int x,
             int y,
             long reservationToken
@@ -195,8 +209,7 @@ public final class Player {
         this.dbRole.setY(y);
         this.currentLineId = Math.max(0, lineId);
         this.currentMapIndex = mapIndex;
-        this.currentMapNodeId = mapNodeId;
-        this.currentCrossMap = true;
+        this.currentCrossMap = isCrossMap;
         this.enteredMap = false;
         this.pendingLineReservationToken = reservationToken;
     }

@@ -1,7 +1,7 @@
 package game.game.modules.map.handler;
 
 import game.game.clientMessage.handler.AbsPlayerRequestHandler;
-import game.game.modules.map.MapProxyService;
+import game.game.modules.map.MapService;
 import game.game.modules.player.actor.PlayerActor;
 import game.proto.MapEnterReq;
 
@@ -10,15 +10,15 @@ import game.proto.MapEnterReq;
  */
 public final class MsgMapEnterHandler extends AbsPlayerRequestHandler<PlayerActor, MapEnterReq> {
     // 路由至本服或跨服地图并拉取首帧 AOI 快照
-    private MapProxyService mapProxyService;
+    private MapService mapService;
 
     @Override
     public void onInit() {
-        mapProxyService = MapProxyService.getIns();
+        mapService = MapService.getIns();
     }
 
     @Override
     public void handlePlayerRequest(PlayerActor actor, MapEnterReq request) {
-        mapProxyService.handleMapEnter(actor, request);
+        mapService.handleMapEnter(actor, request);
     }
 }

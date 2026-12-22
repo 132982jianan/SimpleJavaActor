@@ -46,6 +46,10 @@ public abstract class AbsPlayerRequestHandler<Owner, Request extends Message> im
         return msgId;
     }
 
+    public boolean allowInCrossServer() {
+        return true;
+    }
+
     public final boolean dispatchPlayerRequest(Owner owner, ByteString body, String accountId, Long playerId) {
         Request request;
         try {

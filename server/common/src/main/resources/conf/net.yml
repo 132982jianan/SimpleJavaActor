@@ -5,7 +5,8 @@ portalHttpBasePort: 20000
 portalRpcBasePort: 21000
 gameWsBasePort: 20100
 gameRpcBasePort: 21200
+crossGameWsBasePort: 20200
+crossGameRpcBasePort: 21400
 centerRpcBasePort: 21300
-mapRpcBasePort: 21400
 insightHttpBasePort: 20900
 insightRpcBasePort: 21500

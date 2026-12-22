@@ -68,6 +68,30 @@ message PlayerLoginResp {
   int64 serverTime = 4;    // 服务端当前分布式逻辑时间戳（毫秒）
 }
 
+// 跨服/回服直连免选角令牌登录
+message TransferLoginReq {
+  string transferToken = 1; // 一次性切服令牌
+  int64 roleId = 2;         // 角色 ID
+}
+message TransferLoginResp {
+  ErrorCode code = 1;      // 错误码（ErrOk 表示成功）
+  PlayerDetail player = 2; // 登录成功后的完整角色数据
+  int32 sectorId = 3;      // 角色归属区服 ID（1~5）
+  int64 serverTime = 4;    // 服务端当前分布式逻辑时间戳（毫秒）
+  bool isCrossServer = 5;  // 当前连接是否为跨服节点
+}
+
+// 服务端指令客户端断开旧连接并直连目标服 WebSocket
+message CrossTransferPush {
+  string targetWsUrl = 1;   // 目标服权威 WebSocket 地址
+  string transferToken = 2; // 一次性切服令牌
+  int64 roleId = 3;         // 角色 ID
+  int32 targetNodeId = 4;   // 目标 Game 节点 ID（normal 为 1~5，cross 为 101+）
+  int32 targetMapId = 5;    // 目标地图 ID
+  int32 targetLineId = 6;   // 目标分线号（副本为 0）
+  bool isCross = 7;         // 目标是否为跨服节点
+}
+
 // GM 调时生效后通知客户端立即校时
 message GameTimeSyncPush {
   int64 serverTime = 1; // 分布式逻辑时间戳（毫秒）

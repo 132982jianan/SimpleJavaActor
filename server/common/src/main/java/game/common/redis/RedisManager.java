@@ -36,6 +36,7 @@ public final class RedisManager implements IService {
         // 1. 校验 Redis Key 唯一性并加载带环境变量覆盖的连接配置
         RedisKeyEnum.checkDuplicateKeys();
         RedisConfig redisConfig = ConfigLoader.load("redis", RedisConfig.class).withEnvOverrides();
+
         // 2. 构建 RedisURI 并配置可选鉴权密码与超时时间
         RedisURI.Builder uriBuilder = RedisURI.builder()
                 .withHost(redisConfig.getHost())
@@ -45,6 +46,7 @@ public final class RedisManager implements IService {
         if (redisConfig.getPassword() != null && !redisConfig.getPassword().isBlank()) {
             uriBuilder.withPassword(redisConfig.getPassword().toCharArray());
         }
+
         // 3. 建立共享 Lettuce 连接并发布同步命令入口
         RedisClient createdClient = RedisClient.create(uriBuilder.build());
         StatefulRedisConnection<String, String> createdConnection = createdClient.connect();
@@ -103,6 +105,7 @@ public final class RedisManager implements IService {
             return;
         }
         String lockKey = RedisKeyEnum.LOCK.buildKey(lockName);
+
         // 2. 在独立短连接上通过 WATCH 校验锁归属并在事务内原子删除
         try (StatefulRedisConnection<String, String> connection = client.connect()) {
             RedisCommands<String, String> sync = connection.sync();
@@ -133,6 +136,7 @@ public final class RedisManager implements IService {
         } catch (Exception ex) {
             logger.warn("关闭 Redis 连接异常", ex);
         }
+
         // 2. 关闭 Lettuce RedisClient 并清空同步命令入口
         try {
             if (redisClient != null) {
