@@ -104,7 +104,8 @@ public final class BagManager implements IService {
             if (oldEquipId > 0) {
                 BagItemDoc existingOld = findBagByItemId(dbRole, oldEquipId);
                 if (existingOld != null) {
-                    existingOld.setNum(existingOld.getNum() + 1);
+                    long stackedCount = (long) existingOld.getNum() + 1L;
+                    existingOld.setNum((int) Math.min(Integer.MAX_VALUE, stackedCount));
                 } else {
                     int targetIndex = findBagSlot(dbRole, vacatedIndex) == null
                             ? vacatedIndex
@@ -130,7 +131,8 @@ public final class BagManager implements IService {
             int oldSlotIndex = bagSlot.getIndex();
             dbRole.getBag().remove(bagSlot);
             if (targetQuickSlot.getItemId() == itemConfig.id) {
-                targetQuickSlot.setNum(targetQuickSlot.getNum() + addedCount);
+                long stackedCount = (long) targetQuickSlot.getNum() + addedCount;
+                targetQuickSlot.setNum((int) Math.min(Integer.MAX_VALUE, stackedCount));
             } else {
                 int oldItemId = targetQuickSlot.getItemId();
                 int oldItemCount = targetQuickSlot.getNum();
@@ -139,7 +141,8 @@ public final class BagManager implements IService {
                 if (oldItemId > 0 && oldItemCount > 0) {
                     BagItemDoc existingBagItem = findBagByItemId(dbRole, oldItemId);
                     if (existingBagItem != null) {
-                        existingBagItem.setNum(existingBagItem.getNum() + oldItemCount);
+                        long stackedCount = (long) existingBagItem.getNum() + oldItemCount;
+                        existingBagItem.setNum((int) Math.min(Integer.MAX_VALUE, stackedCount));
                     } else {
                         dbRole.getBag().add(new BagItemDoc(oldSlotIndex, oldItemId, oldItemCount));
                     }

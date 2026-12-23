@@ -66,6 +66,10 @@ public final class LegendConfigModule implements IConfigModule {
         return itemId2ConfigMap.get(itemId);
     }
 
+    public static Map<Integer, ItemConfig> getAllItems() {
+        return itemId2ConfigMap;
+    }
+
     public static MapConfig getMap(int mapId) {
         return mapId2ConfigMap.get(mapId);
     }

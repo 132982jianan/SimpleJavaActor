@@ -1102,7 +1102,8 @@ public final class PlayerActorManager implements IService {
         // 2. 优先尝试堆叠到已有背包槽位或放入首个空闲槽位
         for (BagItemDoc bagSlot : dbRole.getBag()) {
             if (bagSlot.getItemId() == itemId) {
-                bagSlot.setNum(bagSlot.getNum() + itemCount);
+                long stackedCount = (long) bagSlot.getNum() + itemCount;
+                bagSlot.setNum((int) Math.min(Integer.MAX_VALUE, stackedCount));
                 return true;
             }
         }
