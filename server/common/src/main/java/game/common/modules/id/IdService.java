@@ -2,9 +2,9 @@ package game.common.modules.id;
 
 import game.common.context.NodeContext;
 import game.common.db.DbGlobal;
-import game.common.db.SeqType;
 import game.common.modules.id.model.IdGroup;
 import game.common.modules.id.model.PlayerId;
+import game.common.modules.id.model.SeqType;
 import game.common.mongo.Db;
 import game.common.mongo.GlobalDb;
 import game.common.nacos.NodeInfo;

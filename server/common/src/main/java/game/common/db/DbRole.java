@@ -1,11 +1,11 @@
 package game.common.db;
 
-import game.common.db.model.BagItemDoc;
-import game.common.db.model.EquipSlotsDoc;
-import game.common.db.model.MailDoc;
-import game.common.db.model.QuestProgressDoc;
-import game.common.db.model.QuickPotionDoc;
-import game.common.db.model.SignInDoc;
+import game.common.db.bag.BagItemDoc;
+import game.common.db.bag.EquipSlotsDoc;
+import game.common.db.bag.QuickPotionDoc;
+import game.common.db.mail.MailDoc;
+import game.common.db.quest.QuestProgressDoc;
+import game.common.db.signin.SignInDoc;
 import game.common.mongo.DbDocument;
 import game.proto.RoleSummary;
 import java.time.Instant;

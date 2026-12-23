@@ -4,6 +4,7 @@ import game.common.classScan.ClassScanUtil;
 import game.common.constant.PackageConstant;
 import game.common.modules.config.model.IConfigModule;
 import game.common.modules.config.registry.ModuleConfigRegistry;
+import game.common.mongo.DbDocument;
 import game.common.nacos.NodeKind;
 import game.common.service.IActorHandler;
 import game.common.service.IService;
@@ -167,6 +168,29 @@ class DomainServiceBoundaryTest {
                 String name = service.getClass().getName();
                 assertFalse(name.contains(".map."), nonGame + " 节点不应加载地图服务: " + name);
                 assertFalse(name.endsWith("MapActorHandler"), nonGame + " 节点不应加载 MapActorHandler: " + name);
+            }
+        }
+    }
+
+    @Test
+    void dbRootContainsOnlyDbDocumentsAndSubModelsAreGroupedByFeature() throws Exception {
+        Path serverRoot = resolveServerRoot();
+        Path dbDir = serverRoot.resolve("common/src/main/java/game/common/db");
+        assertTrue(Files.isDirectory(dbDir), "缺少 game.common.db 目录");
+        assertFalse(Files.exists(dbDir.resolve("model")), "game.common.db 下禁止保留平铺的 model 包，请按功能拆分子包");
+
+        try (Stream<Path> entries = Files.list(dbDir)) {
+            List<Path> rootJavaFiles = entries
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.toString().endsWith(".java"))
+                    .toList();
+            assertFalse(rootJavaFiles.isEmpty(), "game.common.db 根包下至少应包含 DbXxx 文档类");
+            for (Path javaFile : rootJavaFiles) {
+                String fileName = javaFile.getFileName().toString();
+                String simpleName = fileName.substring(0, fileName.length() - ".java".length());
+                assertTrue(simpleName.startsWith("Db"), "game.common.db 根包下只能放置 DbXxx 类: " + simpleName);
+                Class<?> clazz = Class.forName("game.common.db." + simpleName);
+                assertTrue(DbDocument.class.isAssignableFrom(clazz), "game.common.db 根包下的类必须实现 DbDocument: " + clazz.getName());
             }
         }
     }

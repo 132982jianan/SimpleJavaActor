@@ -1,8 +1,8 @@
 package game.game.modules.bag.manager;
 
 import game.common.db.DbRole;
-import game.common.db.model.BagItemDoc;
-import game.common.db.model.QuickPotionDoc;
+import game.common.db.bag.BagItemDoc;
+import game.common.db.bag.QuickPotionDoc;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.modules.player.config.PlayerConfigModule;
 import game.common.service.IService;

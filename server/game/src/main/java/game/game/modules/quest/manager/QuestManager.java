@@ -1,7 +1,7 @@
 package game.game.modules.quest.manager;
 
 import game.common.db.DbRole;
-import game.common.db.model.QuestProgressDoc;
+import game.common.db.quest.QuestProgressDoc;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.service.IService;
 import game.common.xls.QuestConfig;

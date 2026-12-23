@@ -1,4 +1,4 @@
-package game.common.db.model;
+package game.common.db.signin;
 
 import game.common.time.GameClock;
 import game.proto.SignInStatus;

@@ -1,7 +1,7 @@
 package game.game.modules.mail.manager;
 
 import game.common.db.DbRole;
-import game.common.db.model.MailDoc;
+import game.common.db.mail.MailDoc;
 import game.common.service.IService;
 import game.game.modules.player.PlayerService;
 import game.game.modules.player.actor.PlayerActor;

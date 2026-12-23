@@ -1,4 +1,4 @@
-package game.common.db.model;
+package game.common.db.mail;
 
 import game.proto.MailInfo;
 import java.util.Objects;

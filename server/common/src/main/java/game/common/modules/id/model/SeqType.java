@@ -1,4 +1,4 @@
-package game.common.db;
+package game.common.modules.id.model;
 
 /*
  功能：MongoDB 原子发号序列类型枚举。

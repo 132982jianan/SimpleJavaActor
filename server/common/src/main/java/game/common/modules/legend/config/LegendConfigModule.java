@@ -1,7 +1,7 @@
 package game.common.modules.legend.config;
 
 import game.common.db.DbRole;
-import game.common.db.model.EquipSlotsDoc;
+import game.common.db.bag.EquipSlotsDoc;
 import game.common.modules.config.model.IConfigModule;
 import game.common.xls.GlobalConfig;
 import game.common.xls.HeroConfig;

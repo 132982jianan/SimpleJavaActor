@@ -3,7 +3,7 @@ package game.game.modules.player;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Message;
 import game.common.db.DbRole;
-import game.common.db.model.MailDoc;
+import game.common.db.mail.MailDoc;
 import game.common.service.IService;
 import game.common.service.SingletonFactory;
 import game.game.modules.player.actor.PlayerActor;

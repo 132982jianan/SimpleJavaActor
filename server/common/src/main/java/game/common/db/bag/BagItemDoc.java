@@ -1,4 +1,4 @@
-package game.common.db.model;
+package game.common.db.bag;
 
 import game.proto.BagItem;
 import java.util.Objects;

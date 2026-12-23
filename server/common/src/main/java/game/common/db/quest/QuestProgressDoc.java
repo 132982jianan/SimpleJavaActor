@@ -1,4 +1,4 @@
-package game.common.db.model;
+package game.common.db.quest;
 
 import game.proto.QuestProgress;
 import java.util.Objects;
