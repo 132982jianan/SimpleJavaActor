@@ -1,20 +1,26 @@
 package game.game.modules.map.engine;
 
+import game.common.modules.combat.config.NumericType;
 import game.proto.EquipSlots;
 import game.proto.MapEntity;
 import game.proto.MapEntityType;
 import game.rpc.proto.MapPlayerInit;
+import game.rpc.proto.SavedBuffInfo;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 /*
- 功能：地图场景中的玩家实体运行时状态（持有战法道属性、装备外观、技能冷却、死亡复活冷却与定期同步基准）。
+ 功能：地图场景中的玩家实体运行时状态（持有六职业属性、装备外观、已学技能与被动开关、持久 Buff 快照与复活冷却）。
  */
+@Getter
 public final class MapPlayerEntity extends MapEntityBase {
     // 玩家默认移动速度（像素/秒）
-    public static final double PLAYER_MOVE_SPEED = 285.0;
+    public static final int PLAYER_MOVE_SPEED = 285;
 
     // 角色全局唯一 ID
     private final long roleId;
@@ -22,7 +28,7 @@ public final class MapPlayerEntity extends MapEntityBase {
     private final int sectorId;
     // 角色昵称
     private String nickname;
-    // 职业配置 ID（1=战士 2=法师 3=道士）
+    // 职业配置 ID（1战士 2法师 3道士 4刺客 5游侠 6神官）
     private int heroId;
     // 当前角色等级
     private int level;
@@ -34,30 +40,43 @@ public final class MapPlayerEntity extends MapEntityBase {
     private long teamId;
     // 当前穿戴的 5 槽装备外观快照
     private EquipSlots equip;
-    // 已装配的快捷技能 ID 列表
+    // 已装配的 6 格快捷技能 ID 列表
+    @Getter(AccessLevel.NONE)
     private final List<Integer> skillSlots = new ArrayList<>();
-    // 技能 ID 到冷却结束时间戳（毫秒）的映射
-    private final Map<Integer, Long> skillId2CdEndMillisMap = new HashMap<>();
+    // 已学习的本职业全部技能 ID 列表（支持技能面板一键直放与被动挂载）
+    private final Set<Integer> learnedSkills = new HashSet<>();
+    // 手动关闭的被动/光环技能 ID 集合
+    @Getter(AccessLevel.NONE)
+    private final Set<Integer> disabledPassives = new HashSet<>();
+    // 进图时携带的长效持久化 Buff 快照
+    private final List<SavedBuffInfo> initialSavedBuffs = new ArrayList<>();
 
     // 上一次向 Game 服回传坐标血蓝的时间戳（毫秒）
+    @Setter
     private long lastSyncMillis;
-    // 上一次回传时的 X 坐标基准值
+    // 上一次回传时的坐标与血蓝基准值
+    @Getter(AccessLevel.NONE)
     private int lastSyncX;
-    // 上一次回传时的 Y 坐标基准值
+    @Getter(AccessLevel.NONE)
     private int lastSyncY;
-    // 上一次回传时的血量基准值
+    @Getter(AccessLevel.NONE)
     private int lastSyncHp;
-    // 上一次回传时的蓝量基准值
+    @Getter(AccessLevel.NONE)
     private int lastSyncMp;
     // 免费回城复活冷却就绪时间戳（毫秒）
+    @Setter
     private long respawnReadyAtMillis;
+    // 最近一次主动攻击目标实体 ID（供召唤物协战优先索敌）
+    @Setter
+    private int lastAttackTargetEntityId;
 
     public MapPlayerEntity(int entityId, MapPlayerInit init) {
         super(entityId, MapEntityType.EntityPlayer, init.getX(), init.getY());
         this.roleId = init.getRoleId();
         this.sectorId = init.getSectorId();
-        this.speed = PLAYER_MOVE_SPEED;
+        this.initialSavedBuffs.addAll(init.getSavedBuffsList());
         applyInit(init, true);
+        this.numeric.clearDirty();
         this.lastSyncX = (int) Math.round(x);
         this.lastSyncY = (int) Math.round(y);
         this.lastSyncHp = hp;
@@ -69,83 +88,63 @@ public final class MapPlayerEntity extends MapEntityBase {
         this.heroId = init.getHeroId();
         this.level = Math.max(1, init.getLevel());
         this.power = init.getPower();
-        this.hpMax = Math.max(1, init.getHpMax());
-        this.mpMax = Math.max(1, init.getMpMax());
-        if (overwriteHpMp) {
-            this.hp = Math.max(1, Math.min(this.hpMax, init.getHp() > 0 ? init.getHp() : this.hpMax));
-            this.mp = Math.max(0, Math.min(this.mpMax, init.getMp()));
-        } else {
-            this.hp = Math.min(this.hp, this.hpMax);
-            this.mp = Math.min(this.mp, this.mpMax);
-        }
-        this.attack = Math.max(1, init.getAttack());
-        this.physDamageFactor = Math.max(0.15, 1.0 - init.getArmorP() / 100.0);
-        this.magicDamageFactor = Math.max(0.15, 1.0 - init.getArmorM() / 100.0);
         this.equippedTitleId = init.getEquippedTitleId();
         this.teamId = init.getTeamId();
         this.equip = init.hasEquip() ? init.getEquip() : EquipSlots.getDefaultInstance();
+
+        int baseHpMax = Math.max(1, init.getHpMax());
+        int baseMpMax = Math.max(0, init.getMpMax());
+        int baseAttack = Math.max(1, init.getAttack());
+        int baseArmorP = Math.max(0, init.getArmorP());
+        int baseArmorM = Math.max(0, init.getArmorM());
+        int baseCrit = 180;
+        if (this.equip != null && this.equip.getWeapon() == 1107) {
+            baseCrit += 180;
+        }
+
+        numeric.setBase(NumericType.HP_MAX, baseHpMax);
+        numeric.setBase(NumericType.MP_MAX, baseMpMax);
+        numeric.setBase(NumericType.ATTACK, baseAttack);
+        numeric.setBase(NumericType.MAGIC_ATTACK, baseAttack);
+        numeric.setBase(NumericType.ARMOR_P, baseArmorP);
+        numeric.setBase(NumericType.ARMOR_M, baseArmorM);
+        numeric.setBase(NumericType.HIT_RATE, 1000);
+        numeric.setBase(NumericType.DODGE_RATE, 80);
+        numeric.setBase(NumericType.CRIT_RATE, baseCrit);
+        numeric.setBase(NumericType.CRIT_DAMAGE, 750);
+        numeric.setBase(NumericType.MOVE_SPEED, PLAYER_MOVE_SPEED);
+
+        if (overwriteHpMp) {
+            this.hp = Math.max(1, Math.min(getHpMax(), init.getHp() > 0 ? init.getHp() : getHpMax()));
+            this.mp = Math.max(0, Math.min(getMpMax(), init.getMp()));
+        } else {
+            clampHpMpToMax();
+        }
+
         this.skillSlots.clear();
         this.skillSlots.addAll(init.getSkillSlotsList());
-    }
-
-    public long getRoleId() {
-        return roleId;
-    }
-
-    public int getSectorId() {
-        return sectorId;
-    }
-
-    public String getNickname() {
-        return nickname;
-    }
-
-    public int getHeroId() {
-        return heroId;
-    }
-
-    public int getLevel() {
-        return level;
-    }
-
-    public int getPower() {
-        return power;
-    }
-
-    public int getEquippedTitleId() {
-        return equippedTitleId;
-    }
-
-    public long getTeamId() {
-        return teamId;
-    }
-
-    public EquipSlots getEquip() {
-        return equip;
+        this.learnedSkills.clear();
+        this.learnedSkills.addAll(init.getLearnedSkillsList());
+        for (int slotSkillId : this.skillSlots) {
+            if (slotSkillId > 0) {
+                this.learnedSkills.add(slotSkillId);
+            }
+        }
+        this.disabledPassives.clear();
+        this.disabledPassives.addAll(init.getDisabledPassivesList());
     }
 
     public void clearWeaponEquip() {
         this.equip = equip.toBuilder().setWeapon(0).build();
+        numeric.setBase(NumericType.CRIT_RATE, 180);
     }
 
-    public boolean hasEquippedSkill(int skillId) {
-        return skillSlots.contains(skillId);
+    public boolean hasSkillAvailable(int skillId) {
+        return learnedSkills.contains(skillId) || skillSlots.contains(skillId);
     }
 
-    public long getSkillCdEnd(int skillId) {
-        return skillId2CdEndMillisMap.getOrDefault(skillId, 0L);
-    }
-
-    public void setSkillCdEnd(int skillId, long cdEndMillis) {
-        skillId2CdEndMillisMap.put(skillId, cdEndMillis);
-    }
-
-    public long getLastSyncMillis() {
-        return lastSyncMillis;
-    }
-
-    public void setLastSyncMillis(long lastSyncMillis) {
-        this.lastSyncMillis = lastSyncMillis;
+    public boolean isPassiveDisabled(int skillId) {
+        return disabledPassives.contains(skillId);
     }
 
     public boolean isDirtyForSync() {
@@ -162,21 +161,12 @@ public final class MapPlayerEntity extends MapEntityBase {
         this.lastSyncMp = mp;
     }
 
-    public long getRespawnReadyAtMillis() {
-        return respawnReadyAtMillis;
-    }
-
-    public void setRespawnReadyAtMillis(long respawnReadyAtMillis) {
-        this.respawnReadyAtMillis = respawnReadyAtMillis;
-    }
-
     public void reviveFull(double rx, double ry) {
         this.x = rx;
         this.y = ry;
-        this.hp = this.hpMax;
-        this.mp = this.mpMax;
+        this.hp = getHpMax();
+        this.mp = getMpMax();
         this.path.clear();
-        this.stunUntilMillis = 0L;
         this.respawnReadyAtMillis = 0L;
     }
 
@@ -194,11 +184,16 @@ public final class MapPlayerEntity extends MapEntityBase {
                 .setName(nickname != null ? nickname : "")
                 .setLevel(level)
                 .setHp(hp)
-                .setHpMax(hpMax)
+                .setHpMax(getHpMax())
                 .setTitleId(equippedTitleId)
                 .setWeaponId(equip != null ? equip.getWeapon() : 0)
                 .setTeamId(teamId)
-                .setStunned(isStunned(nowMillis))
+                .setStunned(isStunned())
+                .setShield(buffs.getTotalShield())
+                .setShieldMax(buffs.getTotalShieldMax())
+                .setStateFlags(numeric.getStateFlags())
+                .setMoveSpeed(getMoveSpeed())
+                .addAllBuffs(buffs.toVisibleSnapshots())
                 .build();
     }
 }

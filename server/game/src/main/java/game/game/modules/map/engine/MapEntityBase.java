@@ -1,18 +1,24 @@
 package game.game.modules.map.engine;
 
+import game.common.modules.combat.config.NumericType;
+import game.game.modules.map.engine.buff.BuffContainer;
+import game.game.modules.map.engine.numeric.NumericContainer;
+import game.game.modules.map.engine.skill.SkillRuntimeState;
 import game.proto.MapEntity;
 import game.proto.MapEntityType;
 import game.proto.MapPoint;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
 
 /*
- 功能：地图场景实体基类（玩家、怪物、地面掉落物品的公共坐标与移动状态）。
+ 功能：地图场景实体基类（统一持有坐标、血蓝当前值、分层数值容器 NumericContainer、BuffContainer 与技能运行态）。
  */
+@Getter
 public abstract class MapEntityBase {
     // 场景内唯一实体 ID
     protected final int entityId;
-    // 实体类型（玩家/怪物/地面掉落物）
+    // 实体类型（玩家/怪物/掉落物/召唤物/测试木桩）
     protected final MapEntityType type;
     // 当前 X 像素坐标
     protected double x;
@@ -20,50 +26,31 @@ public abstract class MapEntityBase {
     protected double y;
     // 当前生命值
     protected int hp;
-    // 最大生命值
-    protected int hpMax;
     // 当前魔法值
     protected int mp;
-    // 最大魔法值
-    protected int mpMax;
-    // 基础攻击力
-    protected int attack;
-    // 物理承伤系数（1 - 物理护甲减免）
-    protected double physDamageFactor = 1.0;
-    // 魔法承伤系数（1 - 魔法抗性减免）
-    protected double magicDamageFactor = 1.0;
-    // 移动速度（像素/秒）
-    protected double speed;
     // 当前待执行移动路径拐点队列
     protected final List<MapPoint> path = new ArrayList<>();
-    // 眩晕控制截止时间戳（毫秒）
-    protected long stunUntilMillis;
-    // 金钟护盾减伤截止时间戳（毫秒）
-    protected long shieldUntilMillis;
-    // 破防蚀毒增伤截止时间戳（毫秒）
-    protected long poisonUntilMillis;
+    // 分层数值与状态位引用计数容器
+    protected final NumericContainer numeric = new NumericContainer();
+    // 实体 Buff 生命周期与护盾吸收容器
+    protected final BuffContainer buffs;
+    // 实体技能运行态（冷却/充能/连招/前摇引导句柄）
+    protected final SkillRuntimeState skillState = new SkillRuntimeState();
 
     protected MapEntityBase(int entityId, MapEntityType type, double x, double y) {
         this.entityId = entityId;
         this.type = type;
         this.x = x;
         this.y = y;
+        this.buffs = new BuffContainer(this);
+        initDefaultCombatRates();
     }
 
-    public int getEntityId() {
-        return entityId;
-    }
-
-    public MapEntityType getType() {
-        return type;
-    }
-
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
+    protected void initDefaultCombatRates() {
+        numeric.setBase(NumericType.HIT_RATE, 1000);
+        numeric.setBase(NumericType.DODGE_RATE, 80);
+        numeric.setBase(NumericType.CRIT_RATE, 100);
+        numeric.setBase(NumericType.CRIT_DAMAGE, 750);
     }
 
     public void setPosition(double x, double y) {
@@ -71,83 +58,75 @@ public abstract class MapEntityBase {
         this.y = y;
     }
 
-    public int getHp() {
-        return hp;
-    }
-
     public void setHp(int hp) {
-        this.hp = hp;
+        this.hp = Math.max(0, Math.min(getHpMax(), hp));
     }
 
     public int getHpMax() {
-        return hpMax;
-    }
-
-    public int getMp() {
-        return mp;
+        return numeric.getFinal(NumericType.HP_MAX);
     }
 
     public void setMp(int mp) {
-        this.mp = mp;
+        this.mp = Math.max(0, Math.min(getMpMax(), mp));
     }
 
     public int getMpMax() {
-        return mpMax;
+        return numeric.getFinal(NumericType.MP_MAX);
+    }
+
+    public void clampHpMpToMax() {
+        int maxHp = getHpMax();
+        if (this.hp > maxHp) {
+            this.hp = maxHp;
+        }
+        int maxMp = getMpMax();
+        if (this.mp > maxMp) {
+            this.mp = maxMp;
+        }
     }
 
     public int getAttack() {
-        return attack;
+        return numeric.getFinal(NumericType.ATTACK);
     }
 
-    public double getPhysDamageFactor() {
-        return physDamageFactor;
+    public int getMagicAttack() {
+        return numeric.getFinal(NumericType.MAGIC_ATTACK);
     }
 
-    public double getMagicDamageFactor() {
-        return magicDamageFactor;
-    }
-
-    public List<MapPoint> getPath() {
-        return path;
+    public int getMoveSpeed() {
+        return numeric.getFinal(NumericType.MOVE_SPEED);
     }
 
     public boolean isDead() {
         return hp <= 0;
     }
 
-    public boolean isStunned(long nowMillis) {
-        return stunUntilMillis > nowMillis;
+    public boolean isStunned() {
+        return numeric.hasState(NumericType.STATE_STUN);
     }
 
-    public long getStunUntilMillis() {
-        return stunUntilMillis;
+    public boolean isRooted() {
+        return numeric.hasState(NumericType.STATE_ROOT);
     }
 
-    public void setStunUntilMillis(long stunUntilMillis) {
-        this.stunUntilMillis = stunUntilMillis;
+    public boolean isSilenced() {
+        return numeric.hasState(NumericType.STATE_SILENCE);
     }
 
-    public boolean hasShield(long nowMillis) {
-        return shieldUntilMillis > nowMillis;
+    public boolean isDisarmed() {
+        return numeric.hasState(NumericType.STATE_DISARM);
     }
 
-    public void setShieldUntilMillis(long shieldUntilMillis) {
-        this.shieldUntilMillis = shieldUntilMillis;
-    }
-
-    public boolean isPoisoned(long nowMillis) {
-        return poisonUntilMillis > nowMillis;
-    }
-
-    public void setPoisonUntilMillis(long poisonUntilMillis) {
-        this.poisonUntilMillis = poisonUntilMillis;
+    public boolean canMove() {
+        return !isDead() && !isStunned() && !isRooted() && getMoveSpeed() > 0;
     }
 
     public boolean advanceMovement(double dtSec) {
-        if (path.isEmpty() || speed <= 0) {
+        int currentSpeed = getMoveSpeed();
+        if (path.isEmpty() || currentSpeed <= 0 || !canMove()) {
             return false;
         }
-        double moveDist = speed * dtSec;
+        double moveDist = currentSpeed * dtSec;
         double curX = x;
         double curY = y;
         int consumed = 0;

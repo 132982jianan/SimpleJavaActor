@@ -30,7 +30,7 @@ public final class Tables
     private final game.common.xls.TbRankConfig _tbrankconfig;
     public game.common.xls.TbRankConfig getTbRankConfig() { return _tbrankconfig; }
     /**
-     * 战法道职业配置表
+     * 六职业配置表
      */
     private final game.common.xls.TbHeroConfig _tbheroconfig;
     public game.common.xls.TbHeroConfig getTbHeroConfig() { return _tbheroconfig; }
@@ -75,10 +75,25 @@ public final class Tables
     private final game.common.xls.TbShopItemConfig _tbshopitemconfig;
     public game.common.xls.TbShopItemConfig getTbShopItemConfig() { return _tbshopitemconfig; }
     /**
-     * 战法道技能配置表
+     * 六职业技能配置表
      */
     private final game.common.xls.TbSkillConfig _tbskillconfig;
     public game.common.xls.TbSkillConfig getTbSkillConfig() { return _tbskillconfig; }
+    /**
+     * 战斗原子效果配置表
+     */
+    private final game.common.xls.TbEffectConfig _tbeffectconfig;
+    public game.common.xls.TbEffectConfig getTbEffectConfig() { return _tbeffectconfig; }
+    /**
+     * 战斗Buff配置表
+     */
+    private final game.common.xls.TbBuffConfig _tbbuffconfig;
+    public game.common.xls.TbBuffConfig getTbBuffConfig() { return _tbbuffconfig; }
+    /**
+     * 召唤物配置表
+     */
+    private final game.common.xls.TbSummonConfig _tbsummonconfig;
+    public game.common.xls.TbSummonConfig getTbSummonConfig() { return _tbsummonconfig; }
     /**
      * 主线与日常任务配置表
      */
@@ -108,6 +123,9 @@ public final class Tables
         _tbshopconfig = new game.common.xls.TbShopConfig(loader.load("tbshopconfig")); 
         _tbshopitemconfig = new game.common.xls.TbShopItemConfig(loader.load("tbshopitemconfig")); 
         _tbskillconfig = new game.common.xls.TbSkillConfig(loader.load("tbskillconfig")); 
+        _tbeffectconfig = new game.common.xls.TbEffectConfig(loader.load("tbeffectconfig")); 
+        _tbbuffconfig = new game.common.xls.TbBuffConfig(loader.load("tbbuffconfig")); 
+        _tbsummonconfig = new game.common.xls.TbSummonConfig(loader.load("tbsummonconfig")); 
         _tbquestconfig = new game.common.xls.TbQuestConfig(loader.load("tbquestconfig")); 
         _tbtitleconfig = new game.common.xls.TbTitleConfig(loader.load("tbtitleconfig")); 
         _tbsigninconfig = new game.common.xls.TbSignInConfig(loader.load("tbsigninconfig")); 

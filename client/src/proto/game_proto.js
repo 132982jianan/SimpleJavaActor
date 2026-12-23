@@ -525,11 +525,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -700,6 +708,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -719,6 +747,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -1374,11 +1414,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -1564,6 +1612,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -1583,6 +1651,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -2826,11 +2906,19 @@ export const proto = $root.proto = (() => {
      * @property {number} MapLineFull=212 MapLineFull value
      * @property {number} MapLineCooldown=213 MapLineCooldown value
      * @property {number} MapLineSame=214 MapLineSame value
+     * @property {number} MapRoleSilenced=215 MapRoleSilenced value
+     * @property {number} MapRoleDisarmed=216 MapRoleDisarmed value
+     * @property {number} MapSkillNoCharges=217 MapSkillNoCharges value
+     * @property {number} MapSkillChanneling=218 MapSkillChanneling value
+     * @property {number} MapRoleRooted=219 MapRoleRooted value
      * @property {number} GoldNotEnough=300 GoldNotEnough value
      * @property {number} BagFull=301 BagFull value
      * @property {number} ItemNotFound=302 ItemNotFound value
      * @property {number} SkillNotUnlocked=303 SkillNotUnlocked value
      * @property {number} ShopNotInSameMap=304 ShopNotInSameMap value
+     * @property {number} SkillNotPassive=305 SkillNotPassive value
+     * @property {number} GmCommandNotFound=306 GmCommandNotFound value
+     * @property {number} GmParamInvalid=307 GmParamInvalid value
      * @property {number} ChatEmptyContent=400 ChatEmptyContent value
      * @property {number} ChatTooLong=401 ChatTooLong value
      * @property {number} ChatRateLimited=402 ChatRateLimited value
@@ -2879,11 +2967,19 @@ export const proto = $root.proto = (() => {
         values[valuesById[212] = "MapLineFull"] = 212;
         values[valuesById[213] = "MapLineCooldown"] = 213;
         values[valuesById[214] = "MapLineSame"] = 214;
+        values[valuesById[215] = "MapRoleSilenced"] = 215;
+        values[valuesById[216] = "MapRoleDisarmed"] = 216;
+        values[valuesById[217] = "MapSkillNoCharges"] = 217;
+        values[valuesById[218] = "MapSkillChanneling"] = 218;
+        values[valuesById[219] = "MapRoleRooted"] = 219;
         values[valuesById[300] = "GoldNotEnough"] = 300;
         values[valuesById[301] = "BagFull"] = 301;
         values[valuesById[302] = "ItemNotFound"] = 302;
         values[valuesById[303] = "SkillNotUnlocked"] = 303;
         values[valuesById[304] = "ShopNotInSameMap"] = 304;
+        values[valuesById[305] = "SkillNotPassive"] = 305;
+        values[valuesById[306] = "GmCommandNotFound"] = 306;
+        values[valuesById[307] = "GmParamInvalid"] = 307;
         values[valuesById[400] = "ChatEmptyContent"] = 400;
         values[valuesById[401] = "ChatTooLong"] = 401;
         values[valuesById[402] = "ChatRateLimited"] = 402;
@@ -3125,6 +3221,8 @@ export const proto = $root.proto = (() => {
                 case 220:
                 case 221:
                 case 222:
+                case 223:
+                case 224:
                 case 250:
                 case 252:
                 case 254:
@@ -3136,6 +3234,9 @@ export const proto = $root.proto = (() => {
                 case 266:
                 case 268:
                 case 270:
+                case 272:
+                case 274:
+                case 276:
                 case 301:
                 case 302:
                 case 303:
@@ -3154,6 +3255,12 @@ export const proto = $root.proto = (() => {
                 case 316:
                 case 317:
                 case 318:
+                case 319:
+                case 320:
+                case 321:
+                case 322:
+                case 323:
+                case 324:
                 case 401:
                 case 402:
                 case 403:
@@ -3403,6 +3510,14 @@ export const proto = $root.proto = (() => {
             case 222:
                 message.msgId = 222;
                 break;
+            case "MsgMapInterruptSkillReq":
+            case 223:
+                message.msgId = 223;
+                break;
+            case "MsgMapInterruptSkillResp":
+            case 224:
+                message.msgId = 224;
+                break;
             case "MsgMapEntityChangePush":
             case 250:
                 message.msgId = 250;
@@ -3446,6 +3561,18 @@ export const proto = $root.proto = (() => {
             case "MsgMapPlayerDeadPush":
             case 270:
                 message.msgId = 270;
+                break;
+            case "MsgMapSkillEffectPush":
+            case 272:
+                message.msgId = 272;
+                break;
+            case "MsgMapNumericSyncPush":
+            case 274:
+                message.msgId = 274;
+                break;
+            case "MsgMapSkillStatePush":
+            case 276:
+                message.msgId = 276;
                 break;
             case "MsgBagSwapPosReq":
             case 301:
@@ -3518,6 +3645,30 @@ export const proto = $root.proto = (() => {
             case "MsgGmCommandResp":
             case 318:
                 message.msgId = 318;
+                break;
+            case "MsgSkillTogglePassiveReq":
+            case 319:
+                message.msgId = 319;
+                break;
+            case "MsgSkillTogglePassiveResp":
+            case 320:
+                message.msgId = 320;
+                break;
+            case "MsgSkillEquipBatchReq":
+            case 321:
+                message.msgId = 321;
+                break;
+            case "MsgSkillEquipBatchResp":
+            case 322:
+                message.msgId = 322;
+                break;
+            case "MsgGmListReq":
+            case 323:
+                message.msgId = 323;
+                break;
+            case "MsgGmListResp":
+            case 324:
+                message.msgId = 324;
                 break;
             case "MsgChatSendReq":
             case 401:
@@ -6388,6 +6539,7 @@ export const proto = $root.proto = (() => {
          * @property {proto.ISignInStatus|null} [signIn] PlayerDetail signIn
          * @property {number|null} [unreadMailCount] PlayerDetail unreadMailCount
          * @property {number|Long|null} [teamId] PlayerDetail teamId
+         * @property {Array.<number>|null} [disabledPassives] PlayerDetail disabledPassives
          */
 
         /**
@@ -6404,6 +6556,7 @@ export const proto = $root.proto = (() => {
             this.skillSlots = [];
             this.unlockedTitles = [];
             this.quests = [];
+            this.disabledPassives = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                     if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -6683,6 +6836,14 @@ export const proto = $root.proto = (() => {
         PlayerDetail.prototype.teamId = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
 
         /**
+         * PlayerDetail disabledPassives.
+         * @member {Array.<number>} disabledPassives
+         * @memberof proto.PlayerDetail
+         * @instance
+         */
+        PlayerDetail.prototype.disabledPassives = $util.emptyArray;
+
+        /**
          * Creates a new PlayerDetail instance using the specified properties.
          * @function create
          * @memberof proto.PlayerDetail
@@ -6792,6 +6953,12 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 33, wireType 0 =*/264).int32(message.unreadMailCount);
             if (message.teamId != null && Object.hasOwnProperty.call(message, "teamId"))
                 writer.uint32(/* id 34, wireType 0 =*/272).int64(message.teamId);
+            if (message.disabledPassives != null && message.disabledPassives.length) {
+                writer.uint32(/* id 35, wireType 2 =*/282).fork();
+                for (let i = 0; i < message.disabledPassives.length; ++i)
+                    writer.int32(message.disabledPassives[i]);
+                writer.ldelim();
+            }
             return writer;
         };
 
@@ -7021,6 +7188,23 @@ export const proto = $root.proto = (() => {
                         message.teamId = reader.int64();
                         break;
                     }
+                case 35: {
+                        if (!(message.disabledPassives && message.disabledPassives.length))
+                            message.disabledPassives = [];
+                        if ((tag & 7) === 2) {
+                            let end2 = reader.uint32() + reader.pos;
+                            if (end2 > reader.len)
+                                throw RangeError("index out of range");
+                            reader.len = end2;
+                            while (reader.pos < end2)
+                                message.disabledPassives.push(reader.int32());
+                            if (reader.pos !== end2)
+                                throw RangeError("index out of range");
+                            reader.len = end;
+                        } else
+                            message.disabledPassives.push(reader.int32());
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -7199,6 +7383,13 @@ export const proto = $root.proto = (() => {
             if (message.teamId != null && Object.hasOwnProperty.call(message, "teamId"))
                 if (!$util.isInteger(message.teamId) && !(message.teamId && $util.isInteger(message.teamId.low) && $util.isInteger(message.teamId.high)))
                     return "teamId: integer|Long expected";
+            if (message.disabledPassives != null && Object.hasOwnProperty.call(message, "disabledPassives")) {
+                if (!Array.isArray(message.disabledPassives))
+                    return "disabledPassives: array expected";
+                for (let i = 0; i < message.disabledPassives.length; ++i)
+                    if (!$util.isInteger(message.disabledPassives[i]))
+                        return "disabledPassives: integer[] expected";
+            }
             return null;
         };
 
@@ -7359,6 +7550,13 @@ export const proto = $root.proto = (() => {
                     message.teamId = object.teamId;
                 else if (typeof object.teamId === "object")
                     message.teamId = new $util.LongBits(object.teamId.low >>> 0, object.teamId.high >>> 0).toNumber();
+            if (object.disabledPassives) {
+                if (!Array.isArray(object.disabledPassives))
+                    throw TypeError(".proto.PlayerDetail.disabledPassives: array expected");
+                message.disabledPassives = [];
+                for (let i = 0; i < object.disabledPassives.length; ++i)
+                    message.disabledPassives[i] = object.disabledPassives[i] | 0;
+            }
             return message;
         };
 
@@ -7385,6 +7583,7 @@ export const proto = $root.proto = (() => {
                 object.skillSlots = [];
                 object.unlockedTitles = [];
                 object.quests = [];
+                object.disabledPassives = [];
             }
             if (options.defaults) {
                 if ($util.Long) {
@@ -7536,6 +7735,11 @@ export const proto = $root.proto = (() => {
                     object.teamId = options.longs === String ? String(message.teamId) : message.teamId;
                 else
                     object.teamId = options.longs === String ? $util.Long.prototype.toString.call(message.teamId) : options.longs === Number ? new $util.LongBits(message.teamId.low >>> 0, message.teamId.high >>> 0).toNumber() : message.teamId;
+            if (message.disabledPassives && message.disabledPassives.length) {
+                object.disabledPassives = [];
+                for (let j = 0; j < message.disabledPassives.length; ++j)
+                    object.disabledPassives[j] = message.disabledPassives[j];
+            }
             return object;
         };
 
@@ -7616,6 +7820,8 @@ export const proto = $root.proto = (() => {
      * @property {number} MsgMapLineListResp=220 MsgMapLineListResp value
      * @property {number} MsgMapSwitchLineReq=221 MsgMapSwitchLineReq value
      * @property {number} MsgMapSwitchLineResp=222 MsgMapSwitchLineResp value
+     * @property {number} MsgMapInterruptSkillReq=223 MsgMapInterruptSkillReq value
+     * @property {number} MsgMapInterruptSkillResp=224 MsgMapInterruptSkillResp value
      * @property {number} MsgMapEntityChangePush=250 MsgMapEntityChangePush value
      * @property {number} MsgMapMovePush=252 MsgMapMovePush value
      * @property {number} MsgMapSkillCastPush=254 MsgMapSkillCastPush value
@@ -7627,6 +7833,9 @@ export const proto = $root.proto = (() => {
      * @property {number} MsgMapCopyMatchSuccessPush=266 MsgMapCopyMatchSuccessPush value
      * @property {number} MsgMapBossStatusPush=268 MsgMapBossStatusPush value
      * @property {number} MsgMapPlayerDeadPush=270 MsgMapPlayerDeadPush value
+     * @property {number} MsgMapSkillEffectPush=272 MsgMapSkillEffectPush value
+     * @property {number} MsgMapNumericSyncPush=274 MsgMapNumericSyncPush value
+     * @property {number} MsgMapSkillStatePush=276 MsgMapSkillStatePush value
      * @property {number} MsgBagSwapPosReq=301 MsgBagSwapPosReq value
      * @property {number} MsgBagSwapPosResp=302 MsgBagSwapPosResp value
      * @property {number} MsgBagEquipItemReq=303 MsgBagEquipItemReq value
@@ -7645,6 +7854,12 @@ export const proto = $root.proto = (() => {
      * @property {number} MsgShopBuyResp=316 MsgShopBuyResp value
      * @property {number} MsgGmCommandReq=317 MsgGmCommandReq value
      * @property {number} MsgGmCommandResp=318 MsgGmCommandResp value
+     * @property {number} MsgSkillTogglePassiveReq=319 MsgSkillTogglePassiveReq value
+     * @property {number} MsgSkillTogglePassiveResp=320 MsgSkillTogglePassiveResp value
+     * @property {number} MsgSkillEquipBatchReq=321 MsgSkillEquipBatchReq value
+     * @property {number} MsgSkillEquipBatchResp=322 MsgSkillEquipBatchResp value
+     * @property {number} MsgGmListReq=323 MsgGmListReq value
+     * @property {number} MsgGmListResp=324 MsgGmListResp value
      * @property {number} MsgChatSendReq=401 MsgChatSendReq value
      * @property {number} MsgChatSendResp=402 MsgChatSendResp value
      * @property {number} MsgChatHistoryReq=403 MsgChatHistoryReq value
@@ -7732,6 +7947,8 @@ export const proto = $root.proto = (() => {
         values[valuesById[220] = "MsgMapLineListResp"] = 220;
         values[valuesById[221] = "MsgMapSwitchLineReq"] = 221;
         values[valuesById[222] = "MsgMapSwitchLineResp"] = 222;
+        values[valuesById[223] = "MsgMapInterruptSkillReq"] = 223;
+        values[valuesById[224] = "MsgMapInterruptSkillResp"] = 224;
         values[valuesById[250] = "MsgMapEntityChangePush"] = 250;
         values[valuesById[252] = "MsgMapMovePush"] = 252;
         values[valuesById[254] = "MsgMapSkillCastPush"] = 254;
@@ -7743,6 +7960,9 @@ export const proto = $root.proto = (() => {
         values[valuesById[266] = "MsgMapCopyMatchSuccessPush"] = 266;
         values[valuesById[268] = "MsgMapBossStatusPush"] = 268;
         values[valuesById[270] = "MsgMapPlayerDeadPush"] = 270;
+        values[valuesById[272] = "MsgMapSkillEffectPush"] = 272;
+        values[valuesById[274] = "MsgMapNumericSyncPush"] = 274;
+        values[valuesById[276] = "MsgMapSkillStatePush"] = 276;
         values[valuesById[301] = "MsgBagSwapPosReq"] = 301;
         values[valuesById[302] = "MsgBagSwapPosResp"] = 302;
         values[valuesById[303] = "MsgBagEquipItemReq"] = 303;
@@ -7761,6 +7981,12 @@ export const proto = $root.proto = (() => {
         values[valuesById[316] = "MsgShopBuyResp"] = 316;
         values[valuesById[317] = "MsgGmCommandReq"] = 317;
         values[valuesById[318] = "MsgGmCommandResp"] = 318;
+        values[valuesById[319] = "MsgSkillTogglePassiveReq"] = 319;
+        values[valuesById[320] = "MsgSkillTogglePassiveResp"] = 320;
+        values[valuesById[321] = "MsgSkillEquipBatchReq"] = 321;
+        values[valuesById[322] = "MsgSkillEquipBatchResp"] = 322;
+        values[valuesById[323] = "MsgGmListReq"] = 323;
+        values[valuesById[324] = "MsgGmListResp"] = 324;
         values[valuesById[401] = "MsgChatSendReq"] = 401;
         values[valuesById[402] = "MsgChatSendResp"] = 402;
         values[valuesById[403] = "MsgChatHistoryReq"] = 403;
@@ -9476,11 +9702,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -9651,6 +9885,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -9670,6 +9924,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -10264,11 +10530,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -10437,6 +10711,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -10456,6 +10750,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -11577,11 +11883,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -11758,6 +12072,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -11777,6 +12111,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -12466,11 +12812,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -12650,6 +13004,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -12669,6 +13043,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -13691,11 +14077,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -13864,6 +14258,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -13883,6 +14297,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -15788,11 +16214,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -15999,6 +16433,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -16018,6 +16472,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -16728,11 +17194,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -16898,6 +17372,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -16917,6 +17411,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -17355,6 +17861,12 @@ export const proto = $root.proto = (() => {
          * @interface IMapUseSkillResp
          * @property {proto.ErrorCode|null} [code] MapUseSkillResp code
          * @property {number|Long|null} [cdEndMillis] MapUseSkillResp cdEndMillis
+         * @property {number|null} [chargesLeft] MapUseSkillResp chargesLeft
+         * @property {number|Long|null} [chargeRecoverEndMillis] MapUseSkillResp chargeRecoverEndMillis
+         * @property {number|null} [comboNextSkillId] MapUseSkillResp comboNextSkillId
+         * @property {number|Long|null} [comboExpireAtMillis] MapUseSkillResp comboExpireAtMillis
+         * @property {number|null} [skillId] MapUseSkillResp skillId
+         * @property {number|null} [castSkillId] MapUseSkillResp castSkillId
          */
 
         /**
@@ -17389,6 +17901,54 @@ export const proto = $root.proto = (() => {
         MapUseSkillResp.prototype.cdEndMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
 
         /**
+         * MapUseSkillResp chargesLeft.
+         * @member {number} chargesLeft
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.chargesLeft = 0;
+
+        /**
+         * MapUseSkillResp chargeRecoverEndMillis.
+         * @member {number|Long} chargeRecoverEndMillis
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.chargeRecoverEndMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * MapUseSkillResp comboNextSkillId.
+         * @member {number} comboNextSkillId
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.comboNextSkillId = 0;
+
+        /**
+         * MapUseSkillResp comboExpireAtMillis.
+         * @member {number|Long} comboExpireAtMillis
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.comboExpireAtMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * MapUseSkillResp skillId.
+         * @member {number} skillId
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.skillId = 0;
+
+        /**
+         * MapUseSkillResp castSkillId.
+         * @member {number} castSkillId
+         * @memberof proto.MapUseSkillResp
+         * @instance
+         */
+        MapUseSkillResp.prototype.castSkillId = 0;
+
+        /**
          * Creates a new MapUseSkillResp instance using the specified properties.
          * @function create
          * @memberof proto.MapUseSkillResp
@@ -17420,6 +17980,18 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
             if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
                 writer.uint32(/* id 2, wireType 0 =*/16).int64(message.cdEndMillis);
+            if (message.chargesLeft != null && Object.hasOwnProperty.call(message, "chargesLeft"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.chargesLeft);
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int64(message.chargeRecoverEndMillis);
+            if (message.comboNextSkillId != null && Object.hasOwnProperty.call(message, "comboNextSkillId"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.comboNextSkillId);
+            if (message.comboExpireAtMillis != null && Object.hasOwnProperty.call(message, "comboExpireAtMillis"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int64(message.comboExpireAtMillis);
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.skillId);
+            if (message.castSkillId != null && Object.hasOwnProperty.call(message, "castSkillId"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int32(message.castSkillId);
             return writer;
         };
 
@@ -17476,6 +18048,30 @@ export const proto = $root.proto = (() => {
                     }
                 case 2: {
                         message.cdEndMillis = reader.int64();
+                        break;
+                    }
+                case 3: {
+                        message.chargesLeft = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.chargeRecoverEndMillis = reader.int64();
+                        break;
+                    }
+                case 5: {
+                        message.comboNextSkillId = reader.int32();
+                        break;
+                    }
+                case 6: {
+                        message.comboExpireAtMillis = reader.int64();
+                        break;
+                    }
+                case 7: {
+                        message.skillId = reader.int32();
+                        break;
+                    }
+                case 8: {
+                        message.castSkillId = reader.int32();
                         break;
                     }
                 default:
@@ -17556,11 +18152,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -17581,6 +18185,24 @@ export const proto = $root.proto = (() => {
             if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
                 if (!$util.isInteger(message.cdEndMillis) && !(message.cdEndMillis && $util.isInteger(message.cdEndMillis.low) && $util.isInteger(message.cdEndMillis.high)))
                     return "cdEndMillis: integer|Long expected";
+            if (message.chargesLeft != null && Object.hasOwnProperty.call(message, "chargesLeft"))
+                if (!$util.isInteger(message.chargesLeft))
+                    return "chargesLeft: integer expected";
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                if (!$util.isInteger(message.chargeRecoverEndMillis) && !(message.chargeRecoverEndMillis && $util.isInteger(message.chargeRecoverEndMillis.low) && $util.isInteger(message.chargeRecoverEndMillis.high)))
+                    return "chargeRecoverEndMillis: integer|Long expected";
+            if (message.comboNextSkillId != null && Object.hasOwnProperty.call(message, "comboNextSkillId"))
+                if (!$util.isInteger(message.comboNextSkillId))
+                    return "comboNextSkillId: integer expected";
+            if (message.comboExpireAtMillis != null && Object.hasOwnProperty.call(message, "comboExpireAtMillis"))
+                if (!$util.isInteger(message.comboExpireAtMillis) && !(message.comboExpireAtMillis && $util.isInteger(message.comboExpireAtMillis.low) && $util.isInteger(message.comboExpireAtMillis.high)))
+                    return "comboExpireAtMillis: integer|Long expected";
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                if (!$util.isInteger(message.skillId))
+                    return "skillId: integer expected";
+            if (message.castSkillId != null && Object.hasOwnProperty.call(message, "castSkillId"))
+                if (!$util.isInteger(message.castSkillId))
+                    return "castSkillId: integer expected";
             return null;
         };
 
@@ -17729,6 +18351,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -17748,6 +18390,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -17819,6 +18473,32 @@ export const proto = $root.proto = (() => {
                     message.cdEndMillis = object.cdEndMillis;
                 else if (typeof object.cdEndMillis === "object")
                     message.cdEndMillis = new $util.LongBits(object.cdEndMillis.low >>> 0, object.cdEndMillis.high >>> 0).toNumber();
+            if (object.chargesLeft != null)
+                message.chargesLeft = object.chargesLeft | 0;
+            if (object.chargeRecoverEndMillis != null)
+                if ($util.Long)
+                    message.chargeRecoverEndMillis = $util.Long.fromValue(object.chargeRecoverEndMillis, false);
+                else if (typeof object.chargeRecoverEndMillis === "string")
+                    message.chargeRecoverEndMillis = parseInt(object.chargeRecoverEndMillis, 10);
+                else if (typeof object.chargeRecoverEndMillis === "number")
+                    message.chargeRecoverEndMillis = object.chargeRecoverEndMillis;
+                else if (typeof object.chargeRecoverEndMillis === "object")
+                    message.chargeRecoverEndMillis = new $util.LongBits(object.chargeRecoverEndMillis.low >>> 0, object.chargeRecoverEndMillis.high >>> 0).toNumber();
+            if (object.comboNextSkillId != null)
+                message.comboNextSkillId = object.comboNextSkillId | 0;
+            if (object.comboExpireAtMillis != null)
+                if ($util.Long)
+                    message.comboExpireAtMillis = $util.Long.fromValue(object.comboExpireAtMillis, false);
+                else if (typeof object.comboExpireAtMillis === "string")
+                    message.comboExpireAtMillis = parseInt(object.comboExpireAtMillis, 10);
+                else if (typeof object.comboExpireAtMillis === "number")
+                    message.comboExpireAtMillis = object.comboExpireAtMillis;
+                else if (typeof object.comboExpireAtMillis === "object")
+                    message.comboExpireAtMillis = new $util.LongBits(object.comboExpireAtMillis.low >>> 0, object.comboExpireAtMillis.high >>> 0).toNumber();
+            if (object.skillId != null)
+                message.skillId = object.skillId | 0;
+            if (object.castSkillId != null)
+                message.castSkillId = object.castSkillId | 0;
             return message;
         };
 
@@ -17846,6 +18526,20 @@ export const proto = $root.proto = (() => {
                     object.cdEndMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
                 } else
                     object.cdEndMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.chargesLeft = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.chargeRecoverEndMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.chargeRecoverEndMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.comboNextSkillId = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.comboExpireAtMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.comboExpireAtMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.skillId = 0;
+                object.castSkillId = 0;
             }
             if (message.code != null && Object.hasOwnProperty.call(message, "code"))
                 object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
@@ -17856,6 +18550,28 @@ export const proto = $root.proto = (() => {
                     object.cdEndMillis = options.longs === String ? String(message.cdEndMillis) : message.cdEndMillis;
                 else
                     object.cdEndMillis = options.longs === String ? $util.Long.prototype.toString.call(message.cdEndMillis) : options.longs === Number ? new $util.LongBits(message.cdEndMillis.low >>> 0, message.cdEndMillis.high >>> 0).toNumber() : message.cdEndMillis;
+            if (message.chargesLeft != null && Object.hasOwnProperty.call(message, "chargesLeft"))
+                object.chargesLeft = message.chargesLeft;
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.chargeRecoverEndMillis = typeof message.chargeRecoverEndMillis === "number" ? BigInt(message.chargeRecoverEndMillis) : $util.Long.fromBits(message.chargeRecoverEndMillis.low >>> 0, message.chargeRecoverEndMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.chargeRecoverEndMillis === "number")
+                    object.chargeRecoverEndMillis = options.longs === String ? String(message.chargeRecoverEndMillis) : message.chargeRecoverEndMillis;
+                else
+                    object.chargeRecoverEndMillis = options.longs === String ? $util.Long.prototype.toString.call(message.chargeRecoverEndMillis) : options.longs === Number ? new $util.LongBits(message.chargeRecoverEndMillis.low >>> 0, message.chargeRecoverEndMillis.high >>> 0).toNumber() : message.chargeRecoverEndMillis;
+            if (message.comboNextSkillId != null && Object.hasOwnProperty.call(message, "comboNextSkillId"))
+                object.comboNextSkillId = message.comboNextSkillId;
+            if (message.comboExpireAtMillis != null && Object.hasOwnProperty.call(message, "comboExpireAtMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.comboExpireAtMillis = typeof message.comboExpireAtMillis === "number" ? BigInt(message.comboExpireAtMillis) : $util.Long.fromBits(message.comboExpireAtMillis.low >>> 0, message.comboExpireAtMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.comboExpireAtMillis === "number")
+                    object.comboExpireAtMillis = options.longs === String ? String(message.comboExpireAtMillis) : message.comboExpireAtMillis;
+                else
+                    object.comboExpireAtMillis = options.longs === String ? $util.Long.prototype.toString.call(message.comboExpireAtMillis) : options.longs === Number ? new $util.LongBits(message.comboExpireAtMillis.low >>> 0, message.comboExpireAtMillis.high >>> 0).toNumber() : message.comboExpireAtMillis;
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                object.skillId = message.skillId;
+            if (message.castSkillId != null && Object.hasOwnProperty.call(message, "castSkillId"))
+                object.castSkillId = message.castSkillId;
             return object;
         };
 
@@ -17886,6 +18602,751 @@ export const proto = $root.proto = (() => {
         };
 
         return MapUseSkillResp;
+    })();
+
+    proto.MapInterruptSkillReq = (function() {
+
+        /**
+         * Properties of a MapInterruptSkillReq.
+         * @memberof proto
+         * @interface IMapInterruptSkillReq
+         */
+
+        /**
+         * Constructs a new MapInterruptSkillReq.
+         * @memberof proto
+         * @classdesc Represents a MapInterruptSkillReq.
+         * @implements IMapInterruptSkillReq
+         * @constructor
+         * @param {proto.IMapInterruptSkillReq=} [properties] Properties to set
+         */
+        function MapInterruptSkillReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * Creates a new MapInterruptSkillReq instance using the specified properties.
+         * @function create
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {proto.IMapInterruptSkillReq=} [properties] Properties to set
+         * @returns {proto.MapInterruptSkillReq} MapInterruptSkillReq instance
+         */
+        MapInterruptSkillReq.create = function create(properties) {
+            return new MapInterruptSkillReq(properties);
+        };
+
+        /**
+         * Encodes the specified MapInterruptSkillReq message. Does not implicitly {@link proto.MapInterruptSkillReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {proto.IMapInterruptSkillReq} message MapInterruptSkillReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapInterruptSkillReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapInterruptSkillReq message, length delimited. Does not implicitly {@link proto.MapInterruptSkillReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {proto.IMapInterruptSkillReq} message MapInterruptSkillReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapInterruptSkillReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapInterruptSkillReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapInterruptSkillReq} MapInterruptSkillReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapInterruptSkillReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapInterruptSkillReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapInterruptSkillReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapInterruptSkillReq} MapInterruptSkillReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapInterruptSkillReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapInterruptSkillReq message.
+         * @function verify
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapInterruptSkillReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            return null;
+        };
+
+        /**
+         * Creates a MapInterruptSkillReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapInterruptSkillReq} MapInterruptSkillReq
+         */
+        MapInterruptSkillReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapInterruptSkillReq)
+                return object;
+            return new $root.proto.MapInterruptSkillReq();
+        };
+
+        /**
+         * Creates a plain object from a MapInterruptSkillReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {proto.MapInterruptSkillReq} message MapInterruptSkillReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapInterruptSkillReq.toObject = function toObject() {
+            return {};
+        };
+
+        /**
+         * Converts this MapInterruptSkillReq to JSON.
+         * @function toJSON
+         * @memberof proto.MapInterruptSkillReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapInterruptSkillReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapInterruptSkillReq
+         * @function getTypeUrl
+         * @memberof proto.MapInterruptSkillReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapInterruptSkillReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapInterruptSkillReq";
+        };
+
+        return MapInterruptSkillReq;
+    })();
+
+    proto.MapInterruptSkillResp = (function() {
+
+        /**
+         * Properties of a MapInterruptSkillResp.
+         * @memberof proto
+         * @interface IMapInterruptSkillResp
+         * @property {proto.ErrorCode|null} [code] MapInterruptSkillResp code
+         */
+
+        /**
+         * Constructs a new MapInterruptSkillResp.
+         * @memberof proto
+         * @classdesc Represents a MapInterruptSkillResp.
+         * @implements IMapInterruptSkillResp
+         * @constructor
+         * @param {proto.IMapInterruptSkillResp=} [properties] Properties to set
+         */
+        function MapInterruptSkillResp(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapInterruptSkillResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.MapInterruptSkillResp
+         * @instance
+         */
+        MapInterruptSkillResp.prototype.code = 0;
+
+        /**
+         * Creates a new MapInterruptSkillResp instance using the specified properties.
+         * @function create
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {proto.IMapInterruptSkillResp=} [properties] Properties to set
+         * @returns {proto.MapInterruptSkillResp} MapInterruptSkillResp instance
+         */
+        MapInterruptSkillResp.create = function create(properties) {
+            return new MapInterruptSkillResp(properties);
+        };
+
+        /**
+         * Encodes the specified MapInterruptSkillResp message. Does not implicitly {@link proto.MapInterruptSkillResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {proto.IMapInterruptSkillResp} message MapInterruptSkillResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapInterruptSkillResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapInterruptSkillResp message, length delimited. Does not implicitly {@link proto.MapInterruptSkillResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {proto.IMapInterruptSkillResp} message MapInterruptSkillResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapInterruptSkillResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapInterruptSkillResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapInterruptSkillResp} MapInterruptSkillResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapInterruptSkillResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapInterruptSkillResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapInterruptSkillResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapInterruptSkillResp} MapInterruptSkillResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapInterruptSkillResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapInterruptSkillResp message.
+         * @function verify
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapInterruptSkillResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 107:
+                case 108:
+                case 109:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 305:
+                case 306:
+                case 307:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            return null;
+        };
+
+        /**
+         * Creates a MapInterruptSkillResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapInterruptSkillResp} MapInterruptSkillResp
+         */
+        MapInterruptSkillResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapInterruptSkillResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapInterruptSkillResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapInterruptSkillResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapInterruptSkillResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {proto.MapInterruptSkillResp} message MapInterruptSkillResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapInterruptSkillResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults)
+                object.code = options.enums === String ? "ErrOk" : 0;
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            return object;
+        };
+
+        /**
+         * Converts this MapInterruptSkillResp to JSON.
+         * @function toJSON
+         * @memberof proto.MapInterruptSkillResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapInterruptSkillResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapInterruptSkillResp
+         * @function getTypeUrl
+         * @memberof proto.MapInterruptSkillResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapInterruptSkillResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapInterruptSkillResp";
+        };
+
+        return MapInterruptSkillResp;
     })();
 
     proto.MapChangeMapReq = (function() {
@@ -18369,11 +19830,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -18548,6 +20017,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -18567,6 +20056,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -19167,11 +20668,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -19343,6 +20852,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -19362,6 +20891,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -20062,11 +21603,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -20261,6 +21810,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -20280,6 +21849,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -20914,11 +22495,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -21087,6 +22676,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -21106,6 +22715,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -21628,11 +23249,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -21798,6 +23427,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -21817,6 +23466,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -22446,11 +24107,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -22631,6 +24300,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -22650,6 +24339,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -23294,11 +24995,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -23482,6 +25191,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -23501,6 +25230,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -24172,11 +25913,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -24354,6 +26103,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -24373,6 +26142,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -25207,6 +26988,10 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [x] MapSkillCastPush x
          * @property {number|null} [y] MapSkillCastPush y
          * @property {Array.<proto.ISkillHitEffect>|null} [hits] MapSkillCastPush hits
+         * @property {number|null} [dirX] MapSkillCastPush dirX
+         * @property {number|null} [dirY] MapSkillCastPush dirY
+         * @property {number|null} [actionTimeMs] MapSkillCastPush actionTimeMs
+         * @property {boolean|null} [isHit] MapSkillCastPush isHit
          */
 
         /**
@@ -25274,6 +27059,38 @@ export const proto = $root.proto = (() => {
         MapSkillCastPush.prototype.hits = $util.emptyArray;
 
         /**
+         * MapSkillCastPush dirX.
+         * @member {number} dirX
+         * @memberof proto.MapSkillCastPush
+         * @instance
+         */
+        MapSkillCastPush.prototype.dirX = 0;
+
+        /**
+         * MapSkillCastPush dirY.
+         * @member {number} dirY
+         * @memberof proto.MapSkillCastPush
+         * @instance
+         */
+        MapSkillCastPush.prototype.dirY = 0;
+
+        /**
+         * MapSkillCastPush actionTimeMs.
+         * @member {number} actionTimeMs
+         * @memberof proto.MapSkillCastPush
+         * @instance
+         */
+        MapSkillCastPush.prototype.actionTimeMs = 0;
+
+        /**
+         * MapSkillCastPush isHit.
+         * @member {boolean} isHit
+         * @memberof proto.MapSkillCastPush
+         * @instance
+         */
+        MapSkillCastPush.prototype.isHit = false;
+
+        /**
          * Creates a new MapSkillCastPush instance using the specified properties.
          * @function create
          * @memberof proto.MapSkillCastPush
@@ -25314,6 +27131,14 @@ export const proto = $root.proto = (() => {
             if (message.hits != null && message.hits.length)
                 for (let i = 0; i < message.hits.length; ++i)
                     $root.proto.SkillHitEffect.encode(message.hits[i], writer.uint32(/* id 6, wireType 2 =*/50).fork(), q + 1).ldelim();
+            if (message.dirX != null && Object.hasOwnProperty.call(message, "dirX"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.dirX);
+            if (message.dirY != null && Object.hasOwnProperty.call(message, "dirY"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int32(message.dirY);
+            if (message.actionTimeMs != null && Object.hasOwnProperty.call(message, "actionTimeMs"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.actionTimeMs);
+            if (message.isHit != null && Object.hasOwnProperty.call(message, "isHit"))
+                writer.uint32(/* id 10, wireType 0 =*/80).bool(message.isHit);
             return writer;
         };
 
@@ -25390,6 +27215,22 @@ export const proto = $root.proto = (() => {
                         message.hits.push($root.proto.SkillHitEffect.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
+                case 7: {
+                        message.dirX = reader.int32();
+                        break;
+                    }
+                case 8: {
+                        message.dirY = reader.int32();
+                        break;
+                    }
+                case 9: {
+                        message.actionTimeMs = reader.int32();
+                        break;
+                    }
+                case 10: {
+                        message.isHit = reader.bool();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -25458,6 +27299,18 @@ export const proto = $root.proto = (() => {
                         return "hits." + error;
                 }
             }
+            if (message.dirX != null && Object.hasOwnProperty.call(message, "dirX"))
+                if (!$util.isInteger(message.dirX))
+                    return "dirX: integer expected";
+            if (message.dirY != null && Object.hasOwnProperty.call(message, "dirY"))
+                if (!$util.isInteger(message.dirY))
+                    return "dirY: integer expected";
+            if (message.actionTimeMs != null && Object.hasOwnProperty.call(message, "actionTimeMs"))
+                if (!$util.isInteger(message.actionTimeMs))
+                    return "actionTimeMs: integer expected";
+            if (message.isHit != null && Object.hasOwnProperty.call(message, "isHit"))
+                if (typeof message.isHit !== "boolean")
+                    return "isHit: boolean expected";
             return null;
         };
 
@@ -25499,6 +27352,14 @@ export const proto = $root.proto = (() => {
                     message.hits[i] = $root.proto.SkillHitEffect.fromObject(object.hits[i], long + 1);
                 }
             }
+            if (object.dirX != null)
+                message.dirX = object.dirX | 0;
+            if (object.dirY != null)
+                message.dirY = object.dirY | 0;
+            if (object.actionTimeMs != null)
+                message.actionTimeMs = object.actionTimeMs | 0;
+            if (object.isHit != null)
+                message.isHit = Boolean(object.isHit);
             return message;
         };
 
@@ -25527,6 +27388,10 @@ export const proto = $root.proto = (() => {
                 object.targetEntityId = 0;
                 object.x = 0;
                 object.y = 0;
+                object.dirX = 0;
+                object.dirY = 0;
+                object.actionTimeMs = 0;
+                object.isHit = false;
             }
             if (message.casterId != null && Object.hasOwnProperty.call(message, "casterId"))
                 object.casterId = message.casterId;
@@ -25543,6 +27408,14 @@ export const proto = $root.proto = (() => {
                 for (let j = 0; j < message.hits.length; ++j)
                     object.hits[j] = $root.proto.SkillHitEffect.toObject(message.hits[j], options, q + 1);
             }
+            if (message.dirX != null && Object.hasOwnProperty.call(message, "dirX"))
+                object.dirX = message.dirX;
+            if (message.dirY != null && Object.hasOwnProperty.call(message, "dirY"))
+                object.dirY = message.dirY;
+            if (message.actionTimeMs != null && Object.hasOwnProperty.call(message, "actionTimeMs"))
+                object.actionTimeMs = message.actionTimeMs;
+            if (message.isHit != null && Object.hasOwnProperty.call(message, "isHit"))
+                object.isHit = message.isHit;
             return object;
         };
 
@@ -25586,6 +27459,8 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [x] MapSkillTickPush x
          * @property {number|null} [y] MapSkillTickPush y
          * @property {Array.<proto.ISkillHitEffect>|null} [hits] MapSkillTickPush hits
+         * @property {number|null} [objectId] MapSkillTickPush objectId
+         * @property {number|null} [buffConfigId] MapSkillTickPush buffConfigId
          */
 
         /**
@@ -25645,6 +27520,22 @@ export const proto = $root.proto = (() => {
         MapSkillTickPush.prototype.hits = $util.emptyArray;
 
         /**
+         * MapSkillTickPush objectId.
+         * @member {number} objectId
+         * @memberof proto.MapSkillTickPush
+         * @instance
+         */
+        MapSkillTickPush.prototype.objectId = 0;
+
+        /**
+         * MapSkillTickPush buffConfigId.
+         * @member {number} buffConfigId
+         * @memberof proto.MapSkillTickPush
+         * @instance
+         */
+        MapSkillTickPush.prototype.buffConfigId = 0;
+
+        /**
          * Creates a new MapSkillTickPush instance using the specified properties.
          * @function create
          * @memberof proto.MapSkillTickPush
@@ -25683,6 +27574,10 @@ export const proto = $root.proto = (() => {
             if (message.hits != null && message.hits.length)
                 for (let i = 0; i < message.hits.length; ++i)
                     $root.proto.SkillHitEffect.encode(message.hits[i], writer.uint32(/* id 5, wireType 2 =*/42).fork(), q + 1).ldelim();
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.objectId);
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.buffConfigId);
             return writer;
         };
 
@@ -25755,6 +27650,14 @@ export const proto = $root.proto = (() => {
                         message.hits.push($root.proto.SkillHitEffect.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
+                case 6: {
+                        message.objectId = reader.int32();
+                        break;
+                    }
+                case 7: {
+                        message.buffConfigId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -25820,6 +27723,12 @@ export const proto = $root.proto = (() => {
                         return "hits." + error;
                 }
             }
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                if (!$util.isInteger(message.objectId))
+                    return "objectId: integer expected";
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                if (!$util.isInteger(message.buffConfigId))
+                    return "buffConfigId: integer expected";
             return null;
         };
 
@@ -25859,6 +27768,10 @@ export const proto = $root.proto = (() => {
                     message.hits[i] = $root.proto.SkillHitEffect.fromObject(object.hits[i], long + 1);
                 }
             }
+            if (object.objectId != null)
+                message.objectId = object.objectId | 0;
+            if (object.buffConfigId != null)
+                message.buffConfigId = object.buffConfigId | 0;
             return message;
         };
 
@@ -25886,6 +27799,8 @@ export const proto = $root.proto = (() => {
                 object.skillId = 0;
                 object.x = 0;
                 object.y = 0;
+                object.objectId = 0;
+                object.buffConfigId = 0;
             }
             if (message.casterId != null && Object.hasOwnProperty.call(message, "casterId"))
                 object.casterId = message.casterId;
@@ -25900,6 +27815,10 @@ export const proto = $root.proto = (() => {
                 for (let j = 0; j < message.hits.length; ++j)
                     object.hits[j] = $root.proto.SkillHitEffect.toObject(message.hits[j], options, q + 1);
             }
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                object.objectId = message.objectId;
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                object.buffConfigId = message.buffConfigId;
             return object;
         };
 
@@ -26205,8 +28124,7 @@ export const proto = $root.proto = (() => {
          * @memberof proto
          * @interface IMapBuffChangePush
          * @property {number|null} [entityId] MapBuffChangePush entityId
-         * @property {number|null} [buffId] MapBuffChangePush buffId
-         * @property {boolean|null} [added] MapBuffChangePush added
+         * @property {Array.<proto.IMapBuffChange>|null} [changes] MapBuffChangePush changes
          */
 
         /**
@@ -26218,6 +28136,7 @@ export const proto = $root.proto = (() => {
          * @param {proto.IMapBuffChangePush=} [properties] Properties to set
          */
         function MapBuffChangePush(properties) {
+            this.changes = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                     if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -26233,20 +28152,12 @@ export const proto = $root.proto = (() => {
         MapBuffChangePush.prototype.entityId = 0;
 
         /**
-         * MapBuffChangePush buffId.
-         * @member {number} buffId
+         * MapBuffChangePush changes.
+         * @member {Array.<proto.IMapBuffChange>} changes
          * @memberof proto.MapBuffChangePush
          * @instance
          */
-        MapBuffChangePush.prototype.buffId = 0;
-
-        /**
-         * MapBuffChangePush added.
-         * @member {boolean} added
-         * @memberof proto.MapBuffChangePush
-         * @instance
-         */
-        MapBuffChangePush.prototype.added = false;
+        MapBuffChangePush.prototype.changes = $util.emptyArray;
 
         /**
          * Creates a new MapBuffChangePush instance using the specified properties.
@@ -26278,10 +28189,9 @@ export const proto = $root.proto = (() => {
                 throw Error("max depth exceeded");
             if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
                 writer.uint32(/* id 1, wireType 0 =*/8).int32(message.entityId);
-            if (message.buffId != null && Object.hasOwnProperty.call(message, "buffId"))
-                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.buffId);
-            if (message.added != null && Object.hasOwnProperty.call(message, "added"))
-                writer.uint32(/* id 3, wireType 0 =*/24).bool(message.added);
+            if (message.changes != null && message.changes.length)
+                for (let i = 0; i < message.changes.length; ++i)
+                    $root.proto.MapBuffChange.encode(message.changes[i], writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
             return writer;
         };
 
@@ -26337,11 +28247,9 @@ export const proto = $root.proto = (() => {
                         break;
                     }
                 case 2: {
-                        message.buffId = reader.int32();
-                        break;
-                    }
-                case 3: {
-                        message.added = reader.bool();
+                        if (!(message.changes && message.changes.length))
+                            message.changes = [];
+                        message.changes.push($root.proto.MapBuffChange.decode(reader, reader.uint32(), undefined, long + 1));
                         break;
                     }
                 default:
@@ -26391,12 +28299,15 @@ export const proto = $root.proto = (() => {
             if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
                 if (!$util.isInteger(message.entityId))
                     return "entityId: integer expected";
-            if (message.buffId != null && Object.hasOwnProperty.call(message, "buffId"))
-                if (!$util.isInteger(message.buffId))
-                    return "buffId: integer expected";
-            if (message.added != null && Object.hasOwnProperty.call(message, "added"))
-                if (typeof message.added !== "boolean")
-                    return "added: boolean expected";
+            if (message.changes != null && Object.hasOwnProperty.call(message, "changes")) {
+                if (!Array.isArray(message.changes))
+                    return "changes: array expected";
+                for (let i = 0; i < message.changes.length; ++i) {
+                    let error = $root.proto.MapBuffChange.verify(message.changes[i], long + 1);
+                    if (error)
+                        return "changes." + error;
+                }
+            }
             return null;
         };
 
@@ -26420,10 +28331,16 @@ export const proto = $root.proto = (() => {
             let message = new $root.proto.MapBuffChangePush();
             if (object.entityId != null)
                 message.entityId = object.entityId | 0;
-            if (object.buffId != null)
-                message.buffId = object.buffId | 0;
-            if (object.added != null)
-                message.added = Boolean(object.added);
+            if (object.changes) {
+                if (!Array.isArray(object.changes))
+                    throw TypeError(".proto.MapBuffChangePush.changes: array expected");
+                message.changes = [];
+                for (let i = 0; i < object.changes.length; ++i) {
+                    if (!$util.isObject(object.changes[i]))
+                        throw TypeError(".proto.MapBuffChangePush.changes: object expected");
+                    message.changes[i] = $root.proto.MapBuffChange.fromObject(object.changes[i], long + 1);
+                }
+            }
             return message;
         };
 
@@ -26444,17 +28361,17 @@ export const proto = $root.proto = (() => {
             if (q > $util.recursionLimit)
                 throw Error("max depth exceeded");
             let object = {};
-            if (options.defaults) {
+            if (options.arrays || options.defaults)
+                object.changes = [];
+            if (options.defaults)
                 object.entityId = 0;
-                object.buffId = 0;
-                object.added = false;
-            }
             if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
                 object.entityId = message.entityId;
-            if (message.buffId != null && Object.hasOwnProperty.call(message, "buffId"))
-                object.buffId = message.buffId;
-            if (message.added != null && Object.hasOwnProperty.call(message, "added"))
-                object.added = message.added;
+            if (message.changes && message.changes.length) {
+                object.changes = [];
+                for (let j = 0; j < message.changes.length; ++j)
+                    object.changes[j] = $root.proto.MapBuffChange.toObject(message.changes[j], options, q + 1);
+            }
             return object;
         };
 
@@ -28310,6 +30227,1275 @@ export const proto = $root.proto = (() => {
         return MapPlayerDeadPush;
     })();
 
+    proto.MapSkillEffectPush = (function() {
+
+        /**
+         * Properties of a MapSkillEffectPush.
+         * @memberof proto
+         * @interface IMapSkillEffectPush
+         * @property {proto.SkillEffectKind|null} [kind] MapSkillEffectPush kind
+         * @property {number|null} [casterId] MapSkillEffectPush casterId
+         * @property {number|null} [skillId] MapSkillEffectPush skillId
+         * @property {number|null} [targetEntityId] MapSkillEffectPush targetEntityId
+         * @property {number|null} [fromX] MapSkillEffectPush fromX
+         * @property {number|null} [fromY] MapSkillEffectPush fromY
+         * @property {number|null} [toX] MapSkillEffectPush toX
+         * @property {number|null} [toY] MapSkillEffectPush toY
+         * @property {number|null} [durationMs] MapSkillEffectPush durationMs
+         * @property {number|null} [radius] MapSkillEffectPush radius
+         * @property {number|null} [objectId] MapSkillEffectPush objectId
+         * @property {Array.<proto.IMapPoint>|null} [points] MapSkillEffectPush points
+         * @property {Array.<number>|null} [entityIds] MapSkillEffectPush entityIds
+         * @property {boolean|null} [friendly] MapSkillEffectPush friendly
+         */
+
+        /**
+         * Constructs a new MapSkillEffectPush.
+         * @memberof proto
+         * @classdesc Represents a MapSkillEffectPush.
+         * @implements IMapSkillEffectPush
+         * @constructor
+         * @param {proto.IMapSkillEffectPush=} [properties] Properties to set
+         */
+        function MapSkillEffectPush(properties) {
+            this.points = [];
+            this.entityIds = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapSkillEffectPush kind.
+         * @member {proto.SkillEffectKind} kind
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.kind = 0;
+
+        /**
+         * MapSkillEffectPush casterId.
+         * @member {number} casterId
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.casterId = 0;
+
+        /**
+         * MapSkillEffectPush skillId.
+         * @member {number} skillId
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.skillId = 0;
+
+        /**
+         * MapSkillEffectPush targetEntityId.
+         * @member {number} targetEntityId
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.targetEntityId = 0;
+
+        /**
+         * MapSkillEffectPush fromX.
+         * @member {number} fromX
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.fromX = 0;
+
+        /**
+         * MapSkillEffectPush fromY.
+         * @member {number} fromY
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.fromY = 0;
+
+        /**
+         * MapSkillEffectPush toX.
+         * @member {number} toX
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.toX = 0;
+
+        /**
+         * MapSkillEffectPush toY.
+         * @member {number} toY
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.toY = 0;
+
+        /**
+         * MapSkillEffectPush durationMs.
+         * @member {number} durationMs
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.durationMs = 0;
+
+        /**
+         * MapSkillEffectPush radius.
+         * @member {number} radius
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.radius = 0;
+
+        /**
+         * MapSkillEffectPush objectId.
+         * @member {number} objectId
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.objectId = 0;
+
+        /**
+         * MapSkillEffectPush points.
+         * @member {Array.<proto.IMapPoint>} points
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.points = $util.emptyArray;
+
+        /**
+         * MapSkillEffectPush entityIds.
+         * @member {Array.<number>} entityIds
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.entityIds = $util.emptyArray;
+
+        /**
+         * MapSkillEffectPush friendly.
+         * @member {boolean} friendly
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         */
+        MapSkillEffectPush.prototype.friendly = false;
+
+        /**
+         * Creates a new MapSkillEffectPush instance using the specified properties.
+         * @function create
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {proto.IMapSkillEffectPush=} [properties] Properties to set
+         * @returns {proto.MapSkillEffectPush} MapSkillEffectPush instance
+         */
+        MapSkillEffectPush.create = function create(properties) {
+            return new MapSkillEffectPush(properties);
+        };
+
+        /**
+         * Encodes the specified MapSkillEffectPush message. Does not implicitly {@link proto.MapSkillEffectPush.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {proto.IMapSkillEffectPush} message MapSkillEffectPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSkillEffectPush.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.kind);
+            if (message.casterId != null && Object.hasOwnProperty.call(message, "casterId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.casterId);
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.skillId);
+            if (message.targetEntityId != null && Object.hasOwnProperty.call(message, "targetEntityId"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.targetEntityId);
+            if (message.fromX != null && Object.hasOwnProperty.call(message, "fromX"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.fromX);
+            if (message.fromY != null && Object.hasOwnProperty.call(message, "fromY"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.fromY);
+            if (message.toX != null && Object.hasOwnProperty.call(message, "toX"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.toX);
+            if (message.toY != null && Object.hasOwnProperty.call(message, "toY"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int32(message.toY);
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.durationMs);
+            if (message.radius != null && Object.hasOwnProperty.call(message, "radius"))
+                writer.uint32(/* id 10, wireType 0 =*/80).int32(message.radius);
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                writer.uint32(/* id 11, wireType 0 =*/88).int32(message.objectId);
+            if (message.points != null && message.points.length)
+                for (let i = 0; i < message.points.length; ++i)
+                    $root.proto.MapPoint.encode(message.points[i], writer.uint32(/* id 12, wireType 2 =*/98).fork(), q + 1).ldelim();
+            if (message.entityIds != null && message.entityIds.length) {
+                writer.uint32(/* id 13, wireType 2 =*/106).fork();
+                for (let i = 0; i < message.entityIds.length; ++i)
+                    writer.int32(message.entityIds[i]);
+                writer.ldelim();
+            }
+            if (message.friendly != null && Object.hasOwnProperty.call(message, "friendly"))
+                writer.uint32(/* id 14, wireType 0 =*/112).bool(message.friendly);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapSkillEffectPush message, length delimited. Does not implicitly {@link proto.MapSkillEffectPush.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {proto.IMapSkillEffectPush} message MapSkillEffectPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSkillEffectPush.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapSkillEffectPush message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapSkillEffectPush} MapSkillEffectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSkillEffectPush.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapSkillEffectPush();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.kind = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.casterId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.skillId = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.targetEntityId = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        message.fromX = reader.int32();
+                        break;
+                    }
+                case 6: {
+                        message.fromY = reader.int32();
+                        break;
+                    }
+                case 7: {
+                        message.toX = reader.int32();
+                        break;
+                    }
+                case 8: {
+                        message.toY = reader.int32();
+                        break;
+                    }
+                case 9: {
+                        message.durationMs = reader.int32();
+                        break;
+                    }
+                case 10: {
+                        message.radius = reader.int32();
+                        break;
+                    }
+                case 11: {
+                        message.objectId = reader.int32();
+                        break;
+                    }
+                case 12: {
+                        if (!(message.points && message.points.length))
+                            message.points = [];
+                        message.points.push($root.proto.MapPoint.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                case 13: {
+                        if (!(message.entityIds && message.entityIds.length))
+                            message.entityIds = [];
+                        if ((tag & 7) === 2) {
+                            let end2 = reader.uint32() + reader.pos;
+                            if (end2 > reader.len)
+                                throw RangeError("index out of range");
+                            reader.len = end2;
+                            while (reader.pos < end2)
+                                message.entityIds.push(reader.int32());
+                            if (reader.pos !== end2)
+                                throw RangeError("index out of range");
+                            reader.len = end;
+                        } else
+                            message.entityIds.push(reader.int32());
+                        break;
+                    }
+                case 14: {
+                        message.friendly = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapSkillEffectPush message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapSkillEffectPush} MapSkillEffectPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSkillEffectPush.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapSkillEffectPush message.
+         * @function verify
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapSkillEffectPush.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
+                switch (message.kind) {
+                default:
+                    return "kind: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                case 8:
+                case 9:
+                case 10:
+                case 11:
+                case 12:
+                case 13:
+                    break;
+                }
+            if (message.casterId != null && Object.hasOwnProperty.call(message, "casterId"))
+                if (!$util.isInteger(message.casterId))
+                    return "casterId: integer expected";
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                if (!$util.isInteger(message.skillId))
+                    return "skillId: integer expected";
+            if (message.targetEntityId != null && Object.hasOwnProperty.call(message, "targetEntityId"))
+                if (!$util.isInteger(message.targetEntityId))
+                    return "targetEntityId: integer expected";
+            if (message.fromX != null && Object.hasOwnProperty.call(message, "fromX"))
+                if (!$util.isInteger(message.fromX))
+                    return "fromX: integer expected";
+            if (message.fromY != null && Object.hasOwnProperty.call(message, "fromY"))
+                if (!$util.isInteger(message.fromY))
+                    return "fromY: integer expected";
+            if (message.toX != null && Object.hasOwnProperty.call(message, "toX"))
+                if (!$util.isInteger(message.toX))
+                    return "toX: integer expected";
+            if (message.toY != null && Object.hasOwnProperty.call(message, "toY"))
+                if (!$util.isInteger(message.toY))
+                    return "toY: integer expected";
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                if (!$util.isInteger(message.durationMs))
+                    return "durationMs: integer expected";
+            if (message.radius != null && Object.hasOwnProperty.call(message, "radius"))
+                if (!$util.isInteger(message.radius))
+                    return "radius: integer expected";
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                if (!$util.isInteger(message.objectId))
+                    return "objectId: integer expected";
+            if (message.points != null && Object.hasOwnProperty.call(message, "points")) {
+                if (!Array.isArray(message.points))
+                    return "points: array expected";
+                for (let i = 0; i < message.points.length; ++i) {
+                    let error = $root.proto.MapPoint.verify(message.points[i], long + 1);
+                    if (error)
+                        return "points." + error;
+                }
+            }
+            if (message.entityIds != null && Object.hasOwnProperty.call(message, "entityIds")) {
+                if (!Array.isArray(message.entityIds))
+                    return "entityIds: array expected";
+                for (let i = 0; i < message.entityIds.length; ++i)
+                    if (!$util.isInteger(message.entityIds[i]))
+                        return "entityIds: integer[] expected";
+            }
+            if (message.friendly != null && Object.hasOwnProperty.call(message, "friendly"))
+                if (typeof message.friendly !== "boolean")
+                    return "friendly: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapSkillEffectPush message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapSkillEffectPush} MapSkillEffectPush
+         */
+        MapSkillEffectPush.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapSkillEffectPush)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapSkillEffectPush: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapSkillEffectPush();
+            switch (object.kind) {
+            default:
+                if (typeof object.kind === "number") {
+                    message.kind = object.kind;
+                    break;
+                }
+                break;
+            case "FxNone":
+            case 0:
+                message.kind = 0;
+                break;
+            case "FxProjectile":
+            case 1:
+                message.kind = 1;
+                break;
+            case "FxChannelStart":
+            case 2:
+                message.kind = 2;
+                break;
+            case "FxChannelEnd":
+            case 3:
+                message.kind = 3;
+                break;
+            case "FxZoneSpawn":
+            case 4:
+                message.kind = 4;
+                break;
+            case "FxZoneEnd":
+            case 5:
+                message.kind = 5;
+                break;
+            case "FxTrapSpawn":
+            case 6:
+                message.kind = 6;
+                break;
+            case "FxTrapTrigger":
+            case 7:
+                message.kind = 7;
+                break;
+            case "FxTrapEnd":
+            case 8:
+                message.kind = 8;
+                break;
+            case "FxChain":
+            case 9:
+                message.kind = 9;
+                break;
+            case "FxDisplace":
+            case 10:
+                message.kind = 10;
+                break;
+            case "FxBurst":
+            case 11:
+                message.kind = 11;
+                break;
+            case "FxPreCast":
+            case 12:
+                message.kind = 12;
+                break;
+            case "FxCastCancel":
+            case 13:
+                message.kind = 13;
+                break;
+            }
+            if (object.casterId != null)
+                message.casterId = object.casterId | 0;
+            if (object.skillId != null)
+                message.skillId = object.skillId | 0;
+            if (object.targetEntityId != null)
+                message.targetEntityId = object.targetEntityId | 0;
+            if (object.fromX != null)
+                message.fromX = object.fromX | 0;
+            if (object.fromY != null)
+                message.fromY = object.fromY | 0;
+            if (object.toX != null)
+                message.toX = object.toX | 0;
+            if (object.toY != null)
+                message.toY = object.toY | 0;
+            if (object.durationMs != null)
+                message.durationMs = object.durationMs | 0;
+            if (object.radius != null)
+                message.radius = object.radius | 0;
+            if (object.objectId != null)
+                message.objectId = object.objectId | 0;
+            if (object.points) {
+                if (!Array.isArray(object.points))
+                    throw TypeError(".proto.MapSkillEffectPush.points: array expected");
+                message.points = [];
+                for (let i = 0; i < object.points.length; ++i) {
+                    if (!$util.isObject(object.points[i]))
+                        throw TypeError(".proto.MapSkillEffectPush.points: object expected");
+                    message.points[i] = $root.proto.MapPoint.fromObject(object.points[i], long + 1);
+                }
+            }
+            if (object.entityIds) {
+                if (!Array.isArray(object.entityIds))
+                    throw TypeError(".proto.MapSkillEffectPush.entityIds: array expected");
+                message.entityIds = [];
+                for (let i = 0; i < object.entityIds.length; ++i)
+                    message.entityIds[i] = object.entityIds[i] | 0;
+            }
+            if (object.friendly != null)
+                message.friendly = Boolean(object.friendly);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapSkillEffectPush message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {proto.MapSkillEffectPush} message MapSkillEffectPush
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapSkillEffectPush.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults) {
+                object.points = [];
+                object.entityIds = [];
+            }
+            if (options.defaults) {
+                object.kind = options.enums === String ? "FxNone" : 0;
+                object.casterId = 0;
+                object.skillId = 0;
+                object.targetEntityId = 0;
+                object.fromX = 0;
+                object.fromY = 0;
+                object.toX = 0;
+                object.toY = 0;
+                object.durationMs = 0;
+                object.radius = 0;
+                object.objectId = 0;
+                object.friendly = false;
+            }
+            if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
+                object.kind = options.enums === String ? $root.proto.SkillEffectKind[message.kind] === undefined ? message.kind : $root.proto.SkillEffectKind[message.kind] : message.kind;
+            if (message.casterId != null && Object.hasOwnProperty.call(message, "casterId"))
+                object.casterId = message.casterId;
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                object.skillId = message.skillId;
+            if (message.targetEntityId != null && Object.hasOwnProperty.call(message, "targetEntityId"))
+                object.targetEntityId = message.targetEntityId;
+            if (message.fromX != null && Object.hasOwnProperty.call(message, "fromX"))
+                object.fromX = message.fromX;
+            if (message.fromY != null && Object.hasOwnProperty.call(message, "fromY"))
+                object.fromY = message.fromY;
+            if (message.toX != null && Object.hasOwnProperty.call(message, "toX"))
+                object.toX = message.toX;
+            if (message.toY != null && Object.hasOwnProperty.call(message, "toY"))
+                object.toY = message.toY;
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                object.durationMs = message.durationMs;
+            if (message.radius != null && Object.hasOwnProperty.call(message, "radius"))
+                object.radius = message.radius;
+            if (message.objectId != null && Object.hasOwnProperty.call(message, "objectId"))
+                object.objectId = message.objectId;
+            if (message.points && message.points.length) {
+                object.points = [];
+                for (let j = 0; j < message.points.length; ++j)
+                    object.points[j] = $root.proto.MapPoint.toObject(message.points[j], options, q + 1);
+            }
+            if (message.entityIds && message.entityIds.length) {
+                object.entityIds = [];
+                for (let j = 0; j < message.entityIds.length; ++j)
+                    object.entityIds[j] = message.entityIds[j];
+            }
+            if (message.friendly != null && Object.hasOwnProperty.call(message, "friendly"))
+                object.friendly = message.friendly;
+            return object;
+        };
+
+        /**
+         * Converts this MapSkillEffectPush to JSON.
+         * @function toJSON
+         * @memberof proto.MapSkillEffectPush
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapSkillEffectPush.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapSkillEffectPush
+         * @function getTypeUrl
+         * @memberof proto.MapSkillEffectPush
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapSkillEffectPush.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapSkillEffectPush";
+        };
+
+        return MapSkillEffectPush;
+    })();
+
+    proto.MapNumericSyncPush = (function() {
+
+        /**
+         * Properties of a MapNumericSyncPush.
+         * @memberof proto
+         * @interface IMapNumericSyncPush
+         * @property {Array.<proto.IEntityNumericState>|null} [entities] MapNumericSyncPush entities
+         * @property {Array.<proto.INumericValue>|null} [panel] MapNumericSyncPush panel
+         */
+
+        /**
+         * Constructs a new MapNumericSyncPush.
+         * @memberof proto
+         * @classdesc Represents a MapNumericSyncPush.
+         * @implements IMapNumericSyncPush
+         * @constructor
+         * @param {proto.IMapNumericSyncPush=} [properties] Properties to set
+         */
+        function MapNumericSyncPush(properties) {
+            this.entities = [];
+            this.panel = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapNumericSyncPush entities.
+         * @member {Array.<proto.IEntityNumericState>} entities
+         * @memberof proto.MapNumericSyncPush
+         * @instance
+         */
+        MapNumericSyncPush.prototype.entities = $util.emptyArray;
+
+        /**
+         * MapNumericSyncPush panel.
+         * @member {Array.<proto.INumericValue>} panel
+         * @memberof proto.MapNumericSyncPush
+         * @instance
+         */
+        MapNumericSyncPush.prototype.panel = $util.emptyArray;
+
+        /**
+         * Creates a new MapNumericSyncPush instance using the specified properties.
+         * @function create
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {proto.IMapNumericSyncPush=} [properties] Properties to set
+         * @returns {proto.MapNumericSyncPush} MapNumericSyncPush instance
+         */
+        MapNumericSyncPush.create = function create(properties) {
+            return new MapNumericSyncPush(properties);
+        };
+
+        /**
+         * Encodes the specified MapNumericSyncPush message. Does not implicitly {@link proto.MapNumericSyncPush.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {proto.IMapNumericSyncPush} message MapNumericSyncPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapNumericSyncPush.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.entities != null && message.entities.length)
+                for (let i = 0; i < message.entities.length; ++i)
+                    $root.proto.EntityNumericState.encode(message.entities[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
+            if (message.panel != null && message.panel.length)
+                for (let i = 0; i < message.panel.length; ++i)
+                    $root.proto.NumericValue.encode(message.panel[i], writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapNumericSyncPush message, length delimited. Does not implicitly {@link proto.MapNumericSyncPush.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {proto.IMapNumericSyncPush} message MapNumericSyncPush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapNumericSyncPush.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapNumericSyncPush message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapNumericSyncPush} MapNumericSyncPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapNumericSyncPush.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapNumericSyncPush();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        if (!(message.entities && message.entities.length))
+                            message.entities = [];
+                        message.entities.push($root.proto.EntityNumericState.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                case 2: {
+                        if (!(message.panel && message.panel.length))
+                            message.panel = [];
+                        message.panel.push($root.proto.NumericValue.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapNumericSyncPush message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapNumericSyncPush} MapNumericSyncPush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapNumericSyncPush.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapNumericSyncPush message.
+         * @function verify
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapNumericSyncPush.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.entities != null && Object.hasOwnProperty.call(message, "entities")) {
+                if (!Array.isArray(message.entities))
+                    return "entities: array expected";
+                for (let i = 0; i < message.entities.length; ++i) {
+                    let error = $root.proto.EntityNumericState.verify(message.entities[i], long + 1);
+                    if (error)
+                        return "entities." + error;
+                }
+            }
+            if (message.panel != null && Object.hasOwnProperty.call(message, "panel")) {
+                if (!Array.isArray(message.panel))
+                    return "panel: array expected";
+                for (let i = 0; i < message.panel.length; ++i) {
+                    let error = $root.proto.NumericValue.verify(message.panel[i], long + 1);
+                    if (error)
+                        return "panel." + error;
+                }
+            }
+            return null;
+        };
+
+        /**
+         * Creates a MapNumericSyncPush message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapNumericSyncPush} MapNumericSyncPush
+         */
+        MapNumericSyncPush.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapNumericSyncPush)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapNumericSyncPush: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapNumericSyncPush();
+            if (object.entities) {
+                if (!Array.isArray(object.entities))
+                    throw TypeError(".proto.MapNumericSyncPush.entities: array expected");
+                message.entities = [];
+                for (let i = 0; i < object.entities.length; ++i) {
+                    if (!$util.isObject(object.entities[i]))
+                        throw TypeError(".proto.MapNumericSyncPush.entities: object expected");
+                    message.entities[i] = $root.proto.EntityNumericState.fromObject(object.entities[i], long + 1);
+                }
+            }
+            if (object.panel) {
+                if (!Array.isArray(object.panel))
+                    throw TypeError(".proto.MapNumericSyncPush.panel: array expected");
+                message.panel = [];
+                for (let i = 0; i < object.panel.length; ++i) {
+                    if (!$util.isObject(object.panel[i]))
+                        throw TypeError(".proto.MapNumericSyncPush.panel: object expected");
+                    message.panel[i] = $root.proto.NumericValue.fromObject(object.panel[i], long + 1);
+                }
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapNumericSyncPush message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {proto.MapNumericSyncPush} message MapNumericSyncPush
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapNumericSyncPush.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults) {
+                object.entities = [];
+                object.panel = [];
+            }
+            if (message.entities && message.entities.length) {
+                object.entities = [];
+                for (let j = 0; j < message.entities.length; ++j)
+                    object.entities[j] = $root.proto.EntityNumericState.toObject(message.entities[j], options, q + 1);
+            }
+            if (message.panel && message.panel.length) {
+                object.panel = [];
+                for (let j = 0; j < message.panel.length; ++j)
+                    object.panel[j] = $root.proto.NumericValue.toObject(message.panel[j], options, q + 1);
+            }
+            return object;
+        };
+
+        /**
+         * Converts this MapNumericSyncPush to JSON.
+         * @function toJSON
+         * @memberof proto.MapNumericSyncPush
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapNumericSyncPush.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapNumericSyncPush
+         * @function getTypeUrl
+         * @memberof proto.MapNumericSyncPush
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapNumericSyncPush.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapNumericSyncPush";
+        };
+
+        return MapNumericSyncPush;
+    })();
+
+    proto.MapSkillStatePush = (function() {
+
+        /**
+         * Properties of a MapSkillStatePush.
+         * @memberof proto
+         * @interface IMapSkillStatePush
+         * @property {Array.<proto.ISkillRuntimeInfo>|null} [skills] MapSkillStatePush skills
+         * @property {boolean|null} [resetAll] MapSkillStatePush resetAll
+         */
+
+        /**
+         * Constructs a new MapSkillStatePush.
+         * @memberof proto
+         * @classdesc Represents a MapSkillStatePush.
+         * @implements IMapSkillStatePush
+         * @constructor
+         * @param {proto.IMapSkillStatePush=} [properties] Properties to set
+         */
+        function MapSkillStatePush(properties) {
+            this.skills = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapSkillStatePush skills.
+         * @member {Array.<proto.ISkillRuntimeInfo>} skills
+         * @memberof proto.MapSkillStatePush
+         * @instance
+         */
+        MapSkillStatePush.prototype.skills = $util.emptyArray;
+
+        /**
+         * MapSkillStatePush resetAll.
+         * @member {boolean} resetAll
+         * @memberof proto.MapSkillStatePush
+         * @instance
+         */
+        MapSkillStatePush.prototype.resetAll = false;
+
+        /**
+         * Creates a new MapSkillStatePush instance using the specified properties.
+         * @function create
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {proto.IMapSkillStatePush=} [properties] Properties to set
+         * @returns {proto.MapSkillStatePush} MapSkillStatePush instance
+         */
+        MapSkillStatePush.create = function create(properties) {
+            return new MapSkillStatePush(properties);
+        };
+
+        /**
+         * Encodes the specified MapSkillStatePush message. Does not implicitly {@link proto.MapSkillStatePush.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {proto.IMapSkillStatePush} message MapSkillStatePush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSkillStatePush.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.skills != null && message.skills.length)
+                for (let i = 0; i < message.skills.length; ++i)
+                    $root.proto.SkillRuntimeInfo.encode(message.skills[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
+            if (message.resetAll != null && Object.hasOwnProperty.call(message, "resetAll"))
+                writer.uint32(/* id 2, wireType 0 =*/16).bool(message.resetAll);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapSkillStatePush message, length delimited. Does not implicitly {@link proto.MapSkillStatePush.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {proto.IMapSkillStatePush} message MapSkillStatePush message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapSkillStatePush.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapSkillStatePush message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapSkillStatePush} MapSkillStatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSkillStatePush.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapSkillStatePush();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        if (!(message.skills && message.skills.length))
+                            message.skills = [];
+                        message.skills.push($root.proto.SkillRuntimeInfo.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                case 2: {
+                        message.resetAll = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapSkillStatePush message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapSkillStatePush} MapSkillStatePush
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapSkillStatePush.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapSkillStatePush message.
+         * @function verify
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapSkillStatePush.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.skills != null && Object.hasOwnProperty.call(message, "skills")) {
+                if (!Array.isArray(message.skills))
+                    return "skills: array expected";
+                for (let i = 0; i < message.skills.length; ++i) {
+                    let error = $root.proto.SkillRuntimeInfo.verify(message.skills[i], long + 1);
+                    if (error)
+                        return "skills." + error;
+                }
+            }
+            if (message.resetAll != null && Object.hasOwnProperty.call(message, "resetAll"))
+                if (typeof message.resetAll !== "boolean")
+                    return "resetAll: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapSkillStatePush message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapSkillStatePush} MapSkillStatePush
+         */
+        MapSkillStatePush.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapSkillStatePush)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapSkillStatePush: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapSkillStatePush();
+            if (object.skills) {
+                if (!Array.isArray(object.skills))
+                    throw TypeError(".proto.MapSkillStatePush.skills: array expected");
+                message.skills = [];
+                for (let i = 0; i < object.skills.length; ++i) {
+                    if (!$util.isObject(object.skills[i]))
+                        throw TypeError(".proto.MapSkillStatePush.skills: object expected");
+                    message.skills[i] = $root.proto.SkillRuntimeInfo.fromObject(object.skills[i], long + 1);
+                }
+            }
+            if (object.resetAll != null)
+                message.resetAll = Boolean(object.resetAll);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapSkillStatePush message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {proto.MapSkillStatePush} message MapSkillStatePush
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapSkillStatePush.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults)
+                object.skills = [];
+            if (options.defaults)
+                object.resetAll = false;
+            if (message.skills && message.skills.length) {
+                object.skills = [];
+                for (let j = 0; j < message.skills.length; ++j)
+                    object.skills[j] = $root.proto.SkillRuntimeInfo.toObject(message.skills[j], options, q + 1);
+            }
+            if (message.resetAll != null && Object.hasOwnProperty.call(message, "resetAll"))
+                object.resetAll = message.resetAll;
+            return object;
+        };
+
+        /**
+         * Converts this MapSkillStatePush to JSON.
+         * @function toJSON
+         * @memberof proto.MapSkillStatePush
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapSkillStatePush.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapSkillStatePush
+         * @function getTypeUrl
+         * @memberof proto.MapSkillStatePush
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapSkillStatePush.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapSkillStatePush";
+        };
+
+        return MapSkillStatePush;
+    })();
+
     proto.MapPoint = (function() {
 
         /**
@@ -28584,6 +31770,8 @@ export const proto = $root.proto = (() => {
      * @property {number} EntityPlayer=1 EntityPlayer value
      * @property {number} EntityMonster=2 EntityMonster value
      * @property {number} EntityDropItem=3 EntityDropItem value
+     * @property {number} EntitySummon=4 EntitySummon value
+     * @property {number} EntityDummy=5 EntityDummy value
      */
     proto.MapEntityType = (function() {
         const valuesById = {}, values = Object.create(valuesById);
@@ -28591,6 +31779,8 @@ export const proto = $root.proto = (() => {
         values[valuesById[1] = "EntityPlayer"] = 1;
         values[valuesById[2] = "EntityMonster"] = 2;
         values[valuesById[3] = "EntityDropItem"] = 3;
+        values[valuesById[4] = "EntitySummon"] = 4;
+        values[valuesById[5] = "EntityDummy"] = 5;
         return values;
     })();
 
@@ -28619,6 +31809,13 @@ export const proto = $root.proto = (() => {
          * @property {number|null} [weaponId] MapEntity weaponId
          * @property {number|Long|null} [teamId] MapEntity teamId
          * @property {boolean|null} [stunned] MapEntity stunned
+         * @property {number|null} [shield] MapEntity shield
+         * @property {number|null} [stateFlags] MapEntity stateFlags
+         * @property {number|null} [moveSpeed] MapEntity moveSpeed
+         * @property {Array.<proto.IMapBuffSnapshot>|null} [buffs] MapEntity buffs
+         * @property {number|null} [ownerEntityId] MapEntity ownerEntityId
+         * @property {number|null} [shieldMax] MapEntity shieldMax
+         * @property {number|null} [summonId] MapEntity summonId
          */
 
         /**
@@ -28631,6 +31828,7 @@ export const proto = $root.proto = (() => {
          */
         function MapEntity(properties) {
             this.path = [];
+            this.buffs = [];
             if (properties)
                 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                     if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -28790,6 +31988,62 @@ export const proto = $root.proto = (() => {
         MapEntity.prototype.stunned = false;
 
         /**
+         * MapEntity shield.
+         * @member {number} shield
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.shield = 0;
+
+        /**
+         * MapEntity stateFlags.
+         * @member {number} stateFlags
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.stateFlags = 0;
+
+        /**
+         * MapEntity moveSpeed.
+         * @member {number} moveSpeed
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.moveSpeed = 0;
+
+        /**
+         * MapEntity buffs.
+         * @member {Array.<proto.IMapBuffSnapshot>} buffs
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.buffs = $util.emptyArray;
+
+        /**
+         * MapEntity ownerEntityId.
+         * @member {number} ownerEntityId
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.ownerEntityId = 0;
+
+        /**
+         * MapEntity shieldMax.
+         * @member {number} shieldMax
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.shieldMax = 0;
+
+        /**
+         * MapEntity summonId.
+         * @member {number} summonId
+         * @memberof proto.MapEntity
+         * @instance
+         */
+        MapEntity.prototype.summonId = 0;
+
+        /**
          * Creates a new MapEntity instance using the specified properties.
          * @function create
          * @memberof proto.MapEntity
@@ -28856,6 +32110,21 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 18, wireType 0 =*/144).int64(message.teamId);
             if (message.stunned != null && Object.hasOwnProperty.call(message, "stunned"))
                 writer.uint32(/* id 19, wireType 0 =*/152).bool(message.stunned);
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                writer.uint32(/* id 20, wireType 0 =*/160).int32(message.shield);
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                writer.uint32(/* id 21, wireType 0 =*/168).int32(message.stateFlags);
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                writer.uint32(/* id 22, wireType 0 =*/176).int32(message.moveSpeed);
+            if (message.buffs != null && message.buffs.length)
+                for (let i = 0; i < message.buffs.length; ++i)
+                    $root.proto.MapBuffSnapshot.encode(message.buffs[i], writer.uint32(/* id 23, wireType 2 =*/186).fork(), q + 1).ldelim();
+            if (message.ownerEntityId != null && Object.hasOwnProperty.call(message, "ownerEntityId"))
+                writer.uint32(/* id 24, wireType 0 =*/192).int32(message.ownerEntityId);
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                writer.uint32(/* id 25, wireType 0 =*/200).int32(message.shieldMax);
+            if (message.summonId != null && Object.hasOwnProperty.call(message, "summonId"))
+                writer.uint32(/* id 26, wireType 0 =*/208).int32(message.summonId);
             return writer;
         };
 
@@ -28984,6 +32253,36 @@ export const proto = $root.proto = (() => {
                         message.stunned = reader.bool();
                         break;
                     }
+                case 20: {
+                        message.shield = reader.int32();
+                        break;
+                    }
+                case 21: {
+                        message.stateFlags = reader.int32();
+                        break;
+                    }
+                case 22: {
+                        message.moveSpeed = reader.int32();
+                        break;
+                    }
+                case 23: {
+                        if (!(message.buffs && message.buffs.length))
+                            message.buffs = [];
+                        message.buffs.push($root.proto.MapBuffSnapshot.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                case 24: {
+                        message.ownerEntityId = reader.int32();
+                        break;
+                    }
+                case 25: {
+                        message.shieldMax = reader.int32();
+                        break;
+                    }
+                case 26: {
+                        message.summonId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -29039,6 +32338,8 @@ export const proto = $root.proto = (() => {
                 case 1:
                 case 2:
                 case 3:
+                case 4:
+                case 5:
                     break;
                 }
             if (message.x != null && Object.hasOwnProperty.call(message, "x"))
@@ -29098,6 +32399,33 @@ export const proto = $root.proto = (() => {
             if (message.stunned != null && Object.hasOwnProperty.call(message, "stunned"))
                 if (typeof message.stunned !== "boolean")
                     return "stunned: boolean expected";
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                if (!$util.isInteger(message.shield))
+                    return "shield: integer expected";
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                if (!$util.isInteger(message.stateFlags))
+                    return "stateFlags: integer expected";
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                if (!$util.isInteger(message.moveSpeed))
+                    return "moveSpeed: integer expected";
+            if (message.buffs != null && Object.hasOwnProperty.call(message, "buffs")) {
+                if (!Array.isArray(message.buffs))
+                    return "buffs: array expected";
+                for (let i = 0; i < message.buffs.length; ++i) {
+                    let error = $root.proto.MapBuffSnapshot.verify(message.buffs[i], long + 1);
+                    if (error)
+                        return "buffs." + error;
+                }
+            }
+            if (message.ownerEntityId != null && Object.hasOwnProperty.call(message, "ownerEntityId"))
+                if (!$util.isInteger(message.ownerEntityId))
+                    return "ownerEntityId: integer expected";
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                if (!$util.isInteger(message.shieldMax))
+                    return "shieldMax: integer expected";
+            if (message.summonId != null && Object.hasOwnProperty.call(message, "summonId"))
+                if (!$util.isInteger(message.summonId))
+                    return "summonId: integer expected";
             return null;
         };
 
@@ -29143,6 +32471,14 @@ export const proto = $root.proto = (() => {
             case "EntityDropItem":
             case 3:
                 message.type = 3;
+                break;
+            case "EntitySummon":
+            case 4:
+                message.type = 4;
+                break;
+            case "EntityDummy":
+            case 5:
+                message.type = 5;
                 break;
             }
             if (object.x != null)
@@ -29201,6 +32537,28 @@ export const proto = $root.proto = (() => {
                     message.teamId = new $util.LongBits(object.teamId.low >>> 0, object.teamId.high >>> 0).toNumber();
             if (object.stunned != null)
                 message.stunned = Boolean(object.stunned);
+            if (object.shield != null)
+                message.shield = object.shield | 0;
+            if (object.stateFlags != null)
+                message.stateFlags = object.stateFlags | 0;
+            if (object.moveSpeed != null)
+                message.moveSpeed = object.moveSpeed | 0;
+            if (object.buffs) {
+                if (!Array.isArray(object.buffs))
+                    throw TypeError(".proto.MapEntity.buffs: array expected");
+                message.buffs = [];
+                for (let i = 0; i < object.buffs.length; ++i) {
+                    if (!$util.isObject(object.buffs[i]))
+                        throw TypeError(".proto.MapEntity.buffs: object expected");
+                    message.buffs[i] = $root.proto.MapBuffSnapshot.fromObject(object.buffs[i], long + 1);
+                }
+            }
+            if (object.ownerEntityId != null)
+                message.ownerEntityId = object.ownerEntityId | 0;
+            if (object.shieldMax != null)
+                message.shieldMax = object.shieldMax | 0;
+            if (object.summonId != null)
+                message.summonId = object.summonId | 0;
             return message;
         };
 
@@ -29221,8 +32579,10 @@ export const proto = $root.proto = (() => {
             if (q > $util.recursionLimit)
                 throw Error("max depth exceeded");
             let object = {};
-            if (options.arrays || options.defaults)
+            if (options.arrays || options.defaults) {
                 object.path = [];
+                object.buffs = [];
+            }
             if (options.defaults) {
                 object.entityId = 0;
                 object.type = options.enums === String ? "EntityUnknown" : 0;
@@ -29250,6 +32610,12 @@ export const proto = $root.proto = (() => {
                 } else
                     object.teamId = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
                 object.stunned = false;
+                object.shield = 0;
+                object.stateFlags = 0;
+                object.moveSpeed = 0;
+                object.ownerEntityId = 0;
+                object.shieldMax = 0;
+                object.summonId = 0;
             }
             if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
                 object.entityId = message.entityId;
@@ -29302,6 +32668,23 @@ export const proto = $root.proto = (() => {
                     object.teamId = options.longs === String ? $util.Long.prototype.toString.call(message.teamId) : options.longs === Number ? new $util.LongBits(message.teamId.low >>> 0, message.teamId.high >>> 0).toNumber() : message.teamId;
             if (message.stunned != null && Object.hasOwnProperty.call(message, "stunned"))
                 object.stunned = message.stunned;
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                object.shield = message.shield;
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                object.stateFlags = message.stateFlags;
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                object.moveSpeed = message.moveSpeed;
+            if (message.buffs && message.buffs.length) {
+                object.buffs = [];
+                for (let j = 0; j < message.buffs.length; ++j)
+                    object.buffs[j] = $root.proto.MapBuffSnapshot.toObject(message.buffs[j], options, q + 1);
+            }
+            if (message.ownerEntityId != null && Object.hasOwnProperty.call(message, "ownerEntityId"))
+                object.ownerEntityId = message.ownerEntityId;
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                object.shieldMax = message.shieldMax;
+            if (message.summonId != null && Object.hasOwnProperty.call(message, "summonId"))
+                object.summonId = message.summonId;
             return object;
         };
 
@@ -29348,6 +32731,11 @@ export const proto = $root.proto = (() => {
          * @property {boolean|null} [isCrit] SkillHitEffect isCrit
          * @property {boolean|null} [isDodge] SkillHitEffect isDodge
          * @property {number|null} [lifesteal] SkillHitEffect lifesteal
+         * @property {number|null} [absorbed] SkillHitEffect absorbed
+         * @property {boolean|null} [isImmune] SkillHitEffect isImmune
+         * @property {boolean|null} [isReflect] SkillHitEffect isReflect
+         * @property {number|null} [damageType] SkillHitEffect damageType
+         * @property {number|null} [sourceEntityId] SkillHitEffect sourceEntityId
          */
 
         /**
@@ -29430,6 +32818,46 @@ export const proto = $root.proto = (() => {
         SkillHitEffect.prototype.lifesteal = 0;
 
         /**
+         * SkillHitEffect absorbed.
+         * @member {number} absorbed
+         * @memberof proto.SkillHitEffect
+         * @instance
+         */
+        SkillHitEffect.prototype.absorbed = 0;
+
+        /**
+         * SkillHitEffect isImmune.
+         * @member {boolean} isImmune
+         * @memberof proto.SkillHitEffect
+         * @instance
+         */
+        SkillHitEffect.prototype.isImmune = false;
+
+        /**
+         * SkillHitEffect isReflect.
+         * @member {boolean} isReflect
+         * @memberof proto.SkillHitEffect
+         * @instance
+         */
+        SkillHitEffect.prototype.isReflect = false;
+
+        /**
+         * SkillHitEffect damageType.
+         * @member {number} damageType
+         * @memberof proto.SkillHitEffect
+         * @instance
+         */
+        SkillHitEffect.prototype.damageType = 0;
+
+        /**
+         * SkillHitEffect sourceEntityId.
+         * @member {number} sourceEntityId
+         * @memberof proto.SkillHitEffect
+         * @instance
+         */
+        SkillHitEffect.prototype.sourceEntityId = 0;
+
+        /**
          * Creates a new SkillHitEffect instance using the specified properties.
          * @function create
          * @memberof proto.SkillHitEffect
@@ -29473,6 +32901,16 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 7, wireType 0 =*/56).bool(message.isDodge);
             if (message.lifesteal != null && Object.hasOwnProperty.call(message, "lifesteal"))
                 writer.uint32(/* id 8, wireType 0 =*/64).int32(message.lifesteal);
+            if (message.absorbed != null && Object.hasOwnProperty.call(message, "absorbed"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.absorbed);
+            if (message.isImmune != null && Object.hasOwnProperty.call(message, "isImmune"))
+                writer.uint32(/* id 10, wireType 0 =*/80).bool(message.isImmune);
+            if (message.isReflect != null && Object.hasOwnProperty.call(message, "isReflect"))
+                writer.uint32(/* id 11, wireType 0 =*/88).bool(message.isReflect);
+            if (message.damageType != null && Object.hasOwnProperty.call(message, "damageType"))
+                writer.uint32(/* id 12, wireType 0 =*/96).int32(message.damageType);
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                writer.uint32(/* id 13, wireType 0 =*/104).int32(message.sourceEntityId);
             return writer;
         };
 
@@ -29555,6 +32993,26 @@ export const proto = $root.proto = (() => {
                         message.lifesteal = reader.int32();
                         break;
                     }
+                case 9: {
+                        message.absorbed = reader.int32();
+                        break;
+                    }
+                case 10: {
+                        message.isImmune = reader.bool();
+                        break;
+                    }
+                case 11: {
+                        message.isReflect = reader.bool();
+                        break;
+                    }
+                case 12: {
+                        message.damageType = reader.int32();
+                        break;
+                    }
+                case 13: {
+                        message.sourceEntityId = reader.int32();
+                        break;
+                    }
                 default:
                     reader.skipType(tag & 7, long);
                     break;
@@ -29623,6 +33081,21 @@ export const proto = $root.proto = (() => {
             if (message.lifesteal != null && Object.hasOwnProperty.call(message, "lifesteal"))
                 if (!$util.isInteger(message.lifesteal))
                     return "lifesteal: integer expected";
+            if (message.absorbed != null && Object.hasOwnProperty.call(message, "absorbed"))
+                if (!$util.isInteger(message.absorbed))
+                    return "absorbed: integer expected";
+            if (message.isImmune != null && Object.hasOwnProperty.call(message, "isImmune"))
+                if (typeof message.isImmune !== "boolean")
+                    return "isImmune: boolean expected";
+            if (message.isReflect != null && Object.hasOwnProperty.call(message, "isReflect"))
+                if (typeof message.isReflect !== "boolean")
+                    return "isReflect: boolean expected";
+            if (message.damageType != null && Object.hasOwnProperty.call(message, "damageType"))
+                if (!$util.isInteger(message.damageType))
+                    return "damageType: integer expected";
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                if (!$util.isInteger(message.sourceEntityId))
+                    return "sourceEntityId: integer expected";
             return null;
         };
 
@@ -29660,6 +33133,16 @@ export const proto = $root.proto = (() => {
                 message.isDodge = Boolean(object.isDodge);
             if (object.lifesteal != null)
                 message.lifesteal = object.lifesteal | 0;
+            if (object.absorbed != null)
+                message.absorbed = object.absorbed | 0;
+            if (object.isImmune != null)
+                message.isImmune = Boolean(object.isImmune);
+            if (object.isReflect != null)
+                message.isReflect = Boolean(object.isReflect);
+            if (object.damageType != null)
+                message.damageType = object.damageType | 0;
+            if (object.sourceEntityId != null)
+                message.sourceEntityId = object.sourceEntityId | 0;
             return message;
         };
 
@@ -29689,6 +33172,11 @@ export const proto = $root.proto = (() => {
                 object.isCrit = false;
                 object.isDodge = false;
                 object.lifesteal = 0;
+                object.absorbed = 0;
+                object.isImmune = false;
+                object.isReflect = false;
+                object.damageType = 0;
+                object.sourceEntityId = 0;
             }
             if (message.targetEntityId != null && Object.hasOwnProperty.call(message, "targetEntityId"))
                 object.targetEntityId = message.targetEntityId;
@@ -29706,6 +33194,16 @@ export const proto = $root.proto = (() => {
                 object.isDodge = message.isDodge;
             if (message.lifesteal != null && Object.hasOwnProperty.call(message, "lifesteal"))
                 object.lifesteal = message.lifesteal;
+            if (message.absorbed != null && Object.hasOwnProperty.call(message, "absorbed"))
+                object.absorbed = message.absorbed;
+            if (message.isImmune != null && Object.hasOwnProperty.call(message, "isImmune"))
+                object.isImmune = message.isImmune;
+            if (message.isReflect != null && Object.hasOwnProperty.call(message, "isReflect"))
+                object.isReflect = message.isReflect;
+            if (message.damageType != null && Object.hasOwnProperty.call(message, "damageType"))
+                object.damageType = message.damageType;
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                object.sourceEntityId = message.sourceEntityId;
             return object;
         };
 
@@ -30096,6 +33594,1915 @@ export const proto = $root.proto = (() => {
         values[valuesById[1] = "LineLoadHeavy"] = 1;
         values[valuesById[2] = "LineLoadFull"] = 2;
         return values;
+    })();
+
+    /**
+     * BuffChangeOp enum.
+     * @name proto.BuffChangeOp
+     * @enum {number}
+     * @property {number} BuffOpAdd=0 BuffOpAdd value
+     * @property {number} BuffOpUpdate=1 BuffOpUpdate value
+     * @property {number} BuffOpRemove=2 BuffOpRemove value
+     */
+    proto.BuffChangeOp = (function() {
+        const valuesById = {}, values = Object.create(valuesById);
+        values[valuesById[0] = "BuffOpAdd"] = 0;
+        values[valuesById[1] = "BuffOpUpdate"] = 1;
+        values[valuesById[2] = "BuffOpRemove"] = 2;
+        return values;
+    })();
+
+    proto.MapBuffChange = (function() {
+
+        /**
+         * Properties of a MapBuffChange.
+         * @memberof proto
+         * @interface IMapBuffChange
+         * @property {proto.BuffChangeOp|null} [op] MapBuffChange op
+         * @property {number|null} [buffInstanceId] MapBuffChange buffInstanceId
+         * @property {number|null} [buffConfigId] MapBuffChange buffConfigId
+         * @property {number|null} [layer] MapBuffChange layer
+         * @property {number|Long|null} [expireAtMillis] MapBuffChange expireAtMillis
+         * @property {number|null} [sourceEntityId] MapBuffChange sourceEntityId
+         * @property {number|null} [durationMs] MapBuffChange durationMs
+         * @property {string|null} [removeReason] MapBuffChange removeReason
+         */
+
+        /**
+         * Constructs a new MapBuffChange.
+         * @memberof proto
+         * @classdesc Represents a MapBuffChange.
+         * @implements IMapBuffChange
+         * @constructor
+         * @param {proto.IMapBuffChange=} [properties] Properties to set
+         */
+        function MapBuffChange(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapBuffChange op.
+         * @member {proto.BuffChangeOp} op
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.op = 0;
+
+        /**
+         * MapBuffChange buffInstanceId.
+         * @member {number} buffInstanceId
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.buffInstanceId = 0;
+
+        /**
+         * MapBuffChange buffConfigId.
+         * @member {number} buffConfigId
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.buffConfigId = 0;
+
+        /**
+         * MapBuffChange layer.
+         * @member {number} layer
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.layer = 0;
+
+        /**
+         * MapBuffChange expireAtMillis.
+         * @member {number|Long} expireAtMillis
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.expireAtMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * MapBuffChange sourceEntityId.
+         * @member {number} sourceEntityId
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.sourceEntityId = 0;
+
+        /**
+         * MapBuffChange durationMs.
+         * @member {number} durationMs
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.durationMs = 0;
+
+        /**
+         * MapBuffChange removeReason.
+         * @member {string} removeReason
+         * @memberof proto.MapBuffChange
+         * @instance
+         */
+        MapBuffChange.prototype.removeReason = "";
+
+        /**
+         * Creates a new MapBuffChange instance using the specified properties.
+         * @function create
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {proto.IMapBuffChange=} [properties] Properties to set
+         * @returns {proto.MapBuffChange} MapBuffChange instance
+         */
+        MapBuffChange.create = function create(properties) {
+            return new MapBuffChange(properties);
+        };
+
+        /**
+         * Encodes the specified MapBuffChange message. Does not implicitly {@link proto.MapBuffChange.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {proto.IMapBuffChange} message MapBuffChange message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapBuffChange.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.op != null && Object.hasOwnProperty.call(message, "op"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.op);
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.buffInstanceId);
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.buffConfigId);
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.layer);
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int64(message.expireAtMillis);
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.sourceEntityId);
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.durationMs);
+            if (message.removeReason != null && Object.hasOwnProperty.call(message, "removeReason"))
+                writer.uint32(/* id 8, wireType 2 =*/66).string(message.removeReason);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapBuffChange message, length delimited. Does not implicitly {@link proto.MapBuffChange.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {proto.IMapBuffChange} message MapBuffChange message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapBuffChange.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapBuffChange message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapBuffChange} MapBuffChange
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapBuffChange.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapBuffChange();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.op = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.buffInstanceId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.buffConfigId = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.layer = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        message.expireAtMillis = reader.int64();
+                        break;
+                    }
+                case 6: {
+                        message.sourceEntityId = reader.int32();
+                        break;
+                    }
+                case 7: {
+                        message.durationMs = reader.int32();
+                        break;
+                    }
+                case 8: {
+                        message.removeReason = reader.string();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapBuffChange message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapBuffChange} MapBuffChange
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapBuffChange.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapBuffChange message.
+         * @function verify
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapBuffChange.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.op != null && Object.hasOwnProperty.call(message, "op"))
+                switch (message.op) {
+                default:
+                    return "op: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                    break;
+                }
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                if (!$util.isInteger(message.buffInstanceId))
+                    return "buffInstanceId: integer expected";
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                if (!$util.isInteger(message.buffConfigId))
+                    return "buffConfigId: integer expected";
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                if (!$util.isInteger(message.layer))
+                    return "layer: integer expected";
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                if (!$util.isInteger(message.expireAtMillis) && !(message.expireAtMillis && $util.isInteger(message.expireAtMillis.low) && $util.isInteger(message.expireAtMillis.high)))
+                    return "expireAtMillis: integer|Long expected";
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                if (!$util.isInteger(message.sourceEntityId))
+                    return "sourceEntityId: integer expected";
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                if (!$util.isInteger(message.durationMs))
+                    return "durationMs: integer expected";
+            if (message.removeReason != null && Object.hasOwnProperty.call(message, "removeReason"))
+                if (!$util.isString(message.removeReason))
+                    return "removeReason: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapBuffChange message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapBuffChange} MapBuffChange
+         */
+        MapBuffChange.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapBuffChange)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapBuffChange: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapBuffChange();
+            switch (object.op) {
+            default:
+                if (typeof object.op === "number") {
+                    message.op = object.op;
+                    break;
+                }
+                break;
+            case "BuffOpAdd":
+            case 0:
+                message.op = 0;
+                break;
+            case "BuffOpUpdate":
+            case 1:
+                message.op = 1;
+                break;
+            case "BuffOpRemove":
+            case 2:
+                message.op = 2;
+                break;
+            }
+            if (object.buffInstanceId != null)
+                message.buffInstanceId = object.buffInstanceId | 0;
+            if (object.buffConfigId != null)
+                message.buffConfigId = object.buffConfigId | 0;
+            if (object.layer != null)
+                message.layer = object.layer | 0;
+            if (object.expireAtMillis != null)
+                if ($util.Long)
+                    message.expireAtMillis = $util.Long.fromValue(object.expireAtMillis, false);
+                else if (typeof object.expireAtMillis === "string")
+                    message.expireAtMillis = parseInt(object.expireAtMillis, 10);
+                else if (typeof object.expireAtMillis === "number")
+                    message.expireAtMillis = object.expireAtMillis;
+                else if (typeof object.expireAtMillis === "object")
+                    message.expireAtMillis = new $util.LongBits(object.expireAtMillis.low >>> 0, object.expireAtMillis.high >>> 0).toNumber();
+            if (object.sourceEntityId != null)
+                message.sourceEntityId = object.sourceEntityId | 0;
+            if (object.durationMs != null)
+                message.durationMs = object.durationMs | 0;
+            if (object.removeReason != null)
+                message.removeReason = String(object.removeReason);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapBuffChange message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {proto.MapBuffChange} message MapBuffChange
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapBuffChange.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.op = options.enums === String ? "BuffOpAdd" : 0;
+                object.buffInstanceId = 0;
+                object.buffConfigId = 0;
+                object.layer = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.expireAtMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.expireAtMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.sourceEntityId = 0;
+                object.durationMs = 0;
+                object.removeReason = "";
+            }
+            if (message.op != null && Object.hasOwnProperty.call(message, "op"))
+                object.op = options.enums === String ? $root.proto.BuffChangeOp[message.op] === undefined ? message.op : $root.proto.BuffChangeOp[message.op] : message.op;
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                object.buffInstanceId = message.buffInstanceId;
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                object.buffConfigId = message.buffConfigId;
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                object.layer = message.layer;
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.expireAtMillis = typeof message.expireAtMillis === "number" ? BigInt(message.expireAtMillis) : $util.Long.fromBits(message.expireAtMillis.low >>> 0, message.expireAtMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.expireAtMillis === "number")
+                    object.expireAtMillis = options.longs === String ? String(message.expireAtMillis) : message.expireAtMillis;
+                else
+                    object.expireAtMillis = options.longs === String ? $util.Long.prototype.toString.call(message.expireAtMillis) : options.longs === Number ? new $util.LongBits(message.expireAtMillis.low >>> 0, message.expireAtMillis.high >>> 0).toNumber() : message.expireAtMillis;
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                object.sourceEntityId = message.sourceEntityId;
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                object.durationMs = message.durationMs;
+            if (message.removeReason != null && Object.hasOwnProperty.call(message, "removeReason"))
+                object.removeReason = message.removeReason;
+            return object;
+        };
+
+        /**
+         * Converts this MapBuffChange to JSON.
+         * @function toJSON
+         * @memberof proto.MapBuffChange
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapBuffChange.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapBuffChange
+         * @function getTypeUrl
+         * @memberof proto.MapBuffChange
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapBuffChange.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapBuffChange";
+        };
+
+        return MapBuffChange;
+    })();
+
+    proto.MapBuffSnapshot = (function() {
+
+        /**
+         * Properties of a MapBuffSnapshot.
+         * @memberof proto
+         * @interface IMapBuffSnapshot
+         * @property {number|null} [buffInstanceId] MapBuffSnapshot buffInstanceId
+         * @property {number|null} [buffConfigId] MapBuffSnapshot buffConfigId
+         * @property {number|null} [layer] MapBuffSnapshot layer
+         * @property {number|Long|null} [expireAtMillis] MapBuffSnapshot expireAtMillis
+         * @property {number|null} [sourceEntityId] MapBuffSnapshot sourceEntityId
+         * @property {number|null} [durationMs] MapBuffSnapshot durationMs
+         */
+
+        /**
+         * Constructs a new MapBuffSnapshot.
+         * @memberof proto
+         * @classdesc Represents a MapBuffSnapshot.
+         * @implements IMapBuffSnapshot
+         * @constructor
+         * @param {proto.IMapBuffSnapshot=} [properties] Properties to set
+         */
+        function MapBuffSnapshot(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * MapBuffSnapshot buffInstanceId.
+         * @member {number} buffInstanceId
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.buffInstanceId = 0;
+
+        /**
+         * MapBuffSnapshot buffConfigId.
+         * @member {number} buffConfigId
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.buffConfigId = 0;
+
+        /**
+         * MapBuffSnapshot layer.
+         * @member {number} layer
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.layer = 0;
+
+        /**
+         * MapBuffSnapshot expireAtMillis.
+         * @member {number|Long} expireAtMillis
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.expireAtMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * MapBuffSnapshot sourceEntityId.
+         * @member {number} sourceEntityId
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.sourceEntityId = 0;
+
+        /**
+         * MapBuffSnapshot durationMs.
+         * @member {number} durationMs
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         */
+        MapBuffSnapshot.prototype.durationMs = 0;
+
+        /**
+         * Creates a new MapBuffSnapshot instance using the specified properties.
+         * @function create
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {proto.IMapBuffSnapshot=} [properties] Properties to set
+         * @returns {proto.MapBuffSnapshot} MapBuffSnapshot instance
+         */
+        MapBuffSnapshot.create = function create(properties) {
+            return new MapBuffSnapshot(properties);
+        };
+
+        /**
+         * Encodes the specified MapBuffSnapshot message. Does not implicitly {@link proto.MapBuffSnapshot.verify|verify} messages.
+         * @function encode
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {proto.IMapBuffSnapshot} message MapBuffSnapshot message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapBuffSnapshot.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.buffInstanceId);
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.buffConfigId);
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.layer);
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int64(message.expireAtMillis);
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.sourceEntityId);
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.durationMs);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified MapBuffSnapshot message, length delimited. Does not implicitly {@link proto.MapBuffSnapshot.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {proto.IMapBuffSnapshot} message MapBuffSnapshot message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        MapBuffSnapshot.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a MapBuffSnapshot message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.MapBuffSnapshot} MapBuffSnapshot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapBuffSnapshot.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.MapBuffSnapshot();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.buffInstanceId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.buffConfigId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.layer = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.expireAtMillis = reader.int64();
+                        break;
+                    }
+                case 5: {
+                        message.sourceEntityId = reader.int32();
+                        break;
+                    }
+                case 6: {
+                        message.durationMs = reader.int32();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a MapBuffSnapshot message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.MapBuffSnapshot} MapBuffSnapshot
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        MapBuffSnapshot.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a MapBuffSnapshot message.
+         * @function verify
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        MapBuffSnapshot.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                if (!$util.isInteger(message.buffInstanceId))
+                    return "buffInstanceId: integer expected";
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                if (!$util.isInteger(message.buffConfigId))
+                    return "buffConfigId: integer expected";
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                if (!$util.isInteger(message.layer))
+                    return "layer: integer expected";
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                if (!$util.isInteger(message.expireAtMillis) && !(message.expireAtMillis && $util.isInteger(message.expireAtMillis.low) && $util.isInteger(message.expireAtMillis.high)))
+                    return "expireAtMillis: integer|Long expected";
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                if (!$util.isInteger(message.sourceEntityId))
+                    return "sourceEntityId: integer expected";
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                if (!$util.isInteger(message.durationMs))
+                    return "durationMs: integer expected";
+            return null;
+        };
+
+        /**
+         * Creates a MapBuffSnapshot message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.MapBuffSnapshot} MapBuffSnapshot
+         */
+        MapBuffSnapshot.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.MapBuffSnapshot)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.MapBuffSnapshot: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.MapBuffSnapshot();
+            if (object.buffInstanceId != null)
+                message.buffInstanceId = object.buffInstanceId | 0;
+            if (object.buffConfigId != null)
+                message.buffConfigId = object.buffConfigId | 0;
+            if (object.layer != null)
+                message.layer = object.layer | 0;
+            if (object.expireAtMillis != null)
+                if ($util.Long)
+                    message.expireAtMillis = $util.Long.fromValue(object.expireAtMillis, false);
+                else if (typeof object.expireAtMillis === "string")
+                    message.expireAtMillis = parseInt(object.expireAtMillis, 10);
+                else if (typeof object.expireAtMillis === "number")
+                    message.expireAtMillis = object.expireAtMillis;
+                else if (typeof object.expireAtMillis === "object")
+                    message.expireAtMillis = new $util.LongBits(object.expireAtMillis.low >>> 0, object.expireAtMillis.high >>> 0).toNumber();
+            if (object.sourceEntityId != null)
+                message.sourceEntityId = object.sourceEntityId | 0;
+            if (object.durationMs != null)
+                message.durationMs = object.durationMs | 0;
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a MapBuffSnapshot message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {proto.MapBuffSnapshot} message MapBuffSnapshot
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        MapBuffSnapshot.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.buffInstanceId = 0;
+                object.buffConfigId = 0;
+                object.layer = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.expireAtMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.expireAtMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.sourceEntityId = 0;
+                object.durationMs = 0;
+            }
+            if (message.buffInstanceId != null && Object.hasOwnProperty.call(message, "buffInstanceId"))
+                object.buffInstanceId = message.buffInstanceId;
+            if (message.buffConfigId != null && Object.hasOwnProperty.call(message, "buffConfigId"))
+                object.buffConfigId = message.buffConfigId;
+            if (message.layer != null && Object.hasOwnProperty.call(message, "layer"))
+                object.layer = message.layer;
+            if (message.expireAtMillis != null && Object.hasOwnProperty.call(message, "expireAtMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.expireAtMillis = typeof message.expireAtMillis === "number" ? BigInt(message.expireAtMillis) : $util.Long.fromBits(message.expireAtMillis.low >>> 0, message.expireAtMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.expireAtMillis === "number")
+                    object.expireAtMillis = options.longs === String ? String(message.expireAtMillis) : message.expireAtMillis;
+                else
+                    object.expireAtMillis = options.longs === String ? $util.Long.prototype.toString.call(message.expireAtMillis) : options.longs === Number ? new $util.LongBits(message.expireAtMillis.low >>> 0, message.expireAtMillis.high >>> 0).toNumber() : message.expireAtMillis;
+            if (message.sourceEntityId != null && Object.hasOwnProperty.call(message, "sourceEntityId"))
+                object.sourceEntityId = message.sourceEntityId;
+            if (message.durationMs != null && Object.hasOwnProperty.call(message, "durationMs"))
+                object.durationMs = message.durationMs;
+            return object;
+        };
+
+        /**
+         * Converts this MapBuffSnapshot to JSON.
+         * @function toJSON
+         * @memberof proto.MapBuffSnapshot
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        MapBuffSnapshot.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for MapBuffSnapshot
+         * @function getTypeUrl
+         * @memberof proto.MapBuffSnapshot
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        MapBuffSnapshot.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.MapBuffSnapshot";
+        };
+
+        return MapBuffSnapshot;
+    })();
+
+    /**
+     * SkillEffectKind enum.
+     * @name proto.SkillEffectKind
+     * @enum {number}
+     * @property {number} FxNone=0 FxNone value
+     * @property {number} FxProjectile=1 FxProjectile value
+     * @property {number} FxChannelStart=2 FxChannelStart value
+     * @property {number} FxChannelEnd=3 FxChannelEnd value
+     * @property {number} FxZoneSpawn=4 FxZoneSpawn value
+     * @property {number} FxZoneEnd=5 FxZoneEnd value
+     * @property {number} FxTrapSpawn=6 FxTrapSpawn value
+     * @property {number} FxTrapTrigger=7 FxTrapTrigger value
+     * @property {number} FxTrapEnd=8 FxTrapEnd value
+     * @property {number} FxChain=9 FxChain value
+     * @property {number} FxDisplace=10 FxDisplace value
+     * @property {number} FxBurst=11 FxBurst value
+     * @property {number} FxPreCast=12 FxPreCast value
+     * @property {number} FxCastCancel=13 FxCastCancel value
+     */
+    proto.SkillEffectKind = (function() {
+        const valuesById = {}, values = Object.create(valuesById);
+        values[valuesById[0] = "FxNone"] = 0;
+        values[valuesById[1] = "FxProjectile"] = 1;
+        values[valuesById[2] = "FxChannelStart"] = 2;
+        values[valuesById[3] = "FxChannelEnd"] = 3;
+        values[valuesById[4] = "FxZoneSpawn"] = 4;
+        values[valuesById[5] = "FxZoneEnd"] = 5;
+        values[valuesById[6] = "FxTrapSpawn"] = 6;
+        values[valuesById[7] = "FxTrapTrigger"] = 7;
+        values[valuesById[8] = "FxTrapEnd"] = 8;
+        values[valuesById[9] = "FxChain"] = 9;
+        values[valuesById[10] = "FxDisplace"] = 10;
+        values[valuesById[11] = "FxBurst"] = 11;
+        values[valuesById[12] = "FxPreCast"] = 12;
+        values[valuesById[13] = "FxCastCancel"] = 13;
+        return values;
+    })();
+
+    proto.EntityNumericState = (function() {
+
+        /**
+         * Properties of an EntityNumericState.
+         * @memberof proto
+         * @interface IEntityNumericState
+         * @property {number|null} [entityId] EntityNumericState entityId
+         * @property {number|null} [shield] EntityNumericState shield
+         * @property {number|null} [shieldMax] EntityNumericState shieldMax
+         * @property {number|null} [stateFlags] EntityNumericState stateFlags
+         * @property {number|null} [moveSpeed] EntityNumericState moveSpeed
+         * @property {number|null} [hp] EntityNumericState hp
+         * @property {number|null} [hpMax] EntityNumericState hpMax
+         * @property {number|null} [mp] EntityNumericState mp
+         * @property {number|null} [mpMax] EntityNumericState mpMax
+         */
+
+        /**
+         * Constructs a new EntityNumericState.
+         * @memberof proto
+         * @classdesc Represents an EntityNumericState.
+         * @implements IEntityNumericState
+         * @constructor
+         * @param {proto.IEntityNumericState=} [properties] Properties to set
+         */
+        function EntityNumericState(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * EntityNumericState entityId.
+         * @member {number} entityId
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.entityId = 0;
+
+        /**
+         * EntityNumericState shield.
+         * @member {number} shield
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.shield = 0;
+
+        /**
+         * EntityNumericState shieldMax.
+         * @member {number} shieldMax
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.shieldMax = 0;
+
+        /**
+         * EntityNumericState stateFlags.
+         * @member {number} stateFlags
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.stateFlags = 0;
+
+        /**
+         * EntityNumericState moveSpeed.
+         * @member {number} moveSpeed
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.moveSpeed = 0;
+
+        /**
+         * EntityNumericState hp.
+         * @member {number} hp
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.hp = 0;
+
+        /**
+         * EntityNumericState hpMax.
+         * @member {number} hpMax
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.hpMax = 0;
+
+        /**
+         * EntityNumericState mp.
+         * @member {number} mp
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.mp = 0;
+
+        /**
+         * EntityNumericState mpMax.
+         * @member {number} mpMax
+         * @memberof proto.EntityNumericState
+         * @instance
+         */
+        EntityNumericState.prototype.mpMax = 0;
+
+        /**
+         * Creates a new EntityNumericState instance using the specified properties.
+         * @function create
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {proto.IEntityNumericState=} [properties] Properties to set
+         * @returns {proto.EntityNumericState} EntityNumericState instance
+         */
+        EntityNumericState.create = function create(properties) {
+            return new EntityNumericState(properties);
+        };
+
+        /**
+         * Encodes the specified EntityNumericState message. Does not implicitly {@link proto.EntityNumericState.verify|verify} messages.
+         * @function encode
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {proto.IEntityNumericState} message EntityNumericState message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        EntityNumericState.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.entityId);
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.shield);
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.shieldMax);
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int32(message.stateFlags);
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                writer.uint32(/* id 5, wireType 0 =*/40).int32(message.moveSpeed);
+            if (message.hp != null && Object.hasOwnProperty.call(message, "hp"))
+                writer.uint32(/* id 6, wireType 0 =*/48).int32(message.hp);
+            if (message.hpMax != null && Object.hasOwnProperty.call(message, "hpMax"))
+                writer.uint32(/* id 7, wireType 0 =*/56).int32(message.hpMax);
+            if (message.mp != null && Object.hasOwnProperty.call(message, "mp"))
+                writer.uint32(/* id 8, wireType 0 =*/64).int32(message.mp);
+            if (message.mpMax != null && Object.hasOwnProperty.call(message, "mpMax"))
+                writer.uint32(/* id 9, wireType 0 =*/72).int32(message.mpMax);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified EntityNumericState message, length delimited. Does not implicitly {@link proto.EntityNumericState.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {proto.IEntityNumericState} message EntityNumericState message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        EntityNumericState.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes an EntityNumericState message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.EntityNumericState} EntityNumericState
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        EntityNumericState.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.EntityNumericState();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.entityId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.shield = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.shieldMax = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.stateFlags = reader.int32();
+                        break;
+                    }
+                case 5: {
+                        message.moveSpeed = reader.int32();
+                        break;
+                    }
+                case 6: {
+                        message.hp = reader.int32();
+                        break;
+                    }
+                case 7: {
+                        message.hpMax = reader.int32();
+                        break;
+                    }
+                case 8: {
+                        message.mp = reader.int32();
+                        break;
+                    }
+                case 9: {
+                        message.mpMax = reader.int32();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes an EntityNumericState message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.EntityNumericState} EntityNumericState
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        EntityNumericState.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies an EntityNumericState message.
+         * @function verify
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        EntityNumericState.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
+                if (!$util.isInteger(message.entityId))
+                    return "entityId: integer expected";
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                if (!$util.isInteger(message.shield))
+                    return "shield: integer expected";
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                if (!$util.isInteger(message.shieldMax))
+                    return "shieldMax: integer expected";
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                if (!$util.isInteger(message.stateFlags))
+                    return "stateFlags: integer expected";
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                if (!$util.isInteger(message.moveSpeed))
+                    return "moveSpeed: integer expected";
+            if (message.hp != null && Object.hasOwnProperty.call(message, "hp"))
+                if (!$util.isInteger(message.hp))
+                    return "hp: integer expected";
+            if (message.hpMax != null && Object.hasOwnProperty.call(message, "hpMax"))
+                if (!$util.isInteger(message.hpMax))
+                    return "hpMax: integer expected";
+            if (message.mp != null && Object.hasOwnProperty.call(message, "mp"))
+                if (!$util.isInteger(message.mp))
+                    return "mp: integer expected";
+            if (message.mpMax != null && Object.hasOwnProperty.call(message, "mpMax"))
+                if (!$util.isInteger(message.mpMax))
+                    return "mpMax: integer expected";
+            return null;
+        };
+
+        /**
+         * Creates an EntityNumericState message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.EntityNumericState} EntityNumericState
+         */
+        EntityNumericState.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.EntityNumericState)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.EntityNumericState: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.EntityNumericState();
+            if (object.entityId != null)
+                message.entityId = object.entityId | 0;
+            if (object.shield != null)
+                message.shield = object.shield | 0;
+            if (object.shieldMax != null)
+                message.shieldMax = object.shieldMax | 0;
+            if (object.stateFlags != null)
+                message.stateFlags = object.stateFlags | 0;
+            if (object.moveSpeed != null)
+                message.moveSpeed = object.moveSpeed | 0;
+            if (object.hp != null)
+                message.hp = object.hp | 0;
+            if (object.hpMax != null)
+                message.hpMax = object.hpMax | 0;
+            if (object.mp != null)
+                message.mp = object.mp | 0;
+            if (object.mpMax != null)
+                message.mpMax = object.mpMax | 0;
+            return message;
+        };
+
+        /**
+         * Creates a plain object from an EntityNumericState message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {proto.EntityNumericState} message EntityNumericState
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        EntityNumericState.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.entityId = 0;
+                object.shield = 0;
+                object.shieldMax = 0;
+                object.stateFlags = 0;
+                object.moveSpeed = 0;
+                object.hp = 0;
+                object.hpMax = 0;
+                object.mp = 0;
+                object.mpMax = 0;
+            }
+            if (message.entityId != null && Object.hasOwnProperty.call(message, "entityId"))
+                object.entityId = message.entityId;
+            if (message.shield != null && Object.hasOwnProperty.call(message, "shield"))
+                object.shield = message.shield;
+            if (message.shieldMax != null && Object.hasOwnProperty.call(message, "shieldMax"))
+                object.shieldMax = message.shieldMax;
+            if (message.stateFlags != null && Object.hasOwnProperty.call(message, "stateFlags"))
+                object.stateFlags = message.stateFlags;
+            if (message.moveSpeed != null && Object.hasOwnProperty.call(message, "moveSpeed"))
+                object.moveSpeed = message.moveSpeed;
+            if (message.hp != null && Object.hasOwnProperty.call(message, "hp"))
+                object.hp = message.hp;
+            if (message.hpMax != null && Object.hasOwnProperty.call(message, "hpMax"))
+                object.hpMax = message.hpMax;
+            if (message.mp != null && Object.hasOwnProperty.call(message, "mp"))
+                object.mp = message.mp;
+            if (message.mpMax != null && Object.hasOwnProperty.call(message, "mpMax"))
+                object.mpMax = message.mpMax;
+            return object;
+        };
+
+        /**
+         * Converts this EntityNumericState to JSON.
+         * @function toJSON
+         * @memberof proto.EntityNumericState
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        EntityNumericState.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for EntityNumericState
+         * @function getTypeUrl
+         * @memberof proto.EntityNumericState
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        EntityNumericState.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.EntityNumericState";
+        };
+
+        return EntityNumericState;
+    })();
+
+    proto.NumericValue = (function() {
+
+        /**
+         * Properties of a NumericValue.
+         * @memberof proto
+         * @interface INumericValue
+         * @property {string|null} [name] NumericValue name
+         * @property {number|null} [value] NumericValue value
+         */
+
+        /**
+         * Constructs a new NumericValue.
+         * @memberof proto
+         * @classdesc Represents a NumericValue.
+         * @implements INumericValue
+         * @constructor
+         * @param {proto.INumericValue=} [properties] Properties to set
+         */
+        function NumericValue(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * NumericValue name.
+         * @member {string} name
+         * @memberof proto.NumericValue
+         * @instance
+         */
+        NumericValue.prototype.name = "";
+
+        /**
+         * NumericValue value.
+         * @member {number} value
+         * @memberof proto.NumericValue
+         * @instance
+         */
+        NumericValue.prototype.value = 0;
+
+        /**
+         * Creates a new NumericValue instance using the specified properties.
+         * @function create
+         * @memberof proto.NumericValue
+         * @static
+         * @param {proto.INumericValue=} [properties] Properties to set
+         * @returns {proto.NumericValue} NumericValue instance
+         */
+        NumericValue.create = function create(properties) {
+            return new NumericValue(properties);
+        };
+
+        /**
+         * Encodes the specified NumericValue message. Does not implicitly {@link proto.NumericValue.verify|verify} messages.
+         * @function encode
+         * @memberof proto.NumericValue
+         * @static
+         * @param {proto.INumericValue} message NumericValue message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NumericValue.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.name);
+            if (message.value != null && Object.hasOwnProperty.call(message, "value"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.value);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified NumericValue message, length delimited. Does not implicitly {@link proto.NumericValue.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.NumericValue
+         * @static
+         * @param {proto.INumericValue} message NumericValue message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        NumericValue.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a NumericValue message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.NumericValue
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.NumericValue} NumericValue
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NumericValue.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.NumericValue();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.name = reader.string();
+                        break;
+                    }
+                case 2: {
+                        message.value = reader.int32();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a NumericValue message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.NumericValue
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.NumericValue} NumericValue
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        NumericValue.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a NumericValue message.
+         * @function verify
+         * @memberof proto.NumericValue
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        NumericValue.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                if (!$util.isString(message.name))
+                    return "name: string expected";
+            if (message.value != null && Object.hasOwnProperty.call(message, "value"))
+                if (!$util.isInteger(message.value))
+                    return "value: integer expected";
+            return null;
+        };
+
+        /**
+         * Creates a NumericValue message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.NumericValue
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.NumericValue} NumericValue
+         */
+        NumericValue.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.NumericValue)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.NumericValue: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.NumericValue();
+            if (object.name != null)
+                message.name = String(object.name);
+            if (object.value != null)
+                message.value = object.value | 0;
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a NumericValue message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.NumericValue
+         * @static
+         * @param {proto.NumericValue} message NumericValue
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        NumericValue.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.name = "";
+                object.value = 0;
+            }
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                object.name = message.name;
+            if (message.value != null && Object.hasOwnProperty.call(message, "value"))
+                object.value = message.value;
+            return object;
+        };
+
+        /**
+         * Converts this NumericValue to JSON.
+         * @function toJSON
+         * @memberof proto.NumericValue
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        NumericValue.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for NumericValue
+         * @function getTypeUrl
+         * @memberof proto.NumericValue
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        NumericValue.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.NumericValue";
+        };
+
+        return NumericValue;
+    })();
+
+    proto.SkillRuntimeInfo = (function() {
+
+        /**
+         * Properties of a SkillRuntimeInfo.
+         * @memberof proto
+         * @interface ISkillRuntimeInfo
+         * @property {number|null} [skillId] SkillRuntimeInfo skillId
+         * @property {number|Long|null} [cdEndMillis] SkillRuntimeInfo cdEndMillis
+         * @property {number|null} [charges] SkillRuntimeInfo charges
+         * @property {number|Long|null} [chargeRecoverEndMillis] SkillRuntimeInfo chargeRecoverEndMillis
+         */
+
+        /**
+         * Constructs a new SkillRuntimeInfo.
+         * @memberof proto
+         * @classdesc Represents a SkillRuntimeInfo.
+         * @implements ISkillRuntimeInfo
+         * @constructor
+         * @param {proto.ISkillRuntimeInfo=} [properties] Properties to set
+         */
+        function SkillRuntimeInfo(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * SkillRuntimeInfo skillId.
+         * @member {number} skillId
+         * @memberof proto.SkillRuntimeInfo
+         * @instance
+         */
+        SkillRuntimeInfo.prototype.skillId = 0;
+
+        /**
+         * SkillRuntimeInfo cdEndMillis.
+         * @member {number|Long} cdEndMillis
+         * @memberof proto.SkillRuntimeInfo
+         * @instance
+         */
+        SkillRuntimeInfo.prototype.cdEndMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * SkillRuntimeInfo charges.
+         * @member {number} charges
+         * @memberof proto.SkillRuntimeInfo
+         * @instance
+         */
+        SkillRuntimeInfo.prototype.charges = 0;
+
+        /**
+         * SkillRuntimeInfo chargeRecoverEndMillis.
+         * @member {number|Long} chargeRecoverEndMillis
+         * @memberof proto.SkillRuntimeInfo
+         * @instance
+         */
+        SkillRuntimeInfo.prototype.chargeRecoverEndMillis = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+        /**
+         * Creates a new SkillRuntimeInfo instance using the specified properties.
+         * @function create
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {proto.ISkillRuntimeInfo=} [properties] Properties to set
+         * @returns {proto.SkillRuntimeInfo} SkillRuntimeInfo instance
+         */
+        SkillRuntimeInfo.create = function create(properties) {
+            return new SkillRuntimeInfo(properties);
+        };
+
+        /**
+         * Encodes the specified SkillRuntimeInfo message. Does not implicitly {@link proto.SkillRuntimeInfo.verify|verify} messages.
+         * @function encode
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {proto.ISkillRuntimeInfo} message SkillRuntimeInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillRuntimeInfo.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.skillId);
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int64(message.cdEndMillis);
+            if (message.charges != null && Object.hasOwnProperty.call(message, "charges"))
+                writer.uint32(/* id 3, wireType 0 =*/24).int32(message.charges);
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                writer.uint32(/* id 4, wireType 0 =*/32).int64(message.chargeRecoverEndMillis);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SkillRuntimeInfo message, length delimited. Does not implicitly {@link proto.SkillRuntimeInfo.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {proto.ISkillRuntimeInfo} message SkillRuntimeInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillRuntimeInfo.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a SkillRuntimeInfo message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.SkillRuntimeInfo} SkillRuntimeInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillRuntimeInfo.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.SkillRuntimeInfo();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.skillId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.cdEndMillis = reader.int64();
+                        break;
+                    }
+                case 3: {
+                        message.charges = reader.int32();
+                        break;
+                    }
+                case 4: {
+                        message.chargeRecoverEndMillis = reader.int64();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a SkillRuntimeInfo message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.SkillRuntimeInfo} SkillRuntimeInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillRuntimeInfo.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SkillRuntimeInfo message.
+         * @function verify
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SkillRuntimeInfo.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                if (!$util.isInteger(message.skillId))
+                    return "skillId: integer expected";
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                if (!$util.isInteger(message.cdEndMillis) && !(message.cdEndMillis && $util.isInteger(message.cdEndMillis.low) && $util.isInteger(message.cdEndMillis.high)))
+                    return "cdEndMillis: integer|Long expected";
+            if (message.charges != null && Object.hasOwnProperty.call(message, "charges"))
+                if (!$util.isInteger(message.charges))
+                    return "charges: integer expected";
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                if (!$util.isInteger(message.chargeRecoverEndMillis) && !(message.chargeRecoverEndMillis && $util.isInteger(message.chargeRecoverEndMillis.low) && $util.isInteger(message.chargeRecoverEndMillis.high)))
+                    return "chargeRecoverEndMillis: integer|Long expected";
+            return null;
+        };
+
+        /**
+         * Creates a SkillRuntimeInfo message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.SkillRuntimeInfo} SkillRuntimeInfo
+         */
+        SkillRuntimeInfo.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.SkillRuntimeInfo)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.SkillRuntimeInfo: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.SkillRuntimeInfo();
+            if (object.skillId != null)
+                message.skillId = object.skillId | 0;
+            if (object.cdEndMillis != null)
+                if ($util.Long)
+                    message.cdEndMillis = $util.Long.fromValue(object.cdEndMillis, false);
+                else if (typeof object.cdEndMillis === "string")
+                    message.cdEndMillis = parseInt(object.cdEndMillis, 10);
+                else if (typeof object.cdEndMillis === "number")
+                    message.cdEndMillis = object.cdEndMillis;
+                else if (typeof object.cdEndMillis === "object")
+                    message.cdEndMillis = new $util.LongBits(object.cdEndMillis.low >>> 0, object.cdEndMillis.high >>> 0).toNumber();
+            if (object.charges != null)
+                message.charges = object.charges | 0;
+            if (object.chargeRecoverEndMillis != null)
+                if ($util.Long)
+                    message.chargeRecoverEndMillis = $util.Long.fromValue(object.chargeRecoverEndMillis, false);
+                else if (typeof object.chargeRecoverEndMillis === "string")
+                    message.chargeRecoverEndMillis = parseInt(object.chargeRecoverEndMillis, 10);
+                else if (typeof object.chargeRecoverEndMillis === "number")
+                    message.chargeRecoverEndMillis = object.chargeRecoverEndMillis;
+                else if (typeof object.chargeRecoverEndMillis === "object")
+                    message.chargeRecoverEndMillis = new $util.LongBits(object.chargeRecoverEndMillis.low >>> 0, object.chargeRecoverEndMillis.high >>> 0).toNumber();
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SkillRuntimeInfo message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {proto.SkillRuntimeInfo} message SkillRuntimeInfo
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SkillRuntimeInfo.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.skillId = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.cdEndMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.cdEndMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+                object.charges = 0;
+                if ($util.Long) {
+                    let long = new $util.Long(0, 0, false);
+                    object.chargeRecoverEndMillis = options.longs === String ? long.toString() : options.longs === Number ? long.toNumber() : typeof BigInt !== "undefined" && options.longs === BigInt ? long.toBigInt() : long;
+                } else
+                    object.chargeRecoverEndMillis = options.longs === String ? "0" : typeof BigInt !== "undefined" && options.longs === BigInt ? BigInt("0") : 0;
+            }
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                object.skillId = message.skillId;
+            if (message.cdEndMillis != null && Object.hasOwnProperty.call(message, "cdEndMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.cdEndMillis = typeof message.cdEndMillis === "number" ? BigInt(message.cdEndMillis) : $util.Long.fromBits(message.cdEndMillis.low >>> 0, message.cdEndMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.cdEndMillis === "number")
+                    object.cdEndMillis = options.longs === String ? String(message.cdEndMillis) : message.cdEndMillis;
+                else
+                    object.cdEndMillis = options.longs === String ? $util.Long.prototype.toString.call(message.cdEndMillis) : options.longs === Number ? new $util.LongBits(message.cdEndMillis.low >>> 0, message.cdEndMillis.high >>> 0).toNumber() : message.cdEndMillis;
+            if (message.charges != null && Object.hasOwnProperty.call(message, "charges"))
+                object.charges = message.charges;
+            if (message.chargeRecoverEndMillis != null && Object.hasOwnProperty.call(message, "chargeRecoverEndMillis"))
+                if (typeof BigInt !== "undefined" && options.longs === BigInt)
+                    object.chargeRecoverEndMillis = typeof message.chargeRecoverEndMillis === "number" ? BigInt(message.chargeRecoverEndMillis) : $util.Long.fromBits(message.chargeRecoverEndMillis.low >>> 0, message.chargeRecoverEndMillis.high >>> 0, false).toBigInt();
+                else if (typeof message.chargeRecoverEndMillis === "number")
+                    object.chargeRecoverEndMillis = options.longs === String ? String(message.chargeRecoverEndMillis) : message.chargeRecoverEndMillis;
+                else
+                    object.chargeRecoverEndMillis = options.longs === String ? $util.Long.prototype.toString.call(message.chargeRecoverEndMillis) : options.longs === Number ? new $util.LongBits(message.chargeRecoverEndMillis.low >>> 0, message.chargeRecoverEndMillis.high >>> 0).toNumber() : message.chargeRecoverEndMillis;
+            return object;
+        };
+
+        /**
+         * Converts this SkillRuntimeInfo to JSON.
+         * @function toJSON
+         * @memberof proto.SkillRuntimeInfo
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SkillRuntimeInfo.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for SkillRuntimeInfo
+         * @function getTypeUrl
+         * @memberof proto.SkillRuntimeInfo
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        SkillRuntimeInfo.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.SkillRuntimeInfo";
+        };
+
+        return SkillRuntimeInfo;
     })();
 
     proto.MapLineInfo = (function() {
@@ -31096,11 +36503,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -31292,6 +36707,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -31311,6 +36746,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -32387,11 +37834,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -32557,6 +38012,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -32576,6 +38051,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -33154,11 +38641,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -33324,6 +38819,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -33343,6 +38858,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -33897,11 +39424,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -34067,6 +39602,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -34086,6 +39641,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -34640,11 +40207,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -34810,6 +40385,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -34829,6 +40424,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -35398,11 +41005,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -35571,6 +41186,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -35590,6 +41225,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -36165,11 +41812,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -36338,6 +41993,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -36357,6 +42032,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -36941,11 +42628,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -37111,6 +42806,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -37130,6 +42845,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -37246,6 +42973,1727 @@ export const proto = $root.proto = (() => {
         };
 
         return SkillEquipResp;
+    })();
+
+    proto.SkillEquipBatchReq = (function() {
+
+        /**
+         * Properties of a SkillEquipBatchReq.
+         * @memberof proto
+         * @interface ISkillEquipBatchReq
+         * @property {Array.<number>|null} [skillSlots] SkillEquipBatchReq skillSlots
+         */
+
+        /**
+         * Constructs a new SkillEquipBatchReq.
+         * @memberof proto
+         * @classdesc Represents a SkillEquipBatchReq.
+         * @implements ISkillEquipBatchReq
+         * @constructor
+         * @param {proto.ISkillEquipBatchReq=} [properties] Properties to set
+         */
+        function SkillEquipBatchReq(properties) {
+            this.skillSlots = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * SkillEquipBatchReq skillSlots.
+         * @member {Array.<number>} skillSlots
+         * @memberof proto.SkillEquipBatchReq
+         * @instance
+         */
+        SkillEquipBatchReq.prototype.skillSlots = $util.emptyArray;
+
+        /**
+         * Creates a new SkillEquipBatchReq instance using the specified properties.
+         * @function create
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {proto.ISkillEquipBatchReq=} [properties] Properties to set
+         * @returns {proto.SkillEquipBatchReq} SkillEquipBatchReq instance
+         */
+        SkillEquipBatchReq.create = function create(properties) {
+            return new SkillEquipBatchReq(properties);
+        };
+
+        /**
+         * Encodes the specified SkillEquipBatchReq message. Does not implicitly {@link proto.SkillEquipBatchReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {proto.ISkillEquipBatchReq} message SkillEquipBatchReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillEquipBatchReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.skillSlots != null && message.skillSlots.length) {
+                writer.uint32(/* id 1, wireType 2 =*/10).fork();
+                for (let i = 0; i < message.skillSlots.length; ++i)
+                    writer.int32(message.skillSlots[i]);
+                writer.ldelim();
+            }
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SkillEquipBatchReq message, length delimited. Does not implicitly {@link proto.SkillEquipBatchReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {proto.ISkillEquipBatchReq} message SkillEquipBatchReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillEquipBatchReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a SkillEquipBatchReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.SkillEquipBatchReq} SkillEquipBatchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillEquipBatchReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.SkillEquipBatchReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        if (!(message.skillSlots && message.skillSlots.length))
+                            message.skillSlots = [];
+                        if ((tag & 7) === 2) {
+                            let end2 = reader.uint32() + reader.pos;
+                            if (end2 > reader.len)
+                                throw RangeError("index out of range");
+                            reader.len = end2;
+                            while (reader.pos < end2)
+                                message.skillSlots.push(reader.int32());
+                            if (reader.pos !== end2)
+                                throw RangeError("index out of range");
+                            reader.len = end;
+                        } else
+                            message.skillSlots.push(reader.int32());
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a SkillEquipBatchReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.SkillEquipBatchReq} SkillEquipBatchReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillEquipBatchReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SkillEquipBatchReq message.
+         * @function verify
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SkillEquipBatchReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.skillSlots != null && Object.hasOwnProperty.call(message, "skillSlots")) {
+                if (!Array.isArray(message.skillSlots))
+                    return "skillSlots: array expected";
+                for (let i = 0; i < message.skillSlots.length; ++i)
+                    if (!$util.isInteger(message.skillSlots[i]))
+                        return "skillSlots: integer[] expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates a SkillEquipBatchReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.SkillEquipBatchReq} SkillEquipBatchReq
+         */
+        SkillEquipBatchReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.SkillEquipBatchReq)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.SkillEquipBatchReq: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.SkillEquipBatchReq();
+            if (object.skillSlots) {
+                if (!Array.isArray(object.skillSlots))
+                    throw TypeError(".proto.SkillEquipBatchReq.skillSlots: array expected");
+                message.skillSlots = [];
+                for (let i = 0; i < object.skillSlots.length; ++i)
+                    message.skillSlots[i] = object.skillSlots[i] | 0;
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SkillEquipBatchReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {proto.SkillEquipBatchReq} message SkillEquipBatchReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SkillEquipBatchReq.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults)
+                object.skillSlots = [];
+            if (message.skillSlots && message.skillSlots.length) {
+                object.skillSlots = [];
+                for (let j = 0; j < message.skillSlots.length; ++j)
+                    object.skillSlots[j] = message.skillSlots[j];
+            }
+            return object;
+        };
+
+        /**
+         * Converts this SkillEquipBatchReq to JSON.
+         * @function toJSON
+         * @memberof proto.SkillEquipBatchReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SkillEquipBatchReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for SkillEquipBatchReq
+         * @function getTypeUrl
+         * @memberof proto.SkillEquipBatchReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        SkillEquipBatchReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.SkillEquipBatchReq";
+        };
+
+        return SkillEquipBatchReq;
+    })();
+
+    proto.SkillEquipBatchResp = (function() {
+
+        /**
+         * Properties of a SkillEquipBatchResp.
+         * @memberof proto
+         * @interface ISkillEquipBatchResp
+         * @property {proto.ErrorCode|null} [code] SkillEquipBatchResp code
+         * @property {Array.<number>|null} [skillSlots] SkillEquipBatchResp skillSlots
+         */
+
+        /**
+         * Constructs a new SkillEquipBatchResp.
+         * @memberof proto
+         * @classdesc Represents a SkillEquipBatchResp.
+         * @implements ISkillEquipBatchResp
+         * @constructor
+         * @param {proto.ISkillEquipBatchResp=} [properties] Properties to set
+         */
+        function SkillEquipBatchResp(properties) {
+            this.skillSlots = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * SkillEquipBatchResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.SkillEquipBatchResp
+         * @instance
+         */
+        SkillEquipBatchResp.prototype.code = 0;
+
+        /**
+         * SkillEquipBatchResp skillSlots.
+         * @member {Array.<number>} skillSlots
+         * @memberof proto.SkillEquipBatchResp
+         * @instance
+         */
+        SkillEquipBatchResp.prototype.skillSlots = $util.emptyArray;
+
+        /**
+         * Creates a new SkillEquipBatchResp instance using the specified properties.
+         * @function create
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {proto.ISkillEquipBatchResp=} [properties] Properties to set
+         * @returns {proto.SkillEquipBatchResp} SkillEquipBatchResp instance
+         */
+        SkillEquipBatchResp.create = function create(properties) {
+            return new SkillEquipBatchResp(properties);
+        };
+
+        /**
+         * Encodes the specified SkillEquipBatchResp message. Does not implicitly {@link proto.SkillEquipBatchResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {proto.ISkillEquipBatchResp} message SkillEquipBatchResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillEquipBatchResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.skillSlots != null && message.skillSlots.length) {
+                writer.uint32(/* id 2, wireType 2 =*/18).fork();
+                for (let i = 0; i < message.skillSlots.length; ++i)
+                    writer.int32(message.skillSlots[i]);
+                writer.ldelim();
+            }
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SkillEquipBatchResp message, length delimited. Does not implicitly {@link proto.SkillEquipBatchResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {proto.ISkillEquipBatchResp} message SkillEquipBatchResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillEquipBatchResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a SkillEquipBatchResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.SkillEquipBatchResp} SkillEquipBatchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillEquipBatchResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.SkillEquipBatchResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        if (!(message.skillSlots && message.skillSlots.length))
+                            message.skillSlots = [];
+                        if ((tag & 7) === 2) {
+                            let end2 = reader.uint32() + reader.pos;
+                            if (end2 > reader.len)
+                                throw RangeError("index out of range");
+                            reader.len = end2;
+                            while (reader.pos < end2)
+                                message.skillSlots.push(reader.int32());
+                            if (reader.pos !== end2)
+                                throw RangeError("index out of range");
+                            reader.len = end;
+                        } else
+                            message.skillSlots.push(reader.int32());
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a SkillEquipBatchResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.SkillEquipBatchResp} SkillEquipBatchResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillEquipBatchResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SkillEquipBatchResp message.
+         * @function verify
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SkillEquipBatchResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 107:
+                case 108:
+                case 109:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 305:
+                case 306:
+                case 307:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.skillSlots != null && Object.hasOwnProperty.call(message, "skillSlots")) {
+                if (!Array.isArray(message.skillSlots))
+                    return "skillSlots: array expected";
+                for (let i = 0; i < message.skillSlots.length; ++i)
+                    if (!$util.isInteger(message.skillSlots[i]))
+                        return "skillSlots: integer[] expected";
+            }
+            return null;
+        };
+
+        /**
+         * Creates a SkillEquipBatchResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.SkillEquipBatchResp} SkillEquipBatchResp
+         */
+        SkillEquipBatchResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.SkillEquipBatchResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.SkillEquipBatchResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.SkillEquipBatchResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.skillSlots) {
+                if (!Array.isArray(object.skillSlots))
+                    throw TypeError(".proto.SkillEquipBatchResp.skillSlots: array expected");
+                message.skillSlots = [];
+                for (let i = 0; i < object.skillSlots.length; ++i)
+                    message.skillSlots[i] = object.skillSlots[i] | 0;
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SkillEquipBatchResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {proto.SkillEquipBatchResp} message SkillEquipBatchResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SkillEquipBatchResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults)
+                object.skillSlots = [];
+            if (options.defaults)
+                object.code = options.enums === String ? "ErrOk" : 0;
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.skillSlots && message.skillSlots.length) {
+                object.skillSlots = [];
+                for (let j = 0; j < message.skillSlots.length; ++j)
+                    object.skillSlots[j] = message.skillSlots[j];
+            }
+            return object;
+        };
+
+        /**
+         * Converts this SkillEquipBatchResp to JSON.
+         * @function toJSON
+         * @memberof proto.SkillEquipBatchResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SkillEquipBatchResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for SkillEquipBatchResp
+         * @function getTypeUrl
+         * @memberof proto.SkillEquipBatchResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        SkillEquipBatchResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.SkillEquipBatchResp";
+        };
+
+        return SkillEquipBatchResp;
+    })();
+
+    proto.SkillTogglePassiveReq = (function() {
+
+        /**
+         * Properties of a SkillTogglePassiveReq.
+         * @memberof proto
+         * @interface ISkillTogglePassiveReq
+         * @property {number|null} [skillId] SkillTogglePassiveReq skillId
+         * @property {boolean|null} [enable] SkillTogglePassiveReq enable
+         */
+
+        /**
+         * Constructs a new SkillTogglePassiveReq.
+         * @memberof proto
+         * @classdesc Represents a SkillTogglePassiveReq.
+         * @implements ISkillTogglePassiveReq
+         * @constructor
+         * @param {proto.ISkillTogglePassiveReq=} [properties] Properties to set
+         */
+        function SkillTogglePassiveReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * SkillTogglePassiveReq skillId.
+         * @member {number} skillId
+         * @memberof proto.SkillTogglePassiveReq
+         * @instance
+         */
+        SkillTogglePassiveReq.prototype.skillId = 0;
+
+        /**
+         * SkillTogglePassiveReq enable.
+         * @member {boolean} enable
+         * @memberof proto.SkillTogglePassiveReq
+         * @instance
+         */
+        SkillTogglePassiveReq.prototype.enable = false;
+
+        /**
+         * Creates a new SkillTogglePassiveReq instance using the specified properties.
+         * @function create
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {proto.ISkillTogglePassiveReq=} [properties] Properties to set
+         * @returns {proto.SkillTogglePassiveReq} SkillTogglePassiveReq instance
+         */
+        SkillTogglePassiveReq.create = function create(properties) {
+            return new SkillTogglePassiveReq(properties);
+        };
+
+        /**
+         * Encodes the specified SkillTogglePassiveReq message. Does not implicitly {@link proto.SkillTogglePassiveReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {proto.ISkillTogglePassiveReq} message SkillTogglePassiveReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillTogglePassiveReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.skillId);
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                writer.uint32(/* id 2, wireType 0 =*/16).bool(message.enable);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SkillTogglePassiveReq message, length delimited. Does not implicitly {@link proto.SkillTogglePassiveReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {proto.ISkillTogglePassiveReq} message SkillTogglePassiveReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillTogglePassiveReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a SkillTogglePassiveReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.SkillTogglePassiveReq} SkillTogglePassiveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillTogglePassiveReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.SkillTogglePassiveReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.skillId = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.enable = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a SkillTogglePassiveReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.SkillTogglePassiveReq} SkillTogglePassiveReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillTogglePassiveReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SkillTogglePassiveReq message.
+         * @function verify
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SkillTogglePassiveReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                if (!$util.isInteger(message.skillId))
+                    return "skillId: integer expected";
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                if (typeof message.enable !== "boolean")
+                    return "enable: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a SkillTogglePassiveReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.SkillTogglePassiveReq} SkillTogglePassiveReq
+         */
+        SkillTogglePassiveReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.SkillTogglePassiveReq)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.SkillTogglePassiveReq: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.SkillTogglePassiveReq();
+            if (object.skillId != null)
+                message.skillId = object.skillId | 0;
+            if (object.enable != null)
+                message.enable = Boolean(object.enable);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SkillTogglePassiveReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {proto.SkillTogglePassiveReq} message SkillTogglePassiveReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SkillTogglePassiveReq.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.skillId = 0;
+                object.enable = false;
+            }
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                object.skillId = message.skillId;
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                object.enable = message.enable;
+            return object;
+        };
+
+        /**
+         * Converts this SkillTogglePassiveReq to JSON.
+         * @function toJSON
+         * @memberof proto.SkillTogglePassiveReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SkillTogglePassiveReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for SkillTogglePassiveReq
+         * @function getTypeUrl
+         * @memberof proto.SkillTogglePassiveReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        SkillTogglePassiveReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.SkillTogglePassiveReq";
+        };
+
+        return SkillTogglePassiveReq;
+    })();
+
+    proto.SkillTogglePassiveResp = (function() {
+
+        /**
+         * Properties of a SkillTogglePassiveResp.
+         * @memberof proto
+         * @interface ISkillTogglePassiveResp
+         * @property {proto.ErrorCode|null} [code] SkillTogglePassiveResp code
+         * @property {number|null} [skillId] SkillTogglePassiveResp skillId
+         * @property {boolean|null} [enable] SkillTogglePassiveResp enable
+         */
+
+        /**
+         * Constructs a new SkillTogglePassiveResp.
+         * @memberof proto
+         * @classdesc Represents a SkillTogglePassiveResp.
+         * @implements ISkillTogglePassiveResp
+         * @constructor
+         * @param {proto.ISkillTogglePassiveResp=} [properties] Properties to set
+         */
+        function SkillTogglePassiveResp(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * SkillTogglePassiveResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.SkillTogglePassiveResp
+         * @instance
+         */
+        SkillTogglePassiveResp.prototype.code = 0;
+
+        /**
+         * SkillTogglePassiveResp skillId.
+         * @member {number} skillId
+         * @memberof proto.SkillTogglePassiveResp
+         * @instance
+         */
+        SkillTogglePassiveResp.prototype.skillId = 0;
+
+        /**
+         * SkillTogglePassiveResp enable.
+         * @member {boolean} enable
+         * @memberof proto.SkillTogglePassiveResp
+         * @instance
+         */
+        SkillTogglePassiveResp.prototype.enable = false;
+
+        /**
+         * Creates a new SkillTogglePassiveResp instance using the specified properties.
+         * @function create
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {proto.ISkillTogglePassiveResp=} [properties] Properties to set
+         * @returns {proto.SkillTogglePassiveResp} SkillTogglePassiveResp instance
+         */
+        SkillTogglePassiveResp.create = function create(properties) {
+            return new SkillTogglePassiveResp(properties);
+        };
+
+        /**
+         * Encodes the specified SkillTogglePassiveResp message. Does not implicitly {@link proto.SkillTogglePassiveResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {proto.ISkillTogglePassiveResp} message SkillTogglePassiveResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillTogglePassiveResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                writer.uint32(/* id 2, wireType 0 =*/16).int32(message.skillId);
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                writer.uint32(/* id 3, wireType 0 =*/24).bool(message.enable);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified SkillTogglePassiveResp message, length delimited. Does not implicitly {@link proto.SkillTogglePassiveResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {proto.ISkillTogglePassiveResp} message SkillTogglePassiveResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        SkillTogglePassiveResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a SkillTogglePassiveResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.SkillTogglePassiveResp} SkillTogglePassiveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillTogglePassiveResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.SkillTogglePassiveResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        message.skillId = reader.int32();
+                        break;
+                    }
+                case 3: {
+                        message.enable = reader.bool();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a SkillTogglePassiveResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.SkillTogglePassiveResp} SkillTogglePassiveResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        SkillTogglePassiveResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a SkillTogglePassiveResp message.
+         * @function verify
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        SkillTogglePassiveResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 107:
+                case 108:
+                case 109:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 305:
+                case 306:
+                case 307:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                if (!$util.isInteger(message.skillId))
+                    return "skillId: integer expected";
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                if (typeof message.enable !== "boolean")
+                    return "enable: boolean expected";
+            return null;
+        };
+
+        /**
+         * Creates a SkillTogglePassiveResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.SkillTogglePassiveResp} SkillTogglePassiveResp
+         */
+        SkillTogglePassiveResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.SkillTogglePassiveResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.SkillTogglePassiveResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.SkillTogglePassiveResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.skillId != null)
+                message.skillId = object.skillId | 0;
+            if (object.enable != null)
+                message.enable = Boolean(object.enable);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a SkillTogglePassiveResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {proto.SkillTogglePassiveResp} message SkillTogglePassiveResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        SkillTogglePassiveResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.code = options.enums === String ? "ErrOk" : 0;
+                object.skillId = 0;
+                object.enable = false;
+            }
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.skillId != null && Object.hasOwnProperty.call(message, "skillId"))
+                object.skillId = message.skillId;
+            if (message.enable != null && Object.hasOwnProperty.call(message, "enable"))
+                object.enable = message.enable;
+            return object;
+        };
+
+        /**
+         * Converts this SkillTogglePassiveResp to JSON.
+         * @function toJSON
+         * @memberof proto.SkillTogglePassiveResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        SkillTogglePassiveResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for SkillTogglePassiveResp
+         * @function getTypeUrl
+         * @memberof proto.SkillTogglePassiveResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        SkillTogglePassiveResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.SkillTogglePassiveResp";
+        };
+
+        return SkillTogglePassiveResp;
     })();
 
     proto.ShopBuyReq = (function() {
@@ -37723,11 +45171,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -37896,6 +45352,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -37915,6 +45391,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -38305,6 +45793,7 @@ export const proto = $root.proto = (() => {
          * @interface IGmCommandResp
          * @property {proto.ErrorCode|null} [code] GmCommandResp code
          * @property {string|null} [output] GmCommandResp output
+         * @property {string|null} [help] GmCommandResp help
          */
 
         /**
@@ -38339,6 +45828,14 @@ export const proto = $root.proto = (() => {
         GmCommandResp.prototype.output = "";
 
         /**
+         * GmCommandResp help.
+         * @member {string} help
+         * @memberof proto.GmCommandResp
+         * @instance
+         */
+        GmCommandResp.prototype.help = "";
+
+        /**
          * Creates a new GmCommandResp instance using the specified properties.
          * @function create
          * @memberof proto.GmCommandResp
@@ -38370,6 +45867,8 @@ export const proto = $root.proto = (() => {
                 writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
             if (message.output != null && Object.hasOwnProperty.call(message, "output"))
                 writer.uint32(/* id 2, wireType 2 =*/18).string(message.output);
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.help);
             return writer;
         };
 
@@ -38426,6 +45925,10 @@ export const proto = $root.proto = (() => {
                     }
                 case 2: {
                         message.output = reader.string();
+                        break;
+                    }
+                case 3: {
+                        message.help = reader.string();
                         break;
                     }
                 default:
@@ -38506,11 +46009,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -38531,6 +46042,9 @@ export const proto = $root.proto = (() => {
             if (message.output != null && Object.hasOwnProperty.call(message, "output"))
                 if (!$util.isString(message.output))
                     return "output: string expected";
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                if (!$util.isString(message.help))
+                    return "help: string expected";
             return null;
         };
 
@@ -38679,6 +46193,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -38698,6 +46232,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -38762,6 +46308,8 @@ export const proto = $root.proto = (() => {
             }
             if (object.output != null)
                 message.output = String(object.output);
+            if (object.help != null)
+                message.help = String(object.help);
             return message;
         };
 
@@ -38785,11 +46333,14 @@ export const proto = $root.proto = (() => {
             if (options.defaults) {
                 object.code = options.enums === String ? "ErrOk" : 0;
                 object.output = "";
+                object.help = "";
             }
             if (message.code != null && Object.hasOwnProperty.call(message, "code"))
                 object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
             if (message.output != null && Object.hasOwnProperty.call(message, "output"))
                 object.output = message.output;
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                object.help = message.help;
             return object;
         };
 
@@ -38820,6 +46371,1131 @@ export const proto = $root.proto = (() => {
         };
 
         return GmCommandResp;
+    })();
+
+    proto.GmListReq = (function() {
+
+        /**
+         * Properties of a GmListReq.
+         * @memberof proto
+         * @interface IGmListReq
+         */
+
+        /**
+         * Constructs a new GmListReq.
+         * @memberof proto
+         * @classdesc Represents a GmListReq.
+         * @implements IGmListReq
+         * @constructor
+         * @param {proto.IGmListReq=} [properties] Properties to set
+         */
+        function GmListReq(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * Creates a new GmListReq instance using the specified properties.
+         * @function create
+         * @memberof proto.GmListReq
+         * @static
+         * @param {proto.IGmListReq=} [properties] Properties to set
+         * @returns {proto.GmListReq} GmListReq instance
+         */
+        GmListReq.create = function create(properties) {
+            return new GmListReq(properties);
+        };
+
+        /**
+         * Encodes the specified GmListReq message. Does not implicitly {@link proto.GmListReq.verify|verify} messages.
+         * @function encode
+         * @memberof proto.GmListReq
+         * @static
+         * @param {proto.IGmListReq} message GmListReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmListReq.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GmListReq message, length delimited. Does not implicitly {@link proto.GmListReq.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.GmListReq
+         * @static
+         * @param {proto.IGmListReq} message GmListReq message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmListReq.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a GmListReq message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.GmListReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.GmListReq} GmListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmListReq.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.GmListReq();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a GmListReq message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.GmListReq
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.GmListReq} GmListReq
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmListReq.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a GmListReq message.
+         * @function verify
+         * @memberof proto.GmListReq
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GmListReq.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            return null;
+        };
+
+        /**
+         * Creates a GmListReq message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.GmListReq
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.GmListReq} GmListReq
+         */
+        GmListReq.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.GmListReq)
+                return object;
+            return new $root.proto.GmListReq();
+        };
+
+        /**
+         * Creates a plain object from a GmListReq message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.GmListReq
+         * @static
+         * @param {proto.GmListReq} message GmListReq
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GmListReq.toObject = function toObject() {
+            return {};
+        };
+
+        /**
+         * Converts this GmListReq to JSON.
+         * @function toJSON
+         * @memberof proto.GmListReq
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GmListReq.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for GmListReq
+         * @function getTypeUrl
+         * @memberof proto.GmListReq
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        GmListReq.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.GmListReq";
+        };
+
+        return GmListReq;
+    })();
+
+    proto.GmListResp = (function() {
+
+        /**
+         * Properties of a GmListResp.
+         * @memberof proto
+         * @interface IGmListResp
+         * @property {proto.ErrorCode|null} [code] GmListResp code
+         * @property {Array.<proto.IGmCommandInfo>|null} [commands] GmListResp commands
+         */
+
+        /**
+         * Constructs a new GmListResp.
+         * @memberof proto
+         * @classdesc Represents a GmListResp.
+         * @implements IGmListResp
+         * @constructor
+         * @param {proto.IGmListResp=} [properties] Properties to set
+         */
+        function GmListResp(properties) {
+            this.commands = [];
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * GmListResp code.
+         * @member {proto.ErrorCode} code
+         * @memberof proto.GmListResp
+         * @instance
+         */
+        GmListResp.prototype.code = 0;
+
+        /**
+         * GmListResp commands.
+         * @member {Array.<proto.IGmCommandInfo>} commands
+         * @memberof proto.GmListResp
+         * @instance
+         */
+        GmListResp.prototype.commands = $util.emptyArray;
+
+        /**
+         * Creates a new GmListResp instance using the specified properties.
+         * @function create
+         * @memberof proto.GmListResp
+         * @static
+         * @param {proto.IGmListResp=} [properties] Properties to set
+         * @returns {proto.GmListResp} GmListResp instance
+         */
+        GmListResp.create = function create(properties) {
+            return new GmListResp(properties);
+        };
+
+        /**
+         * Encodes the specified GmListResp message. Does not implicitly {@link proto.GmListResp.verify|verify} messages.
+         * @function encode
+         * @memberof proto.GmListResp
+         * @static
+         * @param {proto.IGmListResp} message GmListResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmListResp.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                writer.uint32(/* id 1, wireType 0 =*/8).int32(message.code);
+            if (message.commands != null && message.commands.length)
+                for (let i = 0; i < message.commands.length; ++i)
+                    $root.proto.GmCommandInfo.encode(message.commands[i], writer.uint32(/* id 2, wireType 2 =*/18).fork(), q + 1).ldelim();
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GmListResp message, length delimited. Does not implicitly {@link proto.GmListResp.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.GmListResp
+         * @static
+         * @param {proto.IGmListResp} message GmListResp message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmListResp.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a GmListResp message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.GmListResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.GmListResp} GmListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmListResp.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.GmListResp();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.code = reader.int32();
+                        break;
+                    }
+                case 2: {
+                        if (!(message.commands && message.commands.length))
+                            message.commands = [];
+                        message.commands.push($root.proto.GmCommandInfo.decode(reader, reader.uint32(), undefined, long + 1));
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a GmListResp message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.GmListResp
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.GmListResp} GmListResp
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmListResp.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a GmListResp message.
+         * @function verify
+         * @memberof proto.GmListResp
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GmListResp.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                switch (message.code) {
+                default:
+                    return "code: enum value expected";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 100:
+                case 101:
+                case 102:
+                case 103:
+                case 104:
+                case 105:
+                case 106:
+                case 107:
+                case 108:
+                case 109:
+                case 200:
+                case 201:
+                case 202:
+                case 203:
+                case 204:
+                case 205:
+                case 206:
+                case 207:
+                case 208:
+                case 209:
+                case 210:
+                case 211:
+                case 212:
+                case 213:
+                case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
+                case 300:
+                case 301:
+                case 302:
+                case 303:
+                case 304:
+                case 305:
+                case 306:
+                case 307:
+                case 400:
+                case 401:
+                case 402:
+                case 403:
+                case 500:
+                case 501:
+                case 502:
+                case 503:
+                case 504:
+                case 505:
+                case 506:
+                case 600:
+                case 601:
+                case 602:
+                case 603:
+                    break;
+                }
+            if (message.commands != null && Object.hasOwnProperty.call(message, "commands")) {
+                if (!Array.isArray(message.commands))
+                    return "commands: array expected";
+                for (let i = 0; i < message.commands.length; ++i) {
+                    let error = $root.proto.GmCommandInfo.verify(message.commands[i], long + 1);
+                    if (error)
+                        return "commands." + error;
+                }
+            }
+            return null;
+        };
+
+        /**
+         * Creates a GmListResp message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.GmListResp
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.GmListResp} GmListResp
+         */
+        GmListResp.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.GmListResp)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.GmListResp: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.GmListResp();
+            switch (object.code) {
+            default:
+                if (typeof object.code === "number") {
+                    message.code = object.code;
+                    break;
+                }
+                break;
+            case "ErrOk":
+            case 0:
+                message.code = 0;
+                break;
+            case "ErrUnknown":
+            case 1:
+                message.code = 1;
+                break;
+            case "ErrInvalidParam":
+            case 2:
+                message.code = 2;
+                break;
+            case "ErrNotLoggedIn":
+            case 3:
+                message.code = 3;
+                break;
+            case "ErrServerBusy":
+            case 4:
+                message.code = 4;
+                break;
+            case "LoginAlreadyLogin":
+            case 100:
+                message.code = 100;
+                break;
+            case "LoginInvalidAccount":
+            case 101:
+                message.code = 101;
+                break;
+            case "LoginSectorNotFound":
+            case 102:
+                message.code = 102;
+                break;
+            case "RoleLimitReached":
+            case 103:
+                message.code = 103;
+                break;
+            case "RoleNameInvalid":
+            case 104:
+                message.code = 104;
+                break;
+            case "RoleNameDuplicate":
+            case 105:
+                message.code = 105;
+                break;
+            case "RoleNotFound":
+            case 106:
+                message.code = 106;
+                break;
+            case "ErrTransferInvalid":
+            case 107:
+                message.code = 107;
+                break;
+            case "ErrCrossNotSupported":
+            case 108:
+                message.code = 108;
+                break;
+            case "ErrTransferInProgress":
+            case 109:
+                message.code = 109;
+                break;
+            case "MapNotFound":
+            case 200:
+                message.code = 200;
+                break;
+            case "MapDoorTooFar":
+            case 201:
+                message.code = 201;
+                break;
+            case "MapSafeZoneNoPk":
+            case 202:
+                message.code = 202;
+                break;
+            case "MapSkillOnCooldown":
+            case 203:
+                message.code = 203;
+                break;
+            case "MapMpNotEnough":
+            case 204:
+                message.code = 204;
+                break;
+            case "MapSkillOutOfRange":
+            case 205:
+                message.code = 205;
+                break;
+            case "MapRoleDead":
+            case 206:
+                message.code = 206;
+                break;
+            case "MapRoleStunned":
+            case 207:
+                message.code = 207;
+                break;
+            case "MapCopyAlreadyMatch":
+            case 208:
+                message.code = 208;
+                break;
+            case "MapRespawnCooldown":
+            case 209:
+                message.code = 209;
+                break;
+            case "MapLineNotSupported":
+            case 210:
+                message.code = 210;
+                break;
+            case "MapLineNotFound":
+            case 211:
+                message.code = 211;
+                break;
+            case "MapLineFull":
+            case 212:
+                message.code = 212;
+                break;
+            case "MapLineCooldown":
+            case 213:
+                message.code = 213;
+                break;
+            case "MapLineSame":
+            case 214:
+                message.code = 214;
+                break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
+            case "GoldNotEnough":
+            case 300:
+                message.code = 300;
+                break;
+            case "BagFull":
+            case 301:
+                message.code = 301;
+                break;
+            case "ItemNotFound":
+            case 302:
+                message.code = 302;
+                break;
+            case "SkillNotUnlocked":
+            case 303:
+                message.code = 303;
+                break;
+            case "ShopNotInSameMap":
+            case 304:
+                message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
+                break;
+            case "ChatEmptyContent":
+            case 400:
+                message.code = 400;
+                break;
+            case "ChatTooLong":
+            case 401:
+                message.code = 401;
+                break;
+            case "ChatRateLimited":
+            case 402:
+                message.code = 402;
+                break;
+            case "ChatNotInTeam":
+            case 403:
+                message.code = 403;
+                break;
+            case "TeamAlreadyIn":
+            case 500:
+                message.code = 500;
+                break;
+            case "TeamNotIn":
+            case 501:
+                message.code = 501;
+                break;
+            case "TeamNotFound":
+            case 502:
+                message.code = 502;
+                break;
+            case "TeamFull":
+            case 503:
+                message.code = 503;
+                break;
+            case "TeamNotLeader":
+            case 504:
+                message.code = 504;
+                break;
+            case "TeamMemberNotFound":
+            case 505:
+                message.code = 505;
+                break;
+            case "TeamTargetOffline":
+            case 506:
+                message.code = 506;
+                break;
+            case "QuestNotCompleted":
+            case 600:
+                message.code = 600;
+                break;
+            case "MailNotFound":
+            case 601:
+                message.code = 601;
+                break;
+            case "SignInAlreadyDone":
+            case 602:
+                message.code = 602;
+                break;
+            case "TitleNotUnlocked":
+            case 603:
+                message.code = 603;
+                break;
+            }
+            if (object.commands) {
+                if (!Array.isArray(object.commands))
+                    throw TypeError(".proto.GmListResp.commands: array expected");
+                message.commands = [];
+                for (let i = 0; i < object.commands.length; ++i) {
+                    if (!$util.isObject(object.commands[i]))
+                        throw TypeError(".proto.GmListResp.commands: object expected");
+                    message.commands[i] = $root.proto.GmCommandInfo.fromObject(object.commands[i], long + 1);
+                }
+            }
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GmListResp message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.GmListResp
+         * @static
+         * @param {proto.GmListResp} message GmListResp
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GmListResp.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.arrays || options.defaults)
+                object.commands = [];
+            if (options.defaults)
+                object.code = options.enums === String ? "ErrOk" : 0;
+            if (message.code != null && Object.hasOwnProperty.call(message, "code"))
+                object.code = options.enums === String ? $root.proto.ErrorCode[message.code] === undefined ? message.code : $root.proto.ErrorCode[message.code] : message.code;
+            if (message.commands && message.commands.length) {
+                object.commands = [];
+                for (let j = 0; j < message.commands.length; ++j)
+                    object.commands[j] = $root.proto.GmCommandInfo.toObject(message.commands[j], options, q + 1);
+            }
+            return object;
+        };
+
+        /**
+         * Converts this GmListResp to JSON.
+         * @function toJSON
+         * @memberof proto.GmListResp
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GmListResp.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for GmListResp
+         * @function getTypeUrl
+         * @memberof proto.GmListResp
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        GmListResp.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.GmListResp";
+        };
+
+        return GmListResp;
+    })();
+
+    proto.GmCommandInfo = (function() {
+
+        /**
+         * Properties of a GmCommandInfo.
+         * @memberof proto
+         * @interface IGmCommandInfo
+         * @property {string|null} [category] GmCommandInfo category
+         * @property {string|null} [name] GmCommandInfo name
+         * @property {string|null} [alias] GmCommandInfo alias
+         * @property {string|null} [help] GmCommandInfo help
+         * @property {string|null} [paramHint] GmCommandInfo paramHint
+         */
+
+        /**
+         * Constructs a new GmCommandInfo.
+         * @memberof proto
+         * @classdesc Represents a GmCommandInfo.
+         * @implements IGmCommandInfo
+         * @constructor
+         * @param {proto.IGmCommandInfo=} [properties] Properties to set
+         */
+        function GmCommandInfo(properties) {
+            if (properties)
+                for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                    if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                        this[keys[i]] = properties[keys[i]];
+        }
+
+        /**
+         * GmCommandInfo category.
+         * @member {string} category
+         * @memberof proto.GmCommandInfo
+         * @instance
+         */
+        GmCommandInfo.prototype.category = "";
+
+        /**
+         * GmCommandInfo name.
+         * @member {string} name
+         * @memberof proto.GmCommandInfo
+         * @instance
+         */
+        GmCommandInfo.prototype.name = "";
+
+        /**
+         * GmCommandInfo alias.
+         * @member {string} alias
+         * @memberof proto.GmCommandInfo
+         * @instance
+         */
+        GmCommandInfo.prototype.alias = "";
+
+        /**
+         * GmCommandInfo help.
+         * @member {string} help
+         * @memberof proto.GmCommandInfo
+         * @instance
+         */
+        GmCommandInfo.prototype.help = "";
+
+        /**
+         * GmCommandInfo paramHint.
+         * @member {string} paramHint
+         * @memberof proto.GmCommandInfo
+         * @instance
+         */
+        GmCommandInfo.prototype.paramHint = "";
+
+        /**
+         * Creates a new GmCommandInfo instance using the specified properties.
+         * @function create
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {proto.IGmCommandInfo=} [properties] Properties to set
+         * @returns {proto.GmCommandInfo} GmCommandInfo instance
+         */
+        GmCommandInfo.create = function create(properties) {
+            return new GmCommandInfo(properties);
+        };
+
+        /**
+         * Encodes the specified GmCommandInfo message. Does not implicitly {@link proto.GmCommandInfo.verify|verify} messages.
+         * @function encode
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {proto.IGmCommandInfo} message GmCommandInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmCommandInfo.encode = function encode(message, writer, q) {
+            if (!writer)
+                writer = $Writer.create();
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            if (message.category != null && Object.hasOwnProperty.call(message, "category"))
+                writer.uint32(/* id 1, wireType 2 =*/10).string(message.category);
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                writer.uint32(/* id 2, wireType 2 =*/18).string(message.name);
+            if (message.alias != null && Object.hasOwnProperty.call(message, "alias"))
+                writer.uint32(/* id 3, wireType 2 =*/26).string(message.alias);
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                writer.uint32(/* id 4, wireType 2 =*/34).string(message.help);
+            if (message.paramHint != null && Object.hasOwnProperty.call(message, "paramHint"))
+                writer.uint32(/* id 5, wireType 2 =*/42).string(message.paramHint);
+            return writer;
+        };
+
+        /**
+         * Encodes the specified GmCommandInfo message, length delimited. Does not implicitly {@link proto.GmCommandInfo.verify|verify} messages.
+         * @function encodeDelimited
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {proto.IGmCommandInfo} message GmCommandInfo message or plain object to encode
+         * @param {$protobuf.Writer} [writer] Writer to encode to
+         * @returns {$protobuf.Writer} Writer
+         */
+        GmCommandInfo.encodeDelimited = function encodeDelimited(message, writer) {
+            return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+        };
+
+        /**
+         * Decodes a GmCommandInfo message from the specified reader or buffer.
+         * @function decode
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @param {number} [length] Message length if known beforehand
+         * @returns {proto.GmCommandInfo} GmCommandInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmCommandInfo.decode = function decode(reader, length, error, long) {
+            if (!(reader instanceof $Reader))
+                reader = $Reader.create(reader);
+            if (long === undefined)
+                long = 0;
+            if (long > $Reader.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let end, message;
+            if (length === undefined)
+                end = reader.len;
+            else {
+                end = reader.pos + length;
+                if (end > reader.len)
+                    throw RangeError("index out of range");
+                length = reader.len;
+                reader.len = end;
+            }
+            message = new $root.proto.GmCommandInfo();
+            while (reader.pos < end) {
+                let tag = reader.uint32();
+                if (tag === error)
+                    break;
+                switch (tag >>> 3) {
+                case 1: {
+                        message.category = reader.string();
+                        break;
+                    }
+                case 2: {
+                        message.name = reader.string();
+                        break;
+                    }
+                case 3: {
+                        message.alias = reader.string();
+                        break;
+                    }
+                case 4: {
+                        message.help = reader.string();
+                        break;
+                    }
+                case 5: {
+                        message.paramHint = reader.string();
+                        break;
+                    }
+                default:
+                    reader.skipType(tag & 7, long);
+                    break;
+                }
+            }
+            if (length !== undefined) {
+                if (reader.pos !== end)
+                    throw RangeError("index out of range");
+                reader.len = length;
+            }
+            return message;
+        };
+
+        /**
+         * Decodes a GmCommandInfo message from the specified reader or buffer, length delimited.
+         * @function decodeDelimited
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+         * @returns {proto.GmCommandInfo} GmCommandInfo
+         * @throws {Error} If the payload is not a reader or valid buffer
+         * @throws {$protobuf.util.ProtocolError} If required fields are missing
+         */
+        GmCommandInfo.decodeDelimited = function decodeDelimited(reader) {
+            if (!(reader instanceof $Reader))
+                reader = new $Reader(reader);
+            return this.decode(reader, reader.uint32());
+        };
+
+        /**
+         * Verifies a GmCommandInfo message.
+         * @function verify
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {Object.<string,*>} message Plain object to verify
+         * @returns {string|null} `null` if valid, otherwise the reason why it is not
+         */
+        GmCommandInfo.verify = function verify(message, long) {
+            if (typeof message !== "object" || message === null)
+                return "object expected";
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                return "maximum nesting depth exceeded";
+            if (message.category != null && Object.hasOwnProperty.call(message, "category"))
+                if (!$util.isString(message.category))
+                    return "category: string expected";
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                if (!$util.isString(message.name))
+                    return "name: string expected";
+            if (message.alias != null && Object.hasOwnProperty.call(message, "alias"))
+                if (!$util.isString(message.alias))
+                    return "alias: string expected";
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                if (!$util.isString(message.help))
+                    return "help: string expected";
+            if (message.paramHint != null && Object.hasOwnProperty.call(message, "paramHint"))
+                if (!$util.isString(message.paramHint))
+                    return "paramHint: string expected";
+            return null;
+        };
+
+        /**
+         * Creates a GmCommandInfo message from a plain object. Also converts values to their respective internal types.
+         * @function fromObject
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {Object.<string,*>} object Plain object
+         * @returns {proto.GmCommandInfo} GmCommandInfo
+         */
+        GmCommandInfo.fromObject = function fromObject(object, long) {
+            if (object instanceof $root.proto.GmCommandInfo)
+                return object;
+            if (!$util.isObject(object))
+                throw TypeError(".proto.GmCommandInfo: object expected");
+            if (long === undefined)
+                long = 0;
+            if (long > $util.recursionLimit)
+                throw Error("maximum nesting depth exceeded");
+            let message = new $root.proto.GmCommandInfo();
+            if (object.category != null)
+                message.category = String(object.category);
+            if (object.name != null)
+                message.name = String(object.name);
+            if (object.alias != null)
+                message.alias = String(object.alias);
+            if (object.help != null)
+                message.help = String(object.help);
+            if (object.paramHint != null)
+                message.paramHint = String(object.paramHint);
+            return message;
+        };
+
+        /**
+         * Creates a plain object from a GmCommandInfo message. Also converts values to other types if specified.
+         * @function toObject
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {proto.GmCommandInfo} message GmCommandInfo
+         * @param {$protobuf.IConversionOptions} [options] Conversion options
+         * @returns {Object.<string,*>} Plain object
+         */
+        GmCommandInfo.toObject = function toObject(message, options, q) {
+            if (!options)
+                options = {};
+            if (q === undefined)
+                q = 0;
+            if (q > $util.recursionLimit)
+                throw Error("max depth exceeded");
+            let object = {};
+            if (options.defaults) {
+                object.category = "";
+                object.name = "";
+                object.alias = "";
+                object.help = "";
+                object.paramHint = "";
+            }
+            if (message.category != null && Object.hasOwnProperty.call(message, "category"))
+                object.category = message.category;
+            if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+                object.name = message.name;
+            if (message.alias != null && Object.hasOwnProperty.call(message, "alias"))
+                object.alias = message.alias;
+            if (message.help != null && Object.hasOwnProperty.call(message, "help"))
+                object.help = message.help;
+            if (message.paramHint != null && Object.hasOwnProperty.call(message, "paramHint"))
+                object.paramHint = message.paramHint;
+            return object;
+        };
+
+        /**
+         * Converts this GmCommandInfo to JSON.
+         * @function toJSON
+         * @memberof proto.GmCommandInfo
+         * @instance
+         * @returns {Object.<string,*>} JSON object
+         */
+        GmCommandInfo.prototype.toJSON = function toJSON() {
+            return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+        };
+
+        /**
+         * Gets the default type url for GmCommandInfo
+         * @function getTypeUrl
+         * @memberof proto.GmCommandInfo
+         * @static
+         * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+         * @returns {string} The default type url
+         */
+        GmCommandInfo.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+            if (typeUrlPrefix === undefined) {
+                typeUrlPrefix = "type.googleapis.com";
+            }
+            return typeUrlPrefix + "/proto.GmCommandInfo";
+        };
+
+        return GmCommandInfo;
     })();
 
     proto.QuestClaimReq = (function() {
@@ -39273,11 +47949,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -39446,6 +48130,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -39465,6 +48169,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -40006,11 +48722,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -40185,6 +48909,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -40204,6 +48948,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -40848,11 +49604,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -41025,6 +49789,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -41044,6 +49828,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -41655,11 +50451,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -41828,6 +50632,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -41847,6 +50671,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -42415,11 +51251,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -42593,6 +51437,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -42612,6 +51476,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -43195,11 +52071,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -43368,6 +52252,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -43387,6 +52291,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -44476,11 +53392,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -44655,6 +53579,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -44674,6 +53618,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -45284,11 +54240,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -45459,6 +54423,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -45478,6 +54462,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -46072,11 +55068,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -46247,6 +55251,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -46266,6 +55290,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -46791,11 +55827,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -46961,6 +56005,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -46980,6 +56044,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -47550,11 +56626,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -47720,6 +56804,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -47739,6 +56843,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -48309,11 +57425,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -48479,6 +57603,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -48498,6 +57642,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -49092,11 +58248,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -49262,6 +58426,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -49281,6 +58465,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:
@@ -49890,11 +59086,19 @@ export const proto = $root.proto = (() => {
                 case 212:
                 case 213:
                 case 214:
+                case 215:
+                case 216:
+                case 217:
+                case 218:
+                case 219:
                 case 300:
                 case 301:
                 case 302:
                 case 303:
                 case 304:
+                case 305:
+                case 306:
+                case 307:
                 case 400:
                 case 401:
                 case 402:
@@ -50065,6 +59269,26 @@ export const proto = $root.proto = (() => {
             case 214:
                 message.code = 214;
                 break;
+            case "MapRoleSilenced":
+            case 215:
+                message.code = 215;
+                break;
+            case "MapRoleDisarmed":
+            case 216:
+                message.code = 216;
+                break;
+            case "MapSkillNoCharges":
+            case 217:
+                message.code = 217;
+                break;
+            case "MapSkillChanneling":
+            case 218:
+                message.code = 218;
+                break;
+            case "MapRoleRooted":
+            case 219:
+                message.code = 219;
+                break;
             case "GoldNotEnough":
             case 300:
                 message.code = 300;
@@ -50084,6 +59308,18 @@ export const proto = $root.proto = (() => {
             case "ShopNotInSameMap":
             case 304:
                 message.code = 304;
+                break;
+            case "SkillNotPassive":
+            case 305:
+                message.code = 305;
+                break;
+            case "GmCommandNotFound":
+            case 306:
+                message.code = 306;
+                break;
+            case "GmParamInvalid":
+            case 307:
+                message.code = 307;
                 break;
             case "ChatEmptyContent":
             case 400:

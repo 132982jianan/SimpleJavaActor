@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.Getter;
 
 /*
  功能：地图 32px 碰撞网格加载器与轻量 A* 寻路器（支持直线关键点抽稀，供本服与跨服地图共用）。
@@ -40,12 +41,16 @@ public final class MapGrid {
     // 二维阻挡网格数据（0 可通行，非 0 不可通行）
     private final int[][] tiles;
     // 网格总行数
+    @Getter
     private final int rows;
     // 网格总列数
+    @Getter
     private final int cols;
     // 地图总像素宽度
+    @Getter
     private final int width;
     // 地图总像素高度
+    @Getter
     private final int height;
 
     private MapGrid(int[][] tiles) {
@@ -82,22 +87,6 @@ public final class MapGrid {
         } catch (Exception exception) {
             throw new IllegalStateException("解析地图寻路网格失败: " + resourcePath, exception);
         }
-    }
-
-    public int getWidth() {
-        return width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public int getCols() {
-        return cols;
-    }
-
-    public int getRows() {
-        return rows;
     }
 
     public static int tileCenter(int tileIndex) {
@@ -146,6 +135,66 @@ public final class MapGrid {
             return false;
         }
         return isTileWalkable(toTile(x), toTile(y));
+    }
+
+    public record RaycastResult(double x, double y, boolean hitWall) {
+    }
+
+    /*
+     功能：沿起点到终点以 16px 步进采样射线，返回最后一个可行走点与是否撞墙标记（供瞬移/冲锋/击退/牵引防穿墙使用）。
+     */
+    public RaycastResult raycastWalkable(double startX, double startY, double targetX, double targetY) {
+        double clampedEndX = clampX(targetX);
+        double clampedEndY = clampY(targetY);
+        double dx = clampedEndX - startX;
+        double dy = clampedEndY - startY;
+        double distance = Math.hypot(dx, dy);
+        if (distance < 1.0) {
+            return new RaycastResult(startX, startY, false);
+        }
+        int steps = Math.max(1, (int) Math.ceil(distance / 16.0));
+        double lastX = startX;
+        double lastY = startY;
+        for (int i = 1; i <= steps; i++) {
+            double ratio = (double) i / steps;
+            double sampleX = startX + dx * ratio;
+            double sampleY = startY + dy * ratio;
+            if (!isPixelWalkable(sampleX, sampleY)) {
+                return new RaycastResult(lastX, lastY, true);
+            }
+            lastX = sampleX;
+            lastY = sampleY;
+        }
+        boolean boundaryBlocked = Math.hypot(clampedEndX - targetX, clampedEndY - targetY) > 8.0;
+        return new RaycastResult(lastX, lastY, boundaryBlocked);
+    }
+
+    /*
+     功能：在给定坐标附近按螺旋搜索最近的可行走像素点（用于木桩与出生点校正）。
+     */
+    public double[] findNearestWalkable(double targetX, double targetY) {
+        double cx = clampX(targetX);
+        double cy = clampY(targetY);
+        if (isPixelWalkable(cx, cy)) {
+            return new double[]{cx, cy};
+        }
+        int baseTileX = toTile(cx);
+        int baseTileY = toTile(cy);
+        for (int radius = 1; radius <= 12; radius++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    if (Math.abs(dx) != radius && Math.abs(dy) != radius) {
+                        continue;
+                    }
+                    int tx = baseTileX + dx;
+                    int ty = baseTileY + dy;
+                    if (isTileWalkable(tx, ty)) {
+                        return new double[]{tileCenter(tx), tileCenter(ty)};
+                    }
+                }
+            }
+        }
+        return new double[]{cx, cy};
     }
 
     /*

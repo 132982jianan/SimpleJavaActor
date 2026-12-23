@@ -660,8 +660,7 @@ public final class AccountActorManager implements IService {
         role.setMapId(1);
         role.setX(heroConfig.bornX);
         role.setY(heroConfig.bornY);
-        role.getLearnedSkills().add(heroConfig.initSkill);
-        role.setSkillSlots(List.of(heroConfig.initSkill, 0, 0, 0));
+        LegendConfigModule.ensureHeroSkillsInitialized(role, true);
         role.getBag().add(new BagItemDoc(0, 1101, 1));
         role.getBag().add(new BagItemDoc(1, 1601, 5));
         role.getBag().add(new BagItemDoc(2, 1701, 5));

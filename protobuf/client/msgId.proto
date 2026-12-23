@@ -56,6 +56,8 @@ enum MsgId {
   MsgMapLineListResp = 220;       // 查询当前地图分线列表响应
   MsgMapSwitchLineReq = 221;      // 切换当前地图分线请求
   MsgMapSwitchLineResp = 222;     // 切换当前地图分线响应
+  MsgMapInterruptSkillReq = 223;  // 主动取消当前引导/前摇施法请求
+  MsgMapInterruptSkillResp = 224; // 主动取消当前引导/前摇施法响应
 
   MsgMapEntityChangePush = 250;     // 视野内实体新增或移除推送
   MsgMapMovePush = 252;             // 实体移动路径广播推送
@@ -68,6 +70,9 @@ enum MsgId {
   MsgMapCopyMatchSuccessPush = 266; // 跨服副本匹配成功推送
   MsgMapBossStatusPush = 268;       // 世界/跨服 Boss 状态与伤害榜推送
   MsgMapPlayerDeadPush = 270;       // 玩家阵亡与爆装通知推送
+  MsgMapSkillEffectPush = 272;      // 弹道/引导/区域/陷阱/弹射/位移等技能表现推送
+  MsgMapNumericSyncPush = 274;      // 实体护盾/状态位/移速与自身战斗面板增量同步推送
+  MsgMapSkillStatePush = 276;       // 自身技能冷却与充能状态变化推送
 
   // ==================== 背包、装备、技能、商店与 GM (300~399) ====================
   MsgBagSwapPosReq = 301;    // 背包道具交换格位请求
@@ -88,6 +93,12 @@ enum MsgId {
   MsgShopBuyResp = 316;      // NPC 商店购买物品响应
   MsgGmCommandReq = 317;     // 执行调试 GM 指令请求
   MsgGmCommandResp = 318;    // 执行调试 GM 指令响应
+  MsgSkillTogglePassiveReq = 319; // 开启/关闭被动或光环技能请求
+  MsgSkillTogglePassiveResp = 320;// 开启/关闭被动或光环技能响应
+  MsgSkillEquipBatchReq = 321;    // 批量保存快捷技能栏请求
+  MsgSkillEquipBatchResp = 322;   // 批量保存快捷技能栏响应
+  MsgGmListReq = 323;             // 拉取分类 GM 命令列表请求
+  MsgGmListResp = 324;            // 拉取分类 GM 命令列表响应
 
   // ==================== 多频道聊天与跑马灯公告 (400~499) ====================
   MsgChatSendReq = 401;    // 发送聊天消息请求

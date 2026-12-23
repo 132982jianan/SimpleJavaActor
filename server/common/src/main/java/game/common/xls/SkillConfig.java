@@ -15,19 +15,44 @@ import com.google.gson.JsonObject;
 
 
 /**
- * 战法道技能配置表
+ * 六职业技能配置表
  */
 public final class SkillConfig extends AbstractBean {
     public SkillConfig(JsonObject _buf) { 
         id = _buf.get("id").getAsInt();
         name = _buf.get("name").getAsString();
-        cd = _buf.get("cd").getAsInt();
-        damage = _buf.get("damage").getAsInt();
-        targetType = _buf.get("targetType").getAsInt();
-        targetDistance = _buf.get("targetDistance").getAsInt();
-        mpCost = _buf.get("mpCost").getAsInt();
-        range = _buf.get("range").getAsInt();
         desc = _buf.get("desc").getAsString();
+        icon = _buf.get("icon").getAsString();
+        category = _buf.get("category").getAsInt();
+        heroId = _buf.get("heroId").getAsInt();
+        fxType = _buf.get("fxType").getAsString();
+        cdMs = _buf.get("cdMs").getAsInt();
+        gcdMs = _buf.get("gcdMs").getAsInt();
+        maxCharges = _buf.get("maxCharges").getAsInt();
+        chargeRecoverMs = _buf.get("chargeRecoverMs").getAsInt();
+        mpCost = _buf.get("mpCost").getAsInt();
+        hpCostPct = _buf.get("hpCostPct").getAsInt();
+        comboNextSkillId = _buf.get("comboNextSkillId").getAsInt();
+        comboWindowMs = _buf.get("comboWindowMs").getAsInt();
+        releaseType = _buf.get("releaseType").getAsInt();
+        castRange = _buf.get("castRange").getAsInt();
+        allowInSilence = _buf.get("allowInSilence").getAsBoolean();
+        allowInStun = _buf.get("allowInStun").getAsBoolean();
+        selectShape = _buf.get("selectShape").getAsInt();
+        { com.google.gson.JsonArray _json0_ = _buf.get("shapeParams").getAsJsonArray(); shapeParams = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  shapeParams.add(_v0); }   }
+        targetFaction = _buf.get("targetFaction").getAsInt();
+        maxTargets = _buf.get("maxTargets").getAsInt();
+        actionTimeMs = _buf.get("actionTimeMs").getAsInt();
+        flySpeed = _buf.get("flySpeed").getAsInt();
+        channelDurationMs = _buf.get("channelDurationMs").getAsInt();
+        channelTickMs = _buf.get("channelTickMs").getAsInt();
+        interruptByMove = _buf.get("interruptByMove").getAsBoolean();
+        interruptByControl = _buf.get("interruptByControl").getAsBoolean();
+        { com.google.gson.JsonArray _json0_ = _buf.get("selfEffects").getAsJsonArray(); selfEffects = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  selfEffects.add(_v0); }   }
+        { com.google.gson.JsonArray _json0_ = _buf.get("selfBuffs").getAsJsonArray(); selfBuffs = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  selfBuffs.add(_v0); }   }
+        { com.google.gson.JsonArray _json0_ = _buf.get("targetEffects").getAsJsonArray(); targetEffects = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  targetEffects.add(_v0); }   }
+        { com.google.gson.JsonArray _json0_ = _buf.get("targetBuffs").getAsJsonArray(); targetBuffs = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  targetBuffs.add(_v0); }   }
+        { com.google.gson.JsonArray _json0_ = _buf.get("passiveBuffs").getAsJsonArray(); passiveBuffs = new java.util.ArrayList<Integer>(_json0_.size()); for(JsonElement _e0 : _json0_) { int _v0;  _v0 = _e0.getAsInt();  passiveBuffs.add(_v0); }   }
     }
 
     public static SkillConfig deserialize(JsonObject _buf) {
@@ -43,33 +68,133 @@ public final class SkillConfig extends AbstractBean {
      */
     public final String name;
     /**
-     * 冷却(秒)
+     * 技能说明
      */
-    public final int cd;
+    public final String desc;
     /**
-     * 附加威力
+     * 图标色
      */
-    public final int damage;
+    public final String icon;
     /**
-     * 目标类型(1自身2地面3友方4敌方)
+     * 分类(1普攻2主动3被动4光环5连招子段)
      */
-    public final int targetType;
+    public final int category;
     /**
-     * 施法距离
+     * 所属职业(0怪物/召唤物)
      */
-    public final int targetDistance;
+    public final int heroId;
+    /**
+     * 前端特效类型
+     */
+    public final String fxType;
+    /**
+     * 冷却(毫秒)
+     */
+    public final int cdMs;
+    /**
+     * 公共冷却(毫秒)
+     */
+    public final int gcdMs;
+    /**
+     * 最大充能层数
+     */
+    public final int maxCharges;
+    /**
+     * 充能恢复(毫秒)
+     */
+    public final int chargeRecoverMs;
     /**
      * 耗蓝
      */
     public final int mpCost;
     /**
-     * 作用半径
+     * 耗血千分比
      */
-    public final int range;
+    public final int hpCostPct;
     /**
-     * 技能说明
+     * 连招下一段技能
      */
-    public final String desc;
+    public final int comboNextSkillId;
+    /**
+     * 连招窗口(毫秒)
+     */
+    public final int comboWindowMs;
+    /**
+     * 释放方式(1自身2单体3地面4方向)
+     */
+    public final int releaseType;
+    /**
+     * 施法距离
+     */
+    public final int castRange;
+    /**
+     * 沉默可放
+     */
+    public final boolean allowInSilence;
+    /**
+     * 眩晕可放
+     */
+    public final boolean allowInStun;
+    /**
+     * 选目标形状(1自身2单体3自身圆4目标圆5扇形6直线7环形8链式)
+     */
+    public final int selectShape;
+    /**
+     * 形状参数
+     */
+    public final java.util.ArrayList<Integer> shapeParams;
+    /**
+     * 阵营(1敌2友3队友4自身)
+     */
+    public final int targetFaction;
+    /**
+     * 最大目标数
+     */
+    public final int maxTargets;
+    /**
+     * 前摇(毫秒)
+     */
+    public final int actionTimeMs;
+    /**
+     * 弹道速度(像素/秒)
+     */
+    public final int flySpeed;
+    /**
+     * 引导时长(毫秒)
+     */
+    public final int channelDurationMs;
+    /**
+     * 引导间隔(毫秒)
+     */
+    public final int channelTickMs;
+    /**
+     * 移动打断
+     */
+    public final boolean interruptByMove;
+    /**
+     * 被控打断
+     */
+    public final boolean interruptByControl;
+    /**
+     * 自身效果
+     */
+    public final java.util.ArrayList<Integer> selfEffects;
+    /**
+     * 自身Buff
+     */
+    public final java.util.ArrayList<Integer> selfBuffs;
+    /**
+     * 目标效果
+     */
+    public final java.util.ArrayList<Integer> targetEffects;
+    /**
+     * 目标Buff
+     */
+    public final java.util.ArrayList<Integer> targetBuffs;
+    /**
+     * 被动Buff
+     */
+    public final java.util.ArrayList<Integer> passiveBuffs;
 
     public static final int __ID__ = -844226349;
     
@@ -81,13 +206,38 @@ public final class SkillConfig extends AbstractBean {
         return "{ "
         + "id:" + id + ","
         + "name:" + name + ","
-        + "cd:" + cd + ","
-        + "damage:" + damage + ","
-        + "targetType:" + targetType + ","
-        + "targetDistance:" + targetDistance + ","
-        + "mpCost:" + mpCost + ","
-        + "range:" + range + ","
         + "desc:" + desc + ","
+        + "icon:" + icon + ","
+        + "category:" + category + ","
+        + "heroId:" + heroId + ","
+        + "fxType:" + fxType + ","
+        + "cdMs:" + cdMs + ","
+        + "gcdMs:" + gcdMs + ","
+        + "maxCharges:" + maxCharges + ","
+        + "chargeRecoverMs:" + chargeRecoverMs + ","
+        + "mpCost:" + mpCost + ","
+        + "hpCostPct:" + hpCostPct + ","
+        + "comboNextSkillId:" + comboNextSkillId + ","
+        + "comboWindowMs:" + comboWindowMs + ","
+        + "releaseType:" + releaseType + ","
+        + "castRange:" + castRange + ","
+        + "allowInSilence:" + allowInSilence + ","
+        + "allowInStun:" + allowInStun + ","
+        + "selectShape:" + selectShape + ","
+        + "shapeParams:" + shapeParams + ","
+        + "targetFaction:" + targetFaction + ","
+        + "maxTargets:" + maxTargets + ","
+        + "actionTimeMs:" + actionTimeMs + ","
+        + "flySpeed:" + flySpeed + ","
+        + "channelDurationMs:" + channelDurationMs + ","
+        + "channelTickMs:" + channelTickMs + ","
+        + "interruptByMove:" + interruptByMove + ","
+        + "interruptByControl:" + interruptByControl + ","
+        + "selfEffects:" + selfEffects + ","
+        + "selfBuffs:" + selfBuffs + ","
+        + "targetEffects:" + targetEffects + ","
+        + "targetBuffs:" + targetBuffs + ","
+        + "passiveBuffs:" + passiveBuffs + ","
         + "}";
     }
 }

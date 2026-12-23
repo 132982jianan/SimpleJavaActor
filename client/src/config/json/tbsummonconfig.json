@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "name": "烈焰神兽",
+    "inheritHpPct": 800,
+    "inheritAtkPct": 600,
+    "baseSpeed": 260,
+    "attackRange": 140,
+    "skills": [
+      9001
+    ],
+    "durationMs": 30000,
+    "maxCount": 1
+  }
+]

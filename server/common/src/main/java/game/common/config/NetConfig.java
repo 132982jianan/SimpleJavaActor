@@ -10,10 +10,16 @@ import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /*
  功能：节点网络与端口基准配置，按节点类型、serverType 与 --id 自增端口。
  */
+@Getter
+@Setter
+@NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class NetConfig {
     private String privateIpEnv = "RPC_CONFIG_PRIVATE_IP";
@@ -28,105 +34,6 @@ public class NetConfig {
     private int centerRpcBasePort = 21300;
     private int insightHttpBasePort = 20900;
     private int insightRpcBasePort = 21500;
-
-    public NetConfig() {
-    }
-
-    public String getPrivateIpEnv() {
-        return privateIpEnv;
-    }
-
-    public void setPrivateIpEnv(String privateIpEnv) {
-        this.privateIpEnv = privateIpEnv;
-    }
-
-    public String getPublicIpEnv() {
-        return publicIpEnv;
-    }
-
-    public void setPublicIpEnv(String publicIpEnv) {
-        this.publicIpEnv = publicIpEnv;
-    }
-
-    public String getPortOffsetEnv() {
-        return portOffsetEnv;
-    }
-
-    public void setPortOffsetEnv(String portOffsetEnv) {
-        this.portOffsetEnv = portOffsetEnv;
-    }
-
-    public int getPortalHttpBasePort() {
-        return portalHttpBasePort;
-    }
-
-    public void setPortalHttpBasePort(int portalHttpBasePort) {
-        this.portalHttpBasePort = portalHttpBasePort;
-    }
-
-    public int getPortalRpcBasePort() {
-        return portalRpcBasePort;
-    }
-
-    public void setPortalRpcBasePort(int portalRpcBasePort) {
-        this.portalRpcBasePort = portalRpcBasePort;
-    }
-
-    public int getGameWsBasePort() {
-        return gameWsBasePort;
-    }
-
-    public void setGameWsBasePort(int gameWsBasePort) {
-        this.gameWsBasePort = gameWsBasePort;
-    }
-
-    public int getGameRpcBasePort() {
-        return gameRpcBasePort;
-    }
-
-    public void setGameRpcBasePort(int gameRpcBasePort) {
-        this.gameRpcBasePort = gameRpcBasePort;
-    }
-
-    public int getCrossGameWsBasePort() {
-        return crossGameWsBasePort;
-    }
-
-    public void setCrossGameWsBasePort(int crossGameWsBasePort) {
-        this.crossGameWsBasePort = crossGameWsBasePort;
-    }
-
-    public int getCrossGameRpcBasePort() {
-        return crossGameRpcBasePort;
-    }
-
-    public void setCrossGameRpcBasePort(int crossGameRpcBasePort) {
-        this.crossGameRpcBasePort = crossGameRpcBasePort;
-    }
-
-    public int getCenterRpcBasePort() {
-        return centerRpcBasePort;
-    }
-
-    public void setCenterRpcBasePort(int centerRpcBasePort) {
-        this.centerRpcBasePort = centerRpcBasePort;
-    }
-
-    public int getInsightHttpBasePort() {
-        return insightHttpBasePort;
-    }
-
-    public void setInsightHttpBasePort(int insightHttpBasePort) {
-        this.insightHttpBasePort = insightHttpBasePort;
-    }
-
-    public int getInsightRpcBasePort() {
-        return insightRpcBasePort;
-    }
-
-    public void setInsightRpcBasePort(int insightRpcBasePort) {
-        this.insightRpcBasePort = insightRpcBasePort;
-    }
 
     public String resolvePrivateIp() {
         String fromEnv = System.getenv(privateIpEnv);

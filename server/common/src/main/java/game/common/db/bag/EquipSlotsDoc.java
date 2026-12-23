@@ -1,68 +1,26 @@
 package game.common.db.bag;
 
 import game.proto.EquipSlots;
-import java.util.Objects;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /*
  功能：角色 5 槽装备内嵌文档（武器/物抗/魔抗/血上限/蓝上限）。
  */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode
 public final class EquipSlotsDoc {
     private int weapon;
     private int armorPhysical;
     private int armorMagic;
     private int hpAdd;
     private int mpAdd;
-
-    public EquipSlotsDoc() {
-    }
-
-    public EquipSlotsDoc(int weapon, int armorPhysical, int armorMagic, int hpAdd, int mpAdd) {
-        this.weapon = weapon;
-        this.armorPhysical = armorPhysical;
-        this.armorMagic = armorMagic;
-        this.hpAdd = hpAdd;
-        this.mpAdd = mpAdd;
-    }
-
-    public int getWeapon() {
-        return weapon;
-    }
-
-    public void setWeapon(int weapon) {
-        this.weapon = weapon;
-    }
-
-    public int getArmorPhysical() {
-        return armorPhysical;
-    }
-
-    public void setArmorPhysical(int armorPhysical) {
-        this.armorPhysical = armorPhysical;
-    }
-
-    public int getArmorMagic() {
-        return armorMagic;
-    }
-
-    public void setArmorMagic(int armorMagic) {
-        this.armorMagic = armorMagic;
-    }
-
-    public int getHpAdd() {
-        return hpAdd;
-    }
-
-    public void setHpAdd(int hpAdd) {
-        this.hpAdd = hpAdd;
-    }
-
-    public int getMpAdd() {
-        return mpAdd;
-    }
-
-    public void setMpAdd(int mpAdd) {
-        this.mpAdd = mpAdd;
-    }
 
     public int getByType(int itemType) {
         return switch (itemType) {
@@ -99,25 +57,5 @@ public final class EquipSlotsDoc {
                 .setHpAdd(hpAdd)
                 .setMpAdd(mpAdd)
                 .build();
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof EquipSlotsDoc that)) {
-            return false;
-        }
-        return weapon == that.weapon
-                && armorPhysical == that.armorPhysical
-                && armorMagic == that.armorMagic
-                && hpAdd == that.hpAdd
-                && mpAdd == that.mpAdd;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(weapon, armorPhysical, armorMagic, hpAdd, mpAdd);
     }
 }

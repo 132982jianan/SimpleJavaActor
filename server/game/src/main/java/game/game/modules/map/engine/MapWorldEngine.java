@@ -1,11 +1,15 @@
 package game.game.modules.map.engine;
 
+import game.game.modules.map.engine.event.CombatEventBus;
 import game.game.modules.map.engine.module.AbsMapModule;
 import game.game.modules.map.engine.module.MapModAoi;
+import game.game.modules.map.engine.module.MapModBuff;
 import game.game.modules.map.engine.module.MapModCombat;
 import game.game.modules.map.engine.module.MapModCopy;
 import game.game.modules.map.engine.module.MapModMonster;
 import game.game.modules.map.engine.module.MapModObjs;
+import game.game.modules.map.engine.module.MapModTraining;
+import game.game.modules.map.engine.scheduler.SceneScheduler;
 import game.common.modules.account.config.AccountConfigModule;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.time.GameClock;
@@ -18,6 +22,8 @@ import game.proto.MapInspectPlayerResp;
 import game.proto.MapMovePush;
 import game.proto.MapPoint;
 import game.rpc.proto.GameMapCallbackAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorMoveAsk;
 import game.rpc.proto.MapActorPickItemAnswer;
 import game.rpc.proto.MapActorRespawnAnswer;
@@ -25,10 +31,12 @@ import game.rpc.proto.MapActorUsePotionAnswer;
 import game.rpc.proto.MapActorUseSkillAnswer;
 import game.rpc.proto.MapActorUseSkillAsk;
 import game.rpc.proto.MapPlayerInit;
+import game.rpc.proto.SavedBuffInfo;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.Getter;
 
 /*
  功能：传奇单图核心场景引擎（由单个 MapActor 虚拟线程串行独占驱动，采用组件式架构按需装配 MapModObjs/MapModAoi/MapModCombat/MapModMonster/MapModCopy）。
@@ -48,31 +56,51 @@ public final class MapWorldEngine {
     public static final int CALLBACK_BOSS_REWARD_MAIL = 6;
 
     // 地图配置表 ID（如 1=比奇城 2=盟重荒野 3=魔龙巢穴 4=沙巴克跨服秘境）
+    @Getter
     private final int mapId;
     // 全局唯一地图实例索引（静态公共分线按编码规则生成，动态副本由发号器分配）
+    @Getter
     private final long mapIndex;
     // 静态公共地图分线编号（动态副本固定为 0）
+    @Getter
     private final int lineId;
     // 是否为动态副本场景
+    @Getter
     private final boolean copyMap;
     // 是否为跨服场景
+    @Getter
     private final boolean crossMap;
     // 场景下行消息与结算回调传输通道（本服直投或跨服 gRPC）
+    @Getter
     private final IMapTransport transport;
 
-    // 已装配的场景组件有序列表（按装配顺序驱动初始化、入离图事件与 200ms Tick）
+    // 场景内单线程高精度优先队列调度器（50ms 心跳驱动）
+    @Getter
+    private final SceneScheduler scheduler = new SceneScheduler();
+    // 场景内同步战斗事件总线（服务被动与 Buff 触发器）
+    @Getter
+    private final CombatEventBus eventBus = new CombatEventBus();
+
+    // 已装配的场景组件有序列表（按装配顺序驱动初始化、入离图事件与 50ms Tick）
     private final List<AbsMapModule> modules = new ArrayList<>();
-    // 组件类型到组件实例的映射表（用于按需获取可选组件，如 MapModCopy）
+    // 组件类型到组件实例的映射表（用于按需获取可选组件，如 MapModCopy / MapModTraining）
     private final Map<Class<? extends AbsMapModule>, AbsMapModule> moduleClass2ModuleMap = new HashMap<>();
 
-    // 实体与对象索引管理组件（实体 ID 分配、玩家/怪物/掉落物生命周期）
+    // 实体与对象索引管理组件（实体 ID 分配、玩家/怪物/召唤物/木桩/掉落物生命周期）
+    @Getter
     private final MapModObjs modObjs;
     // 视野 AOI 与行走网格寻路组件
+    @Getter
     private final MapModAoi modAoi;
-    // 战斗技能、Buff 与持续 DOT 区域组件
+    // 战斗技能、效果引擎、持续区域、陷阱与召唤物协调组件
+    @Getter
     private final MapModCombat modCombat;
     // 怪物刷新、AI 状态机与世界 Boss 组件
+    @Getter
     private final MapModMonster modMonster;
+    // 场景级 Buff 与属性增量批量同步组件（放于末尾确保每帧 Tick 统一刷新脏同步）
+    @Getter
+    private final MapModBuff modBuff;
 
     public MapWorldEngine(
             int mapId,
@@ -114,14 +142,16 @@ public final class MapWorldEngine {
         this.crossMap = crossMap;
         this.transport = transport;
 
-        // 2. 按依赖顺序装配核心场景组件，副本场景额外按需挂载 MapModCopy 组件
+        // 2. 按依赖顺序装配核心场景组件，副本场景额外按需挂载 MapModCopy，MapModBuff 放末尾统一刷新脏同步
         this.modObjs = registerModule(new MapModObjs(this));
         this.modAoi = registerModule(new MapModAoi(this, mapConfig.gridFile));
         this.modCombat = registerModule(new MapModCombat(this));
         this.modMonster = registerModule(new MapModMonster(this));
+        registerModule(new MapModTraining(this));
         if (copyMap) {
             registerModule(new MapModCopy(this, allowedRoleIds));
         }
+        this.modBuff = registerModule(new MapModBuff(this));
 
         // 3. 依次执行全部已装配组件的初始化钩子并上报初始分线状态
         long nowMillis = GameClock.nowMillis();
@@ -146,76 +176,6 @@ public final class MapWorldEngine {
     @SuppressWarnings("unchecked")
     public <T extends AbsMapModule> T getModule(Class<T> moduleClass) {
         return (T) moduleClass2ModuleMap.get(moduleClass);
-    }
-
-    /*
-     功能：获取地图配置 ID。
-     */
-    public int getMapId() {
-        return mapId;
-    }
-
-    /*
-     功能：获取地图实例索引。
-     */
-    public long getMapIndex() {
-        return mapIndex;
-    }
-
-    /*
-     功能：获取分线编号（动态副本为 0）。
-     */
-    public int getLineId() {
-        return lineId;
-    }
-
-    /*
-     功能：判断当前场景是否为动态副本。
-     */
-    public boolean isCopyMap() {
-        return copyMap;
-    }
-
-    /*
-     功能：判断当前场景是否为跨服地图。
-     */
-    public boolean isCrossMap() {
-        return crossMap;
-    }
-
-    /*
-     功能：获取场景下行通信传输通道。
-     */
-    public IMapTransport getTransport() {
-        return transport;
-    }
-
-    /*
-     功能：获取场景实体与对象管理组件。
-     */
-    public MapModObjs getModObjs() {
-        return modObjs;
-    }
-
-    /*
-     功能：获取场景 AOI 视野与网格寻路组件。
-     */
-    public MapModAoi getModAoi() {
-        return modAoi;
-    }
-
-    /*
-     功能：获取场景战斗与技能组件。
-     */
-    public MapModCombat getModCombat() {
-        return modCombat;
-    }
-
-    /*
-     功能：获取场景怪物与世界 Boss 组件。
-     */
-    public MapModMonster getModMonster() {
-        return modMonster;
     }
 
     /*
@@ -326,7 +286,7 @@ public final class MapWorldEngine {
      功能：处理玩家在场景内寻路移动并向 AOI 广播最新路径。
      */
     public ErrorCode movePlayer(MapActorMoveAsk mapActorMoveAsk) {
-        // 1. 校验玩家在图内、存活且未处于眩晕控制状态
+        // 1. 校验玩家在图内、存活且未处于眩晕或定身控制状态
         MapPlayerEntity player = modObjs.getPlayer(mapActorMoveAsk.getRoleId());
         if (player == null) {
             return ErrorCode.MapNotFound;
@@ -334,10 +294,14 @@ public final class MapWorldEngine {
         if (player.isDead()) {
             return ErrorCode.MapRoleDead;
         }
-        long nowMillis = GameClock.nowMillis();
-        if (player.isStunned(nowMillis)) {
+        if (player.isStunned()) {
             return ErrorCode.MapRoleStunned;
         }
+        if (player.isRooted()) {
+            return ErrorCode.MapRoleRooted;
+        }
+        long nowMillis = GameClock.nowMillis();
+        modCombat.interruptCastOnMove(player);
 
         // 2. 钳制当前坐标与路径拐点，更新玩家位置、路径队列与灯塔 AOI
         int clampedX = modAoi.clampX(mapActorMoveAsk.getX());
@@ -370,6 +334,20 @@ public final class MapWorldEngine {
      */
     public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk mapActorUseSkillAsk) {
         return modCombat.useSkill(mapActorUseSkillAsk);
+    }
+
+    /*
+     功能：委托战斗组件主动取消当前引导或前摇施法。
+     */
+    public ErrorCode interruptSkill(long roleId) {
+        return modCombat.interruptPlayerSkill(roleId);
+    }
+
+    /*
+     功能：委托战斗组件在地图虚拟线程内串行执行战斗类 GM 操作。
+     */
+    public MapActorGmCombatAnswer executeGmCombat(MapActorGmCombatAsk ask) {
+        return modCombat.executeGmCombat(ask);
     }
 
     /*
@@ -439,8 +417,10 @@ public final class MapWorldEngine {
             return false;
         }
 
-        // 2. 应用最新属性外观快照并向 AOI 广播状态更新
+        // 2. 应用最新属性外观快照、重算被动/光环挂载并向 AOI 广播状态更新
         player.applyInit(mapPlayerInit, false);
+        modBuff.syncPlayerPassiveBuffs(player, GameClock.nowMillis());
+        modBuff.flushDirtySyncs();
         modAoi.broadcastEntityStat(player);
         return true;
     }
@@ -492,16 +472,17 @@ public final class MapWorldEngine {
     }
 
     /*
-     功能：单图 200ms 心跳驱动，依次触发全部已装配场景组件的 onTick 逻辑。
+     功能：单图 50ms 心跳驱动，先推进高精度战斗调度器，再依次触发全部已装配场景组件的 onTick 逻辑。
      */
     public void tick(long nowMillis, int deltaMillis) {
+        scheduler.tick(nowMillis);
         for (AbsMapModule module : modules) {
             module.onTick(nowMillis, deltaMillis);
         }
     }
 
     /*
-     功能：将玩家最新坐标与血蓝状态回传至所属 Game 服。
+     功能：将玩家最新坐标、血蓝状态及离图长效持久化 Buff 回传至所属 Game 服。
      */
     public void syncPlayerStateToGame(MapPlayerEntity player, long nowMillis, boolean force) {
         // 1. 非强制同步且无脏变更时跳过，否则刷新同步时间戳
@@ -510,8 +491,8 @@ public final class MapWorldEngine {
         }
         player.markSynced(nowMillis);
 
-        // 2. 通过传输层回调将坐标与实时血蓝回传至玩家所属 Game 服
-        transport.sendCallback(player.getSectorId(), GameMapCallbackAsk.newBuilder()
+        // 2. 通过传输层回调将坐标、实时血蓝（强制同步时附带长效持久化 Buff）回传至玩家所属 Game 服
+        GameMapCallbackAsk.Builder builder = GameMapCallbackAsk.newBuilder()
                 .setRoleId(player.getRoleId())
                 .setCallbackType(CALLBACK_SYNC_STATE)
                 .setMapId(mapId)
@@ -520,8 +501,12 @@ public final class MapWorldEngine {
                 .setX((int) Math.round(player.getX()))
                 .setY((int) Math.round(player.getY()))
                 .setHp(player.getHp())
-                .setMp(player.getMp())
-                .build());
+                .setMp(player.getMp());
+        if (force) {
+            List<SavedBuffInfo> savedBuffs = player.getBuffs().exportPersistentBuffs(nowMillis);
+            builder.setSavedBuffsValid(true).addAllSavedBuffs(savedBuffs);
+        }
+        transport.sendCallback(player.getSectorId(), builder.build());
     }
 
     /*

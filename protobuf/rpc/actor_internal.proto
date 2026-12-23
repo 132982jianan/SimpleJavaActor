@@ -219,6 +219,8 @@ message GameMapCallbackAsk {
   string mailTitle = 17;      // 奖励邮件标题
   string mailContent = 18;    // 奖励邮件正文
   int64 mailGold = 19;        // 奖励邮件金币
+  repeated SavedBuffInfo savedBuffs = 20;// 离图时导出的长效持久化 Buff（仅 savedBuffsValid=true 时有效）
+  bool savedBuffsValid = 21;  // 是否携带有效的长效 Buff 快照（离图强制同步时为 true）
 }
 message GameMapCallbackAnswer {
   bool ok = 1; // 是否处理成功
@@ -247,6 +249,18 @@ message MapPlayerInit {
   proto.EquipSlots equip = 17;  // 装备详情
   int32 equippedTitleId = 18;   // 佩戴称号 ID
   int64 teamId = 19;            // 当前队伍 ID
+  repeated int32 learnedSkills = 20;    // 已学技能（用于挂载被动/光环）
+  repeated int32 disabledPassives = 21; // 手动关闭的被动/光环技能 ID
+  repeated SavedBuffInfo savedBuffs = 22;// 进图时需恢复的长效持久化 Buff
+}
+
+// 长效持久化 Buff 快照
+message SavedBuffInfo {
+  int32 buffConfigId = 1;  // Buff 配置 ID
+  int32 layer = 2;         // 层数
+  int64 remainMillis = 3;  // 剩余时长（离线不倒计时时有效）
+  int64 expireAtMillis = 4;// 到期时间戳（离线继续倒计时时有效，0 为永久）
+  int64 sourceRoleId = 5;  // 施加者角色 ID
 }
 
 message MapActorInitAsk {
@@ -308,8 +322,32 @@ message MapActorUseSkillAsk {
   int32 y = 6;              // 地面目标 Y
 }
 message MapActorUseSkillAnswer {
+  proto.ErrorCode code = 1;         // 错误码
+  int64 cdEndMillis = 2;            // 技能冷却结束时间戳
+  int32 chargesLeft = 3;            // 剩余充能层数
+  int64 chargeRecoverEndMillis = 4; // 下一层充能恢复时间戳
+  int32 comboNextSkillId = 5;       // 连招下一段技能 ID
+  int64 comboExpireAtMillis = 6;    // 连招窗口失效时间戳
+  int32 castSkillId = 7;            // 实际释放的技能 ID
+}
+
+message MapActorInterruptSkillAsk {
+  int64 mapIndex = 1; // 地图实例 ID
+  int64 roleId = 2;   // 角色 ID
+}
+message MapActorInterruptSkillAnswer {
   proto.ErrorCode code = 1; // 错误码
-  int64 cdEndMillis = 2;    // 技能冷却结束时间戳
+}
+
+message MapActorGmCombatAsk {
+  int64 mapIndex = 1;       // 地图实例 ID
+  int64 roleId = 2;         // 执行 GM 的角色 ID
+  string op = 3;            // 操作（resetcd/full/addbuff/delbuff/stats/dummy/dps）
+  repeated string args = 4; // 参数列表
+}
+message MapActorGmCombatAnswer {
+  bool ok = 1;        // 是否执行成功
+  string message = 2; // 反馈信息
 }
 
 message MapActorPickItemAsk {
@@ -391,7 +429,7 @@ message MapActorGmSpawnBossAnswer {
 
 message MapActorTickAsk {
   int64 nowMillis = 1; // 本帧逻辑时间戳（毫秒）
-  int32 dtMillis = 2;  // 帧间隔毫秒数（200ms）
+  int32 dtMillis = 2;  // 帧间隔毫秒数（50ms）
 }
 message MapActorTickAnswer {
   bool ok = 1; // 是否完成本帧 Tick

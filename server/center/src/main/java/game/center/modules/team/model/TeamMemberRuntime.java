@@ -1,98 +1,30 @@
 package game.center.modules.team.model;
 
 import game.proto.TeamMemberInfo;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 
 /*
  功能：跨服队伍单成员内存模型。
  */
+@Getter
+@AllArgsConstructor
 public final class TeamMemberRuntime {
     private final long roleId;
     private final int sectorId;
     private final String nickname;
     private final int heroId;
+    @Setter
     private int level;
+    @Setter
     private int power;
+    @Setter
     private int mapId;
+    @Setter
     private int lineId;
+    @Setter
     private boolean online;
-
-    public TeamMemberRuntime(
-            long roleId,
-            int sectorId,
-            String nickname,
-            int heroId,
-            int level,
-            int power,
-            int mapId,
-            int lineId,
-            boolean online
-    ) {
-        this.roleId = roleId;
-        this.sectorId = sectorId;
-        this.nickname = nickname;
-        this.heroId = heroId;
-        this.level = level;
-        this.power = power;
-        this.mapId = mapId;
-        this.lineId = lineId;
-        this.online = online;
-    }
-
-    public long getRoleId() {
-        return roleId;
-    }
-
-    public int getSectorId() {
-        return sectorId;
-    }
-
-    public String getNickname() {
-        return nickname;
-    }
-
-    public int getHeroId() {
-        return heroId;
-    }
-
-    public int getLevel() {
-        return level;
-    }
-
-    public void setLevel(int level) {
-        this.level = level;
-    }
-
-    public int getPower() {
-        return power;
-    }
-
-    public void setPower(int power) {
-        this.power = power;
-    }
-
-    public int getMapId() {
-        return mapId;
-    }
-
-    public void setMapId(int mapId) {
-        this.mapId = mapId;
-    }
-
-    public int getLineId() {
-        return lineId;
-    }
-
-    public void setLineId(int lineId) {
-        this.lineId = lineId;
-    }
-
-    public boolean isOnline() {
-        return online;
-    }
-
-    public void setOnline(boolean online) {
-        this.online = online;
-    }
 
     public TeamMemberInfo toProto() {
         return TeamMemberInfo.newBuilder()

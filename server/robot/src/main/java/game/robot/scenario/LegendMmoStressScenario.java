@@ -145,7 +145,7 @@ public final class LegendMmoStressScenario {
             AtomicBoolean running,
             long deadlineMillis
     ) {
-        int heroId = ((index - 1) % 3) + 1;
+        int heroId = ((index - 1) % 6) + 1;
         RobotSessionState sessionState = new RobotSessionState(loginName, heroId);
         AtomicLong loginStartMillis = new AtomicLong(System.currentTimeMillis());
         AtomicLong lastSkillSentMillis = new AtomicLong(0L);
@@ -196,7 +196,7 @@ public final class LegendMmoStressScenario {
             );
             readyFuture.get(15, TimeUnit.SECONDS);
 
-            int baseSkillId = heroId == 1 ? 1001 : (heroId == 2 ? 1101 : 1201);
+            int baseSkillId = 1001 + (heroId - 1) * 100;
             int step = 0;
 
             while (running.get() && System.currentTimeMillis() < deadlineMillis

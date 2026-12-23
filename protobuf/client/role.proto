@@ -59,13 +59,33 @@ message SkillLearnResp {
   int32 skillId = 2;  // 学习成功的技能 ID
 }
 
-// 装配已学技能到快捷技能栏（0~3）
+// 装配已学技能到快捷技能栏（0~5）
 message SkillEquipReq {
   int32 skillId = 1;   // 技能配置 ID
-  int32 slotIndex = 2; // 快捷栏槽位（0~3）
+  int32 slotIndex = 2; // 快捷栏槽位（0~5）
 }
 message SkillEquipResp {
   ErrorCode code = 1; // 错误码
+}
+
+// 批量保存 6 槽快捷技能栏
+message SkillEquipBatchReq {
+  repeated int32 skillSlots = 1; // 快捷栏技能 ID 列表（按槽位顺序，0 表示空）
+}
+message SkillEquipBatchResp {
+  ErrorCode code = 1;            // 错误码
+  repeated int32 skillSlots = 2; // 保存后的快捷栏
+}
+
+// 开启/关闭被动或光环技能
+message SkillTogglePassiveReq {
+  int32 skillId = 1; // 被动或光环技能 ID
+  bool enable = 2;   // true=开启 false=关闭
+}
+message SkillTogglePassiveResp {
+  ErrorCode code = 1; // 错误码
+  int32 skillId = 2;  // 技能 ID
+  bool enable = 3;    // 当前是否开启
 }
 
 // NPC 商店购买物品
@@ -78,11 +98,31 @@ message ShopBuyResp {
   int64 goldLeft = 2; // 购买后剩余金币
 }
 
-// GM 调试指令（addgold / addexp / additem / spawnboss / mail）
+// GM 调试指令（首个词为中文命令名或英文别名，其余为空格分隔参数）
 message GmCommandReq {
-  string command = 1; // GM 指令文本
+  string command = 1; // GM 指令文本（如：添加Buff 2001 5 / addbuff 2001 5）
 }
 message GmCommandResp {
   ErrorCode code = 1; // 错误码
   string output = 2;  // 指令执行结果反馈
+  string help = 3;    // 失败时回传的命令帮助
+}
+
+// 拉取分类 GM 命令列表
+message GmListReq {
+}
+message GmListResp {
+  ErrorCode code = 1;                 // 错误码
+  repeated GmCommandInfo commands = 2;// 按分类与命令名排序的命令列表
+}
+
+//////////下面是一些结构//////////
+
+// GM 命令描述
+message GmCommandInfo {
+  string category = 1;  // 分类（战斗/养成/玩法/系统）
+  string name = 2;      // 中文命令名
+  string alias = 3;     // 英文别名
+  string help = 4;      // 三段式帮助说明
+  string paramHint = 5; // 参数示例（用于预填输入框）
 }

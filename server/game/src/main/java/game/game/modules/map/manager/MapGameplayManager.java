@@ -29,6 +29,8 @@ import game.proto.MapEnterReq;
 import game.proto.MapEnterResp;
 import game.proto.MapInspectPlayerReq;
 import game.proto.MapInspectPlayerResp;
+import game.proto.MapInterruptSkillReq;
+import game.proto.MapInterruptSkillResp;
 import game.proto.MapLineInfo;
 import game.proto.MapLineListReq;
 import game.proto.MapLineListResp;
@@ -60,8 +62,12 @@ import game.rpc.proto.GameMapCallbackAsk;
 import game.rpc.proto.GamePushPlayerAsk;
 import game.rpc.proto.MapActorEnterAnswer;
 import game.rpc.proto.MapActorEnterAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorInspectAnswer;
 import game.rpc.proto.MapActorInspectAsk;
+import game.rpc.proto.MapActorInterruptSkillAnswer;
+import game.rpc.proto.MapActorInterruptSkillAsk;
 import game.rpc.proto.MapActorMoveAnswer;
 import game.rpc.proto.MapActorMoveAsk;
 import game.rpc.proto.MapActorPickItemAnswer;
@@ -247,14 +253,48 @@ public final class MapGameplayManager implements IService {
                 .build();
         MapActorUseSkillAnswer mapActorUseSkillAnswer = mapActorManager.callMapActorUseSkill(mapActorUseSkillAsk);
 
-        // 2. 封装施法错误码与技能冷却时间回包客户端
+        // 2. 封装施法错误码、冷却、充能与连招窗口回包客户端
         MapUseSkillResp mapUseSkillResp = mapActorUseSkillAnswer != null
                 ? MapUseSkillResp.newBuilder()
                         .setCode(mapActorUseSkillAnswer.getCode())
                         .setCdEndMillis(mapActorUseSkillAnswer.getCdEndMillis())
+                        .setChargesLeft(mapActorUseSkillAnswer.getChargesLeft())
+                        .setChargeRecoverEndMillis(mapActorUseSkillAnswer.getChargeRecoverEndMillis())
+                        .setComboNextSkillId(mapActorUseSkillAnswer.getComboNextSkillId())
+                        .setComboExpireAtMillis(mapActorUseSkillAnswer.getComboExpireAtMillis())
+                        .setSkillId(mapUseSkillReq.getSkillId())
+                        .setCastSkillId(mapActorUseSkillAnswer.getCastSkillId())
                         .build()
                 : MapUseSkillResp.newBuilder().setCode(ErrorCode.MapNotFound).build();
         playerService.postToClient(player, mapUseSkillResp);
+    }
+
+    /*
+     功能：处理玩家主动取消当前引导或前摇施法。
+     */
+    public void handleMapInterruptSkill(PlayerActor playerActor, MapInterruptSkillReq mapInterruptSkillReq) {
+        Player player = playerActor.getState().getPlayer();
+        MapActorInterruptSkillAnswer answer = mapActorManager.callMapActorInterruptSkill(
+                MapActorInterruptSkillAsk.newBuilder()
+                        .setMapIndex(player.getCurrentMapIndex())
+                        .setRoleId(player.getPlayerId())
+                        .build()
+        );
+        ErrorCode code = answer != null ? answer.getCode() : ErrorCode.MapNotFound;
+        playerService.postToClient(player, MapInterruptSkillResp.newBuilder().setCode(code).build());
+    }
+
+    /*
+     功能：供战斗 GM 命令在玩家所在地图虚拟线程内串行执行调试操作。
+     */
+    public MapActorGmCombatAnswer executeGmCombat(PlayerActor playerActor, String op, List<String> args) {
+        Player player = playerActor.getState().getPlayer();
+        return mapActorManager.callMapActorGmCombat(MapActorGmCombatAsk.newBuilder()
+                .setMapIndex(player.getCurrentMapIndex())
+                .setRoleId(player.getPlayerId())
+                .setOp(op)
+                .addAllArgs(args != null ? args : List.of())
+                .build());
     }
 
     /*

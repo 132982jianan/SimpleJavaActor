@@ -15,7 +15,7 @@ import com.google.gson.JsonObject;
 
 
 /**
- * 战法道职业配置表
+ * 六职业配置表
  */
 public final class HeroConfig extends AbstractBean {
     public HeroConfig(JsonObject _buf) { 

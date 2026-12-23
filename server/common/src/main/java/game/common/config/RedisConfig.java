@@ -1,58 +1,24 @@
 package game.common.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /*
  功能：Redis 连接配置，支持环境变量覆盖。
  */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class RedisConfig {
     private String host = "redis";
     private int port = 36379;
     private String password = "redis_password";
     private int database = 0;
-
-    public RedisConfig() {
-    }
-
-    public RedisConfig(String host, int port, String password, int database) {
-        this.host = host;
-        this.port = port;
-        this.password = password;
-        this.database = database;
-    }
-
-    public String getHost() {
-        return host;
-    }
-
-    public void setHost(String host) {
-        this.host = host;
-    }
-
-    public int getPort() {
-        return port;
-    }
-
-    public void setPort(int port) {
-        this.port = port;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public int getDatabase() {
-        return database;
-    }
-
-    public void setDatabase(int database) {
-        this.database = database;
-    }
 
     public RedisConfig withEnvOverrides() {
         String envHost = System.getenv("REDIS_HOST");

@@ -5,25 +5,35 @@ import game.proto.MapLineLoad;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import lombok.Getter;
+import lombok.Setter;
 
 /*
  功能：单条静态分线运行时槽位（由 SubLineRegistry 统一加锁维护，带过期预占令牌防止 preEnterCounter 泄漏）。
  */
 public final class SubLineSlot {
     // 所属静态地图配置 ID
+    @Getter
     private final int mapId;
     // 当前分线编号（从 1 开始）
+    @Getter
     private final int lineId;
     // 分线对应的全局唯一地图实例索引
+    @Getter
     private final long mapIndex;
 
     // 当前分线生命周期状态（ACTIVE/CLOSING/CLOSED）
+    @Getter
+    @Setter
     private SubLineState state;
     // 分线激活创建时间戳（毫秒）
+    @Getter
     private long createdAtMillis;
     // 分线人数降为 0 的起始时间戳（毫秒）
+    @Getter
     private long emptySinceMillis;
     // 分线当前实际在线玩家人数
+    @Getter
     private int onlineCount;
 
     // 本分线地图是否配置了世界 Boss
@@ -47,42 +57,10 @@ public final class SubLineSlot {
         this.emptySinceMillis = nowMillis;
     }
 
-    public int getMapId() {
-        return mapId;
-    }
-
-    public int getLineId() {
-        return lineId;
-    }
-
-    public long getMapIndex() {
-        return mapIndex;
-    }
-
-    public SubLineState getState() {
-        return state;
-    }
-
-    public void setState(SubLineState state) {
-        this.state = state;
-    }
-
-    public long getCreatedAtMillis() {
-        return createdAtMillis;
-    }
-
     public void markActivated(long nowMillis) {
         this.state = SubLineState.ACTIVE;
         this.createdAtMillis = nowMillis;
         this.emptySinceMillis = nowMillis;
-    }
-
-    public long getEmptySinceMillis() {
-        return emptySinceMillis;
-    }
-
-    public int getOnlineCount() {
-        return onlineCount;
     }
 
     public void purgeExpiredReservations(long nowMillis) {

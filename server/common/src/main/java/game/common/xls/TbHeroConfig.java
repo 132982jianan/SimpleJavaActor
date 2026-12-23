@@ -14,7 +14,7 @@ import com.google.gson.JsonElement;
 
 
 /**
- * 战法道职业配置表
+ * 六职业配置表
  */
 public final class TbHeroConfig {
     private final java.util.HashMap<Integer, game.common.xls.HeroConfig> _dataMap;

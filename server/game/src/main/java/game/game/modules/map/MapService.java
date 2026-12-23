@@ -12,6 +12,7 @@ import game.proto.MapCopyMatchCancelReq;
 import game.proto.MapCopyMatchStartReq;
 import game.proto.MapEnterReq;
 import game.proto.MapInspectPlayerReq;
+import game.proto.MapInterruptSkillReq;
 import game.proto.MapLineInfo;
 import game.proto.MapLineListReq;
 import game.proto.MapMoveReq;
@@ -25,12 +26,16 @@ import game.rpc.proto.MapActorDropItemAnswer;
 import game.rpc.proto.MapActorDropItemAsk;
 import game.rpc.proto.MapActorEnterAnswer;
 import game.rpc.proto.MapActorEnterAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorGmSpawnBossAnswer;
 import game.rpc.proto.MapActorGmSpawnBossAsk;
 import game.rpc.proto.MapActorInitAnswer;
 import game.rpc.proto.MapActorInitAsk;
 import game.rpc.proto.MapActorInspectAnswer;
 import game.rpc.proto.MapActorInspectAsk;
+import game.rpc.proto.MapActorInterruptSkillAnswer;
+import game.rpc.proto.MapActorInterruptSkillAsk;
 import game.rpc.proto.MapActorLeaveAnswer;
 import game.rpc.proto.MapActorLeaveAsk;
 import game.rpc.proto.MapActorMoveAnswer;
@@ -111,10 +116,24 @@ public final class MapService implements IService {
     }
 
     /*
-     功能：处理玩家释放战法道技能。
+     功能：处理玩家释放职业技能。
      */
     public void handleMapUseSkill(PlayerActor playerActor, MapUseSkillReq mapUseSkillReq) {
         mapGameplayManager.handleMapUseSkill(playerActor, mapUseSkillReq);
+    }
+
+    /*
+     功能：处理玩家主动取消当前引导或前摇施法。
+     */
+    public void handleMapInterruptSkill(PlayerActor playerActor, MapInterruptSkillReq mapInterruptSkillReq) {
+        mapGameplayManager.handleMapInterruptSkill(playerActor, mapInterruptSkillReq);
+    }
+
+    /*
+     功能：供战斗 GM 命令在当前地图虚拟线程内串行执行调试操作。
+     */
+    public MapActorGmCombatAnswer executeGmCombat(PlayerActor playerActor, String op, List<String> args) {
+        return mapGameplayManager.executeGmCombat(playerActor, op, args);
     }
 
     /*
@@ -327,6 +346,20 @@ public final class MapService implements IService {
      */
     public MapActorUseSkillAnswer handleMapUseSkill(MapActor mapActor, MapActorUseSkillAsk mapActorUseSkillAsk) {
         return mapActorManager.handleMapUseSkill(mapActor, mapActorUseSkillAsk);
+    }
+
+    /*
+     功能：MapActor 邮箱内处理玩家取消当前引导或前摇施法。
+     */
+    public MapActorInterruptSkillAnswer handleMapInterruptSkill(MapActor mapActor, MapActorInterruptSkillAsk ask) {
+        return mapActorManager.handleMapInterruptSkill(mapActor, ask);
+    }
+
+    /*
+     功能：MapActor 邮箱内处理战斗 GM 操作。
+     */
+    public MapActorGmCombatAnswer handleMapGmCombat(MapActor mapActor, MapActorGmCombatAsk ask) {
+        return mapActorManager.handleMapGmCombat(mapActor, ask);
     }
 
     /*

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useMmoStore, type LiveEntity } from '../stores/mmoStore'
+import { useMmoStore, type LiveEntity, type SpellVfx } from '../stores/mmoStore'
 import {
+  getBuffConfig,
   getDoorsByMap,
   getItemConfig,
   getMapConfig,
@@ -9,6 +10,7 @@ import {
   getSkillConfig,
   getTitleConfig,
   globalConfig,
+  heroTintFilter,
   qualityColor,
 } from '../config/legendConfig'
 import { proto } from '../proto/game_proto'
@@ -160,14 +162,21 @@ function handleCanvasClick(ev: MouseEvent) {
     }
   }
 
-  // 2. 检查是否点击了怪物或其他玩家
+  // 2. 检查是否点击了怪物、测试木桩、召唤物或其他玩家
   for (const ent of Object.values(store.entities)) {
     if (ent.entityId === me.entityId) continue
-    if (ent.type === proto.MapEntityType.EntityMonster || ent.type === proto.MapEntityType.EntityPlayer) {
+    if (
+      ent.type === proto.MapEntityType.EntityMonster ||
+      ent.type === proto.MapEntityType.EntityDummy ||
+      ent.type === proto.MapEntityType.EntitySummon ||
+      ent.type === proto.MapEntityType.EntityPlayer
+    ) {
       if (Math.hypot(ent.x - worldX, ent.y - worldY) <= 38) {
         store.selectedTargetId = ent.entityId
-        // 若右击/双击或直接点击怪物并已选中，自动释放 1 号普攻技能
-        if (ent.type === proto.MapEntityType.EntityMonster) {
+        if (
+          ent.type === proto.MapEntityType.EntityMonster ||
+          ent.type === proto.MapEntityType.EntityDummy
+        ) {
           const baseSkill = store.player?.skillSlots?.[0] ?? 0
           if (baseSkill > 0) {
             store.requestUseSkill(baseSkill, ent.entityId, ent.x, ent.y)
@@ -237,8 +246,8 @@ function handleContextMenu(ev: MouseEvent) {
 
 function advanceClientEntities(dtSec: number) {
   for (const ent of Object.values(store.entities)) {
-    if (!ent.path.length || ent.stunned || ent.hp <= 0) continue
-    const spd = ent.type === proto.MapEntityType.EntityPlayer ? 285 : 230
+    if (!ent.path.length || ent.stunned || (ent.stateFlags & 4) !== 0 || ent.hp <= 0) continue
+    const spd = ent.moveSpeed > 0 ? ent.moveSpeed : ent.type === proto.MapEntityType.EntityPlayer ? 285 : 230
     let distLeft = spd * dtSec
     while (ent.path.length && distLeft > 0) {
       const next = ent.path[0]
@@ -301,16 +310,16 @@ function tickAutoBattle(nowMs: number) {
   if (!nearest) return
   store.selectedTargetId = nearest.entityId
 
-  // 寻找首个冷却就绪的伤害技能
+  // 寻找首个冷却就绪的主动技能
   const slots = (p.skillSlots ?? []).filter((s) => s > 0)
   for (const sid of slots) {
     const sk = getSkillConfig(sid)
-    if (!sk) continue
-    if ((store.skillCdEnds[sid] ?? 0) > store.serverNowMillis) continue
-    if (sk.targetType === 3 && me.hp > me.hpMax * 0.65) continue
-    const reach = sk.targetDistance > 0 ? sk.targetDistance : Math.max(180, sk.range)
-    if (bestDist <= reach - 20) {
-      store.requestUseSkill(sid, sk.targetType === 3 ? me.entityId : nearest.entityId, nearest.x, nearest.y)
+    if (!sk || (sk.category !== 1 && sk.category !== 2)) continue
+    if (sk.maxCharges <= 1 && (store.skillCdEnds[sid] ?? 0) > store.serverNowMillis) continue
+    if (sk.targetFaction === 2 && me.hp > me.hpMax * 0.65) continue
+    const reach = sk.castRange > 0 ? sk.castRange : 220
+    if (sk.releaseType === 1 || bestDist <= Math.max(80, reach - 20)) {
+      store.requestUseSkill(sid, sk.releaseType === 1 ? me.entityId : nearest.entityId, nearest.x, nearest.y)
       return
     }
   }
@@ -471,13 +480,17 @@ function renderFrame(now: number) {
     ctx.fillText(`🏪 ${shop.name}`, sx, sy - 38)
   }
 
-  // 5. 实体绘制（按 Y 排序实现 2.5D 遮挡）
+  // 5. 实体绘制（按 Y 排序实现 2.5D 遮挡，含召唤物与测试木桩）
   const sorted = Object.values(store.entities).sort((a, b) => a.y - b.y)
   for (const ent of sorted) {
     if (ent.type === proto.MapEntityType.EntityDropItem) {
       drawDropItem(ctx, ent, now)
     } else if (ent.type === proto.MapEntityType.EntityMonster) {
       drawMonster(ctx, ent, now)
+    } else if (ent.type === proto.MapEntityType.EntitySummon) {
+      drawSummon(ctx, ent, now)
+    } else if (ent.type === proto.MapEntityType.EntityDummy) {
+      drawDummy(ctx, ent, now)
     } else if (ent.type === proto.MapEntityType.EntityPlayer) {
       drawPlayer(ctx, ent, now)
     }
@@ -587,6 +600,67 @@ function drawMonster(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number
   drawHealthAndName(ctx, ent, isBoss ? '#ff4d6d' : '#fca5a5', isBoss ? `☠ [BOSS] ${ent.name}` : ent.name, size / 2 + 12)
 }
 
+function drawSummon(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number) {
+  const isSelected = store.selectedTargetId === ent.entityId
+  const pulse = 0.8 + 0.2 * Math.sin(now / 180)
+  ctx.save()
+  const aura = ctx.createRadialGradient(ent.x, ent.y, 6, ent.x, ent.y, 34)
+  aura.addColorStop(0, `rgba(249, 115, 22, ${0.55 * pulse})`)
+  aura.addColorStop(1, 'rgba(249, 115, 22, 0)')
+  ctx.fillStyle = aura
+  ctx.beginPath()
+  ctx.arc(ent.x, ent.y, 34, 0, Math.PI * 2)
+  ctx.fill()
+  if (isSelected) {
+    ctx.strokeStyle = '#fb923c'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.ellipse(ent.x, ent.y + 14, 24, 10, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  const frameIdx = (Math.floor(now / 180) % 6) + 1
+  const img = loadImage(`/assets/monsters/monster2/monster2_${frameIdx}.png`)
+  if (img.complete && img.naturalWidth > 0) {
+    ctx.filter = 'hue-rotate(-25deg) saturate(1.7) brightness(1.15)'
+    ctx.translate(ent.x, ent.y)
+    if (ent.facing === -1) ctx.scale(-1, 1)
+    ctx.drawImage(img, -26, -32, 52, 52)
+  }
+  ctx.restore()
+  drawHealthAndName(ctx, ent, '#fdba74', `🔥 ${ent.name}`, 40)
+}
+
+function drawDummy(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number) {
+  const isSelected = store.selectedTargetId === ent.entityId
+  ctx.save()
+  if (isSelected) {
+    ctx.strokeStyle = '#facc15'
+    ctx.lineWidth = 2.4
+    ctx.beginPath()
+    ctx.ellipse(ent.x, ent.y + 16, 26, 11, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  const flash = now < ent.hurtFlashUntil
+  ctx.fillStyle = flash ? '#fef08a' : '#92400e'
+  ctx.strokeStyle = '#fbbf24'
+  ctx.lineWidth = 2
+  // 木桩支架与靶身
+  ctx.fillRect(ent.x - 5, ent.y - 24, 10, 40)
+  ctx.fillRect(ent.x - 22, ent.y - 12, 44, 9)
+  ctx.beginPath()
+  ctx.arc(ent.x, ent.y - 22, 13, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  // 靶心红圈
+  ctx.strokeStyle = '#ef4444'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(ent.x, ent.y - 22, 6, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+  drawHealthAndName(ctx, ent, '#fde047', `🎯 ${ent.name}`, 44)
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number) {
   const isMe = ent.entityId === store.meEntityId
   const isSelected = store.selectedTargetId === ent.entityId
@@ -598,12 +672,25 @@ function drawPlayer(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number)
   ctx.lineWidth = isMe || isSelected ? 2.4 : 1.2
   ctx.stroke()
 
-  // 金钟护盾特效
-  if (now < ent.shieldUntil) {
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.82)'
+  // 无敌金光 / 霸体红边 / 护盾蓝环
+  if ((ent.stateFlags & 32) !== 0) {
+    ctx.strokeStyle = '#fde047'
+    ctx.lineWidth = 3.5
+    ctx.beginPath()
+    ctx.arc(ent.x, ent.y - 4, 34, 0, Math.PI * 2)
+    ctx.stroke()
+  } else if ((ent.stateFlags & 16) !== 0) {
+    ctx.strokeStyle = '#ef4444'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.arc(ent.x, ent.y - 4, 32, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  if (ent.shield > 0) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)'
     ctx.lineWidth = 2.5
     ctx.beginPath()
-    ctx.arc(ent.x, ent.y - 4, 30, 0, Math.PI * 2)
+    ctx.arc(ent.x, ent.y - 4, 29, 0, Math.PI * 2)
     ctx.stroke()
   }
 
@@ -618,18 +705,18 @@ function drawPlayer(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number)
     ctx.fill()
   }
 
-  // 精灵动画（战士 hero1 / 法师 hero2 / 道士青金灵光）
-  const spriteType = ent.heroId === 2 ? 2 : 1
+  // 精灵动画（六职业按职业染色区分）
+  const spriteType = ent.heroId === 2 || ent.heroId === 6 ? 2 : 1
   const maxFrames = spriteType === 1 ? 6 : 8
   const frameIdx = (Math.floor(now / 150) % maxFrames) + 1
   const img = loadImage(`/assets/heros/hero${spriteType}/hero${spriteType}_${frameIdx}.png`)
   if (img.complete && img.naturalWidth > 0) {
     ctx.save()
-    if (ent.heroId === 3) {
-      ctx.filter = 'hue-rotate(135deg) saturate(1.45) brightness(1.1)'
-    }
+    const baseFilter = heroTintFilter(ent.heroId)
     if (now < ent.hurtFlashUntil) {
-      ctx.filter = 'brightness(2.2)'
+      ctx.filter = baseFilter !== 'none' ? `${baseFilter} brightness(2.0)` : 'brightness(2.0)'
+    } else if (baseFilter !== 'none') {
+      ctx.filter = baseFilter
     }
     ctx.translate(ent.x, ent.y)
     if (ent.facing === -1) {
@@ -650,13 +737,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, ent: LiveEntity, now: number)
       ctx.font = 'bold 11px Microsoft YaHei'
       ctx.textAlign = 'center'
       ctx.fillStyle = titleCfg.color || '#ffb703'
-      ctx.fillText(`【${titleCfg.name}】`, ent.x, ent.y - 62)
+      ctx.fillText(`【${titleCfg.name}】`, ent.x, ent.y - 66)
     }
   }
 }
 
 function drawHealthAndName(ctx: CanvasRenderingContext2D, ent: LiveEntity, nameColor: string, label: string, offsetY: number) {
-  const barW = 54
+  const barW = 58
   const barH = 6
   const bx = ent.x - barW / 2
   const by = ent.y - offsetY
@@ -664,83 +751,221 @@ function drawHealthAndName(ctx: CanvasRenderingContext2D, ent: LiveEntity, nameC
 
   ctx.fillStyle = 'rgba(0,0,0,0.75)'
   ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2)
-  ctx.fillStyle = ent.type === proto.MapEntityType.EntityMonster ? '#dc2626' : '#22c55e'
+  ctx.fillStyle =
+    ent.type === proto.MapEntityType.EntityMonster
+      ? '#dc2626'
+      : ent.type === proto.MapEntityType.EntityDummy
+        ? '#eab308'
+        : ent.type === proto.MapEntityType.EntitySummon
+          ? '#f97316'
+          : '#22c55e'
   ctx.fillRect(bx, by, barW * ratio, barH)
+
+  // 护盾吸收条（青白色叠加在血条上方）
+  if (ent.shield > 0) {
+    const sRatio = Math.max(0.08, Math.min(1, ent.shield / Math.max(1, ent.shieldMax || ent.hpMax)))
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'
+    ctx.fillRect(bx - 1, by - 6, barW + 2, 4)
+    ctx.fillStyle = '#38bdf8'
+    ctx.fillRect(bx, by - 5, barW * sRatio, 3)
+  }
 
   ctx.font = 'bold 12px Microsoft YaHei'
   ctx.textAlign = 'center'
   ctx.lineWidth = 2.5
   ctx.strokeStyle = 'rgba(0,0,0,0.9)'
-  ctx.strokeText(label, ent.x, by - 5)
+  ctx.strokeText(label, ent.x, by - (ent.shield > 0 ? 10 : 5))
   ctx.fillStyle = nameColor
-  ctx.fillText(label, ent.x, by - 5)
+  ctx.fillText(label, ent.x, by - (ent.shield > 0 ? 10 : 5))
 
-  if (ent.stunned) {
+  // 状态控制提示标签
+  const statusTags: string[] = []
+  if ((ent.stateFlags & 32) !== 0) statusTags.push('✨无敌')
+  if ((ent.stateFlags & 16) !== 0) statusTags.push('🛡霸体')
+  if ((ent.stateFlags & 1) !== 0 || ent.stunned) statusTags.push('⚡眩晕')
+  if ((ent.stateFlags & 2) !== 0) statusTags.push('🔇沉默')
+  if ((ent.stateFlags & 4) !== 0) statusTags.push('⛓定身')
+  if ((ent.stateFlags & 64) !== 0) statusTags.push('💢嘲讽')
+  if (statusTags.length > 0) {
     ctx.fillStyle = '#fbbf24'
-    ctx.font = 'bold 11px Microsoft YaHei'
-    ctx.fillText('⚡ 眩晕中', ent.x, by + 18)
+    ctx.font = 'bold 10px Microsoft YaHei'
+    ctx.fillText(statusTags.join(' '), ent.x, by + 16)
+  }
+
+  // 实体脚下实时 Buff 图标 + 层数 + 剩余秒数
+  if (ent.buffs.length > 0) {
+    const visible = ent.buffs.slice(0, 6)
+    const iconSize = 15
+    const gap = 3
+    const totalW = visible.length * (iconSize + gap) - gap
+    const startX = ent.x - totalW / 2
+    const buffY = ent.y + 24
+    const nowServer = store.serverNowMillis
+    for (let i = 0; i < visible.length; i++) {
+      const b = visible[i]
+      const cfg = getBuffConfig(b.buffConfigId)
+      const ix = startX + i * (iconSize + gap)
+      ctx.fillStyle = 'rgba(10, 10, 16, 0.88)'
+      ctx.fillRect(ix, buffY, iconSize, iconSize)
+      ctx.strokeStyle = cfg?.icon || '#f5c451'
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(ix, buffY, iconSize, iconSize)
+      ctx.fillStyle = cfg?.icon || '#f5c451'
+      ctx.font = 'bold 9px Microsoft YaHei'
+      ctx.textAlign = 'center'
+      ctx.fillText((cfg?.name ?? 'B').slice(0, 1), ix + iconSize / 2, buffY + 11)
+      if (b.layer > 1) {
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 9px Microsoft YaHei'
+        ctx.fillText(String(b.layer), ix + iconSize - 2, buffY + iconSize - 1)
+      }
+      if (b.expireAtMillis > 0) {
+        const rem = Math.max(0, Math.ceil((b.expireAtMillis - nowServer) / 1000))
+        if (rem > 0 && rem <= 99) {
+          ctx.fillStyle = '#e2e8f0'
+          ctx.font = '9px Microsoft YaHei'
+          ctx.fillText(`${rem}s`, ix + iconSize / 2, buffY + iconSize + 9)
+        }
+      }
+    }
   }
 }
 
-function drawSpellVfx(ctx: CanvasRenderingContext2D, vfx: { skillId: number; casterId: number; fromX: number; fromY: number; toX: number; toY: number; radius: number; createdAt: number; duration: number }, now: number) {
-  const progress = Math.min(1, (now - vfx.createdAt) / vfx.duration)
-  const alpha = 1 - progress * 0.75
+function drawSpellVfx(ctx: CanvasRenderingContext2D, vfx: SpellVfx, now: number) {
+  const progress = Math.min(1, (now - vfx.createdAt) / Math.max(1, vfx.duration))
+  const alpha = 1 - progress * 0.72
   const caster = store.entities[vfx.casterId]
   const cx = vfx.skillId === 1004 && caster ? caster.x : vfx.toX
   const cy = vfx.skillId === 1004 && caster ? caster.y : vfx.toY
 
   ctx.save()
-  ctx.globalAlpha = Math.max(0.15, alpha)
-  if (vfx.skillId === 1004) {
-    // 烈火旋风
-    const rot = now / 90
+  ctx.globalAlpha = Math.max(0.2, alpha)
+
+  if (vfx.kind === 'projectile') {
+    const px = vfx.fromX + (vfx.toX - vfx.fromX) * progress
+    const py = vfx.fromY + (vfx.toY - vfx.fromY) * progress
+    const col = vfx.skillId === 1102 ? '#f97316' : vfx.skillId === 1201 ? '#34d399' : '#60a5fa'
+    ctx.fillStyle = col
+    ctx.beginPath()
+    ctx.arc(px, py - 12, 9, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#fef08a'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.moveTo(vfx.fromX + (vfx.toX - vfx.fromX) * Math.max(0, progress - 0.25), vfx.fromY + (vfx.toY - vfx.fromY) * Math.max(0, progress - 0.25) - 12)
+    ctx.lineTo(px, py - 12)
+    ctx.stroke()
+  } else if (vfx.kind === 'sector') {
+    const angle = Math.atan2(vfx.toY - vfx.fromY, vfx.toX - vfx.fromX)
+    const halfRad = (vfx.angleDeg * Math.PI) / 360
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.28)'
     ctx.strokeStyle = '#f97316'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(vfx.fromX, vfx.fromY)
+    ctx.arc(vfx.fromX, vfx.fromY, vfx.radius, angle - halfRad, angle + halfRad)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+  } else if (vfx.kind === 'line' || vfx.kind === 'channel') {
+    const angle = Math.atan2(vfx.toY - vfx.fromY, vfx.toX - vfx.fromX)
+    const len = vfx.radius || 420
+    const hw = vfx.halfWidth || 40
+    ctx.translate(vfx.fromX, vfx.fromY)
+    ctx.rotate(angle)
+    ctx.fillStyle = vfx.kind === 'channel' ? 'rgba(253, 224, 71, 0.32)' : 'rgba(56, 189, 248, 0.28)'
+    ctx.strokeStyle = vfx.kind === 'channel' ? '#fde047' : '#38bdf8'
+    ctx.lineWidth = 3
+    ctx.fillRect(0, -hw, len, hw * 2)
+    ctx.strokeRect(0, -hw, len, hw * 2)
+  } else if (vfx.kind === 'ring') {
+    ctx.fillStyle = 'rgba(192, 132, 252, 0.25)'
+    ctx.strokeStyle = '#c084fc'
+    ctx.lineWidth = 3.5
+    ctx.beginPath()
+    ctx.arc(vfx.fromX, vfx.fromY, vfx.radius, 0, Math.PI * 2)
+    ctx.arc(vfx.fromX, vfx.fromY, Math.max(20, vfx.innerRadius), 0, Math.PI * 2, true)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(vfx.fromX, vfx.fromY, vfx.radius, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(vfx.fromX, vfx.fromY, Math.max(20, vfx.innerRadius), 0, Math.PI * 2)
+    ctx.stroke()
+  } else if (vfx.kind === 'zone') {
+    ctx.globalAlpha = 0.72
+    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, vfx.radius)
+    if (vfx.friendly) {
+      grad.addColorStop(0, 'rgba(74, 222, 128, 0.48)')
+      grad.addColorStop(1, 'rgba(74, 222, 128, 0)')
+    } else if (vfx.skillId === 1204) {
+      grad.addColorStop(0, 'rgba(34, 197, 94, 0.5)')
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0)')
+    } else {
+      grad.addColorStop(0, 'rgba(255, 200, 60, 0.55)')
+      grad.addColorStop(0.6, 'rgba(239, 68, 68, 0.32)')
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)')
+    }
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.arc(cx, cy, vfx.radius, 0, Math.PI * 2)
+    ctx.fill()
+  } else if (vfx.kind === 'trap') {
+    ctx.globalAlpha = 0.85
+    ctx.setLineDash([6, 4])
+    ctx.strokeStyle = '#38bdf8'
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(vfx.fromX, vfx.fromY, vfx.radius, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.fillStyle = '#bae6fd'
+    ctx.font = 'bold 11px Microsoft YaHei'
+    ctx.textAlign = 'center'
+    ctx.fillText('❄ 陷阱', vfx.fromX, vfx.fromY + 4)
+  } else if (vfx.kind === 'trapTrigger') {
+    ctx.strokeStyle = '#38bdf8'
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'
     ctx.lineWidth = 4
     ctx.beginPath()
-    ctx.arc(cx, cy, vfx.radius * 0.72, rot, rot + Math.PI * 1.4)
+    ctx.arc(vfx.fromX, vfx.fromY, vfx.radius * (0.4 + 0.6 * progress), 0, Math.PI * 2)
+    ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.16)'
+  } else if (vfx.kind === 'chain' && vfx.points.length >= 2) {
+    ctx.strokeStyle = '#38bdf8'
+    ctx.lineWidth = 3.5
     ctx.beginPath()
-    ctx.arc(cx, cy, vfx.radius * 0.72, 0, Math.PI * 2)
-    ctx.fill()
-  } else if (vfx.skillId === 1104) {
-    // 法师火墙术：熊熊火海
-    const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, vfx.radius * 0.78)
-    grad.addColorStop(0, 'rgba(255, 210, 60, 0.55)')
-    grad.addColorStop(0.6, 'rgba(239, 68, 68, 0.38)')
-    grad.addColorStop(1, 'rgba(239, 68, 68, 0)')
-    ctx.fillStyle = grad
+    ctx.moveTo(vfx.points[0].x, vfx.points[0].y - 12)
+    for (let i = 1; i < vfx.points.length; i++) {
+      ctx.lineTo(vfx.points[i].x, vfx.points[i].y - 12)
+    }
+    ctx.stroke()
+  } else if (vfx.kind === 'displace') {
+    ctx.setLineDash([5, 5])
+    ctx.strokeStyle = '#c084fc'
+    ctx.lineWidth = 3
     ctx.beginPath()
-    ctx.arc(cx, cy, vfx.radius * 0.78, 0, Math.PI * 2)
-    ctx.fill()
-  } else if (vfx.skillId === 1204) {
-    // 道士群体施毒术：幽绿毒雾
-    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, vfx.radius * 0.78)
-    grad.addColorStop(0, 'rgba(34, 197, 94, 0.52)')
-    grad.addColorStop(0.7, 'rgba(16, 185, 129, 0.25)')
-    grad.addColorStop(1, 'rgba(16, 185, 129, 0)')
-    ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.arc(cx, cy, vfx.radius * 0.78, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.moveTo(vfx.fromX, vfx.fromY - 12)
+    ctx.lineTo(vfx.toX, vfx.toY - 12)
+    ctx.stroke()
+    ctx.setLineDash([])
   } else if (vfx.skillId === 1103) {
-    // 冰咆哮
     ctx.strokeStyle = '#38bdf8'
     ctx.lineWidth = 4
     ctx.beginPath()
     ctx.arc(cx, cy, vfx.radius * (0.35 + progress * 0.65), 0, Math.PI * 2)
     ctx.stroke()
-  } else if (vfx.skillId === 1003 || vfx.skillId === 1102 || vfx.skillId === 1202) {
-    // 治愈圣光
+  } else if (vfx.skillId === 1003 || vfx.skillId === 1504) {
     ctx.strokeStyle = '#4ade80'
     ctx.lineWidth = 3
     ctx.beginPath()
     ctx.arc(cx, cy, 34 + progress * 56, 0, Math.PI * 2)
     ctx.stroke()
   } else {
-    // 单体光束/雷电/灵魂火符
-    ctx.strokeStyle = vfx.skillId === 1101 ? '#60a5fa' : vfx.skillId === 1201 ? '#34d399' : '#f59e0b'
-    ctx.lineWidth = 4
+    ctx.strokeStyle = vfx.skillId === 1101 ? '#60a5fa' : '#f59e0b'
+    ctx.lineWidth = 3.5
     ctx.beginPath()
     ctx.moveTo(vfx.fromX, vfx.fromY - 12)
     ctx.lineTo(cx, cy - 12)

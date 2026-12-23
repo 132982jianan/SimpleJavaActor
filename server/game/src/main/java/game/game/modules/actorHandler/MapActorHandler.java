@@ -12,12 +12,16 @@ import game.rpc.proto.MapActorDropItemAnswer;
 import game.rpc.proto.MapActorDropItemAsk;
 import game.rpc.proto.MapActorEnterAnswer;
 import game.rpc.proto.MapActorEnterAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorGmSpawnBossAnswer;
 import game.rpc.proto.MapActorGmSpawnBossAsk;
 import game.rpc.proto.MapActorInitAnswer;
 import game.rpc.proto.MapActorInitAsk;
 import game.rpc.proto.MapActorInspectAnswer;
 import game.rpc.proto.MapActorInspectAsk;
+import game.rpc.proto.MapActorInterruptSkillAnswer;
+import game.rpc.proto.MapActorInterruptSkillAsk;
 import game.rpc.proto.MapActorLeaveAnswer;
 import game.rpc.proto.MapActorLeaveAsk;
 import game.rpc.proto.MapActorMoveAnswer;
@@ -70,9 +74,15 @@ public final class MapActorHandler extends AbsActorHandler<MapActorId, MapActorS
         //功能：（Game.PlayerActor -> MapActor）玩家在地图内寻路移动。
         builder.protoRequest(MapActorMoveAsk.class, MapActorMoveAnswer.class,
                 (actor, ask) -> mapService.handleMapMove(actor, ask));
-        //功能：（Game.PlayerActor -> MapActor）玩家在地图内释放战法道技能。
+        //功能：（Game.PlayerActor -> MapActor）玩家在地图内释放职业技能。
         builder.protoRequest(MapActorUseSkillAsk.class, MapActorUseSkillAnswer.class,
                 (actor, ask) -> mapService.handleMapUseSkill(actor, ask));
+        //功能：（Game.PlayerActor -> MapActor）玩家主动取消引导或前摇施法。
+        builder.protoRequest(MapActorInterruptSkillAsk.class, MapActorInterruptSkillAnswer.class,
+                (actor, ask) -> mapService.handleMapInterruptSkill(actor, ask));
+        //功能：（Game.PlayerActor -> MapActor）战斗 GM 命令在场景内串行执行调试操作。
+        builder.protoRequest(MapActorGmCombatAsk.class, MapActorGmCombatAnswer.class,
+                (actor, ask) -> mapService.handleMapGmCombat(actor, ask));
         //功能：（Game.PlayerActor -> MapActor）玩家拾取地图地面掉落物。
         builder.protoRequest(MapActorPickItemAsk.class, MapActorPickItemAnswer.class,
                 (actor, ask) -> mapService.handleMapPickItem(actor, ask));

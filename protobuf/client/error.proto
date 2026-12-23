@@ -43,6 +43,11 @@ enum ErrorCode {
   MapLineFull = 212;        // 目标分线人数已满
   MapLineCooldown = 213;    // 切换分线冷却中，请稍后再试
   MapLineSame = 214;        // 已在目标分线中
+  MapRoleSilenced = 215;    // 处于沉默状态无法施法
+  MapRoleDisarmed = 216;    // 处于缴械状态无法普攻
+  MapSkillNoCharges = 217;  // 技能充能层数不足
+  MapSkillChanneling = 218; // 正在引导或前摇中，无法释放其他技能
+  MapRoleRooted = 219;      // 处于定身状态无法移动
 
   // ==================== 背包、装备、商店与经济 (300~399) ====================
   GoldNotEnough = 300;      // 金币余额不足
@@ -50,6 +55,9 @@ enum ErrorCode {
   ItemNotFound = 302;       // 背包格位道具不存在
   SkillNotUnlocked = 303;   // 等级不足或技能未学习
   ShopNotInSameMap = 304;   // 当前不在该商店所在地图
+  SkillNotPassive = 305;    // 目标技能不是可开关的被动或光环
+  GmCommandNotFound = 306;  // GM 命令不存在
+  GmParamInvalid = 307;     // GM 命令参数非法
 
   // ==================== 聊天系统 (400~499) ====================
   ChatEmptyContent = 400; // 聊天内容不能为空

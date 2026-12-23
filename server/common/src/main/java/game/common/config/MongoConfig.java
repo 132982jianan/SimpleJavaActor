@@ -1,48 +1,23 @@
 package game.common.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /*
  功能：MongoDB 连接配置（支持全局库 mmo_global 与区服独立库 mmo_s1~mmo_s10 环境变量覆盖）。
  */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class MongoConfig {
     private String uri = "mongodb://mongodb:37017";
     private String database = "mmo_global";
     private String sectorDatabasePrefix = "mmo_s";
-
-    public MongoConfig() {
-    }
-
-    public MongoConfig(String uri, String database, String sectorDatabasePrefix) {
-        this.uri = uri;
-        this.database = database;
-        this.sectorDatabasePrefix = sectorDatabasePrefix;
-    }
-
-    public String getUri() {
-        return uri;
-    }
-
-    public void setUri(String uri) {
-        this.uri = uri;
-    }
-
-    public String getDatabase() {
-        return database;
-    }
-
-    public void setDatabase(String database) {
-        this.database = database;
-    }
-
-    public String getSectorDatabasePrefix() {
-        return sectorDatabasePrefix;
-    }
-
-    public void setSectorDatabasePrefix(String sectorDatabasePrefix) {
-        this.sectorDatabasePrefix = sectorDatabasePrefix;
-    }
 
     public String resolveSectorDatabaseName(int sectorId) {
         String prefix = (sectorDatabasePrefix == null || sectorDatabasePrefix.isBlank())

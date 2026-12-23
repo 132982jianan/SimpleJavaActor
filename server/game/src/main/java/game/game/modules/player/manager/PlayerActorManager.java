@@ -6,6 +6,7 @@ import game.common.actor.ActorManagerService;
 import game.common.context.NodeContext;
 import game.common.db.DbRole;
 import game.common.db.bag.BagItemDoc;
+import game.common.db.combat.SavedBuffDoc;
 import game.common.db.mail.MailDoc;
 import game.common.db.quest.QuestProgressDoc;
 import game.common.modules.event.EventService;
@@ -79,6 +80,7 @@ import game.rpc.proto.PlayerLoginAsk;
 import game.rpc.proto.PlayerLogoutAsk;
 import game.rpc.proto.PlayerTransferLoginAnswer;
 import game.rpc.proto.PlayerTransferLoginAsk;
+import game.rpc.proto.SavedBuffInfo;
 import game.rpc.proto.SessionKickAsk;
 import game.rpc.proto.SessionTransferCloseAsk;
 import game.rpc.proto.TransferBackType;
@@ -253,6 +255,7 @@ public final class PlayerActorManager implements IService {
             return PlayerLoginAnswer.newBuilder().setOk(false).build();
         }
         ensureAllQuestsInitialized(dbRole);
+        LegendConfigModule.ensureHeroSkillsInitialized(dbRole, false);
 
         int savedLineId = dbRole.getLineId();
         MapConfig savedMapConfig = LegendConfigModule.getMap(dbRole.getMapId());
@@ -349,6 +352,7 @@ public final class PlayerActorManager implements IService {
         // 1. 反序列化 DbRole 完整快照并补齐任务与满血兜底校验
         DbRole dbRole = RoleSnapshotCodec.decode(playerTransferLoginAsk.getRoleSnapshotJson().toByteArray());
         ensureAllQuestsInitialized(dbRole);
+        LegendConfigModule.ensureHeroSkillsInitialized(dbRole, false);
         if (dbRole.getHp() <= 0) {
             LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(dbRole);
             dbRole.setHp(stats.hpMax());
@@ -842,6 +846,19 @@ public final class PlayerActorManager implements IService {
                     dbRole.setY(gameMapCallbackAsk.getY());
                     dbRole.setHp(gameMapCallbackAsk.getHp());
                     dbRole.setMp(gameMapCallbackAsk.getMp());
+                    if (gameMapCallbackAsk.getSavedBuffsValid()) {
+                        List<SavedBuffDoc> docs = new ArrayList<>(gameMapCallbackAsk.getSavedBuffsCount());
+                        for (SavedBuffInfo info : gameMapCallbackAsk.getSavedBuffsList()) {
+                            docs.add(new SavedBuffDoc(
+                                    info.getBuffConfigId(),
+                                    info.getLayer(),
+                                    info.getRemainMillis(),
+                                    info.getExpireAtMillis(),
+                                    info.getSourceRoleId()
+                            ));
+                        }
+                        dbRole.setSavedBuffs(docs);
+                    }
                 }
             }
             case MapWorldEngine.CALLBACK_EXP_AND_KILL -> {
@@ -1207,6 +1224,24 @@ public final class PlayerActorManager implements IService {
                 dbRole.setEquippedTitleId(titleId);
             }
         }
+    }
+
+    /*
+     功能：GM 调试切换角色职业（重学目标职业全部 6 个技能、重排 6 槽快捷栏、重算满血满蓝战力并同步场景实体）。
+     */
+    public String switchRoleHero(Player player, int newHeroId) {
+        var heroConfig = LegendConfigModule.getHero(newHeroId);
+        if (heroConfig == null) {
+            throw new IllegalArgumentException("职业 ID 必须为 1~6（1战士 2法师 3道士 4刺客 5游侠 6神官），实际: " + newHeroId);
+        }
+        DbRole dbRole = player.getDbRole();
+        dbRole.setHeroId(newHeroId);
+        LegendConfigModule.ensureHeroSkillsInitialized(dbRole, true);
+        LegendConfigModule.ComputedRoleStats stats = LegendConfigModule.computeRoleStats(dbRole);
+        dbRole.setHp(stats.hpMax());
+        dbRole.setMp(stats.mpMax());
+        dbRole.setPower(stats.power());
+        return "已切换职业为【" + heroConfig.name + "】(" + heroConfig.title + ")，已自动学会本职业 6 技能并重排快捷栏";
     }
 
     private void ensureAllQuestsInitialized(DbRole dbRole) {

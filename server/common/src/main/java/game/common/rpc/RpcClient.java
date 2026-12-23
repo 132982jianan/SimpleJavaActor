@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,9 +19,13 @@ public final class RpcClient implements Closeable {
     private static final Logger logger = LoggerFactory.getLogger(RpcClient.class);
     private static final Set<RpcClient> activeClients = ConcurrentHashMap.newKeySet();
 
+    @Getter
     private final String host;
+    @Getter
     private final int port;
+    @Getter
     private final String targetNodeName;
+    @Getter
     private final ManagedChannel channel;
 
     public RpcClient(String host, int port, String targetNodeName) {
@@ -36,34 +41,6 @@ public final class RpcClient implements Closeable {
                 .intercept(new RpcClientLoggingInterceptor(targetNodeName))
                 .build();
         activeClients.add(this);
-    }
-
-    /*
-     功能：获取远端 gRPC 目标主机地址。
-     */
-    public String getHost() {
-        return host;
-    }
-
-    /*
-     功能：获取远端 gRPC 目标端口号。
-     */
-    public int getPort() {
-        return port;
-    }
-
-    /*
-     功能：获取目标节点标识名称。
-     */
-    public String getTargetNodeName() {
-        return targetNodeName;
-    }
-
-    /*
-     功能：获取底层 gRPC ManagedChannel 连接实例。
-     */
-    public ManagedChannel getChannel() {
-        return channel;
     }
 
     /*

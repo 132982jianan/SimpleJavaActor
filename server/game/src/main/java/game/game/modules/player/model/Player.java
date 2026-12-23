@@ -4,14 +4,21 @@ import game.common.db.DbRole;
 import game.game.modules.map.engine.MapLineIdCodec;
 import java.util.Objects;
 import java.util.function.Predicate;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 
 /*
  功能：Game 进程内由 PlayerActor 独占的传奇角色运行时聚合对象（含脏存盘快照、当前同进程地图路由、跨服代次与组队状态）。
  */
+@Getter
+@Setter
 public final class Player {
     private DbRole dbRole;
     private long sessionId;
     private String loginName = "";
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
     private DbRole lastSavedProfile;
 
     private long currentMapIndex;
@@ -21,6 +28,7 @@ public final class Player {
     private long transferEpoch;
     private boolean transferredOut;
     private boolean enteredMap;
+    @Setter(AccessLevel.NONE)
     private long pendingLineReservationToken;
     private long lastSwitchLineMillis;
     private int matchingCopyDoorId;
@@ -61,126 +69,14 @@ public final class Player {
         this.loginName = loginName != null ? loginName : "";
     }
 
-    public DbRole getDbRole() {
-        return dbRole;
-    }
-
-    public void setDbRole(DbRole dbRole) {
-        this.dbRole = dbRole;
-    }
-
-    public long getSessionId() {
-        return sessionId;
-    }
-
-    public void setSessionId(long sessionId) {
-        this.sessionId = sessionId;
-    }
-
-    public long getCurrentMapIndex() {
-        return currentMapIndex;
-    }
-
-    public void setCurrentMapIndex(long currentMapIndex) {
-        this.currentMapIndex = currentMapIndex;
-    }
-
-    public int getCurrentLineId() {
-        return currentLineId;
-    }
-
     public void setCurrentLineId(int currentLineId) {
         this.currentLineId = Math.max(0, currentLineId);
-    }
-
-    public long getPendingLineReservationToken() {
-        return pendingLineReservationToken;
     }
 
     public long consumePendingLineReservationToken() {
         long token = this.pendingLineReservationToken;
         this.pendingLineReservationToken = 0L;
         return token;
-    }
-
-    public long getLastSwitchLineMillis() {
-        return lastSwitchLineMillis;
-    }
-
-    public void setLastSwitchLineMillis(long lastSwitchLineMillis) {
-        this.lastSwitchLineMillis = lastSwitchLineMillis;
-    }
-
-    public boolean isCurrentCrossMap() {
-        return currentCrossMap;
-    }
-
-    public void setCurrentCrossMap(boolean currentCrossMap) {
-        this.currentCrossMap = currentCrossMap;
-    }
-
-    public boolean isCrossServer() {
-        return crossServer;
-    }
-
-    public void setCrossServer(boolean crossServer) {
-        this.crossServer = crossServer;
-    }
-
-    public long getTransferEpoch() {
-        return transferEpoch;
-    }
-
-    public void setTransferEpoch(long transferEpoch) {
-        this.transferEpoch = transferEpoch;
-    }
-
-    public boolean isTransferredOut() {
-        return transferredOut;
-    }
-
-    public void setTransferredOut(boolean transferredOut) {
-        this.transferredOut = transferredOut;
-    }
-
-    public boolean isEnteredMap() {
-        return enteredMap;
-    }
-
-    public void setEnteredMap(boolean enteredMap) {
-        this.enteredMap = enteredMap;
-    }
-
-    public int getMatchingCopyDoorId() {
-        return matchingCopyDoorId;
-    }
-
-    public void setMatchingCopyDoorId(int matchingCopyDoorId) {
-        this.matchingCopyDoorId = matchingCopyDoorId;
-    }
-
-    public long getTeamId() {
-        return teamId;
-    }
-
-    public void setTeamId(long teamId) {
-        this.teamId = teamId;
-    }
-
-    public long getLastChatMillis() {
-        return lastChatMillis;
-    }
-
-    public void setLastChatMillis(long lastChatMillis) {
-        this.lastChatMillis = lastChatMillis;
-    }
-
-    public long getLastMinuteHeartbeatMillis() {
-        return lastMinuteHeartbeatMillis;
-    }
-
-    public void setLastMinuteHeartbeatMillis(long lastMinuteHeartbeatMillis) {
-        this.lastMinuteHeartbeatMillis = lastMinuteHeartbeatMillis;
     }
 
     public void bindLocalMap(int mapId, int x, int y) {

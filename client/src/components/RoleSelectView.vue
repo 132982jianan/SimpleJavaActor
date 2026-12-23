@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useMmoStore } from '../stores/mmoStore'
-import { getAllHeroes, getHeroConfig, getSkillConfig, heroPortraitUrl, skillIconUrl } from '../config/legendConfig'
+import {
+  getAllHeroes,
+  getHeroConfig,
+  getSkillConfig,
+  heroPortraitUrl,
+  heroTintFilter,
+  skillCategoryLabel,
+  skillIconUrl,
+} from '../config/legendConfig'
 
 const store = useMmoStore()
 const heroes = getAllHeroes()
@@ -85,7 +93,7 @@ function enterGame() {
         <aside class="legend-panel role-list-panel">
           <h2 class="panel-heading">本服角色槽位（{{ store.roles.length }} / 3）</h2>
           <div v-if="store.roles.length === 0" class="empty-roles">
-            您在【{{ store.currentSectorName }}】尚未创建角色，请在右侧选择战法道职业创建新英雄！
+            您在【{{ store.currentSectorName }}】尚未创建角色，请在右侧选择六大职业创建新英雄（出生即全学本职业 6 技能）！
           </div>
           <div class="role-slots">
             <div
@@ -95,7 +103,12 @@ function enterGame() {
               :class="{ active: selectedRoleId === String(r.roleId) }"
               @click="selectedRoleId = String(r.roleId)"
             >
-              <img :src="heroPortraitUrl(r.heroId ?? 1)" class="role-thumb" alt="avatar" />
+              <img
+                :src="heroPortraitUrl(r.heroId ?? 1)"
+                :style="{ filter: heroTintFilter(r.heroId ?? 1) }"
+                class="role-thumb"
+                alt="avatar"
+              />
               <div class="role-meta">
                 <div class="role-nick">{{ r.nickname }}</div>
                 <div class="role-sub">
@@ -138,7 +151,12 @@ function enterGame() {
 
           <div v-if="activeHero" class="hero-showcase">
             <div class="portrait-frame">
-              <img :src="heroPortraitUrl(activeHero.id)" :alt="activeHero.name" class="portrait-img" />
+              <img
+                :src="heroPortraitUrl(activeHero.id)"
+                :style="{ filter: heroTintFilter(activeHero.id) }"
+                :alt="activeHero.name"
+                class="portrait-img"
+              />
               <div class="portrait-caption">
                 <div class="gold-title cap-name">{{ activeHero.name }} · {{ activeHero.title }}</div>
               </div>
@@ -146,12 +164,15 @@ function enterGame() {
 
             <div class="hero-details">
               <p class="hero-desc">{{ activeHero.des }}</p>
-              <div class="skill-preview-title">四大传世绝学</div>
+              <div class="skill-preview-title">职业六大绝学（出生即全学，自动装入 6 槽快捷栏）</div>
               <div class="skill-preview-list">
                 <div v-for="sk in activeSkills" :key="sk!.id" class="skill-chip">
                   <img :src="skillIconUrl(sk!.id)" class="sk-icon" alt="skill" />
                   <div>
-                    <div class="sk-name">{{ sk!.name }}</div>
+                    <div class="sk-name">
+                      {{ sk!.name }}
+                      <span class="sk-cat">[{{ skillCategoryLabel(sk!.category) }}]</span>
+                    </div>
                     <div class="sk-desc">{{ sk!.desc }}</div>
                   </div>
                 </div>

@@ -1,0 +1,1055 @@
+[
+  {
+    "id": 101,
+    "name": "基本剑术伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1000",
+      "5",
+      "0",
+      "0",
+      "100"
+    ],
+    "desc": "基本剑术伤害"
+  },
+  {
+    "id": 102,
+    "name": "野蛮冲撞伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1000",
+      "28"
+    ],
+    "desc": "野蛮冲撞伤害"
+  },
+  {
+    "id": 103,
+    "name": "金钟回血治疗",
+    "effectType": "HEAL_CALC",
+    "params": [
+      "800",
+      "50",
+      "0"
+    ],
+    "desc": "金钟回血治疗"
+  },
+  {
+    "id": 104,
+    "name": "烈火旋风跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "500",
+      "12",
+      "0",
+      "0",
+      "100"
+    ],
+    "desc": "烈火旋风跳伤"
+  },
+  {
+    "id": 105,
+    "name": "半月弯刀伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1400",
+      "20"
+    ],
+    "desc": "半月弯刀伤害"
+  },
+  {
+    "id": 106,
+    "name": "穿云箭伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1300",
+      "15",
+      "0",
+      "300"
+    ],
+    "desc": "穿云箭伤害"
+  },
+  {
+    "id": 107,
+    "name": "影袭伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1200",
+      "20"
+    ],
+    "desc": "影袭伤害"
+  },
+  {
+    "id": 108,
+    "name": "疾风斩伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "900",
+      "10"
+    ],
+    "desc": "疾风斩伤害"
+  },
+  {
+    "id": 109,
+    "name": "破甲挑斩伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1100",
+      "10"
+    ],
+    "desc": "破甲挑斩伤害"
+  },
+  {
+    "id": 110,
+    "name": "裂地终结",
+    "effectType": "DAMAGE_BY_TARGET_BUFF",
+    "params": [
+      "2004",
+      "2000",
+      "0",
+      "0",
+      "PHYS",
+      "1200",
+      "1000"
+    ],
+    "desc": "裂地终结"
+  },
+  {
+    "id": 111,
+    "name": "断头斩伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1500",
+      "20",
+      "0",
+      "0",
+      "0",
+      "12",
+      "30"
+    ],
+    "desc": "断头斩伤害"
+  },
+  {
+    "id": 112,
+    "name": "荆棘嘲讽",
+    "effectType": "TAUNT",
+    "params": [
+      "280",
+      "4000"
+    ],
+    "desc": "荆棘嘲讽"
+  },
+  {
+    "id": 113,
+    "name": "大出血",
+    "effectType": "DAMAGE_PERCENT_HP",
+    "params": [
+      "TARGET_MAX_HP",
+      "80",
+      "3000",
+      "TRUE"
+    ],
+    "desc": "大出血"
+  },
+  {
+    "id": 114,
+    "name": "流血跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "TRUE",
+      "150",
+      "0"
+    ],
+    "desc": "流血跳伤"
+  },
+  {
+    "id": 115,
+    "name": "野蛮冲撞瞬移",
+    "effectType": "TELEPORT",
+    "params": [
+      "380",
+      "POINT"
+    ],
+    "desc": "野蛮冲撞瞬移"
+  },
+  {
+    "id": 116,
+    "name": "影袭冲锋",
+    "effectType": "DASH_CHARGE",
+    "params": [
+      "400",
+      "60"
+    ],
+    "desc": "影袭冲锋"
+  },
+  {
+    "id": 118,
+    "name": "刷新断头斩",
+    "effectType": "REDUCE_COOLDOWN",
+    "params": [
+      "1305",
+      "0",
+      "1000"
+    ],
+    "desc": "刷新断头斩"
+  },
+  {
+    "id": 119,
+    "name": "断头斩击杀监听",
+    "effectType": "REGISTER_TRIGGER",
+    "params": [
+      "ON_KILL",
+      "1000",
+      "0",
+      "1305",
+      "118"
+    ],
+    "desc": "断头斩击杀监听"
+  },
+  {
+    "id": 120,
+    "name": "嗜血暴击监听",
+    "effectType": "REGISTER_TRIGGER",
+    "params": [
+      "ON_CRIT",
+      "1000",
+      "2000",
+      "0",
+      "121"
+    ],
+    "desc": "嗜血暴击监听"
+  },
+  {
+    "id": 121,
+    "name": "嗜血回血",
+    "effectType": "HEAL_CALC",
+    "params": [
+      "0",
+      "0",
+      "60"
+    ],
+    "desc": "嗜血回血"
+  },
+  {
+    "id": 122,
+    "name": "嗜血击杀监听",
+    "effectType": "REGISTER_TRIGGER",
+    "params": [
+      "ON_KILL",
+      "1000",
+      "0",
+      "0",
+      "123"
+    ],
+    "desc": "嗜血击杀监听"
+  },
+  {
+    "id": 123,
+    "name": "全技能减CD2秒",
+    "effectType": "REDUCE_COOLDOWN",
+    "params": [
+      "ALL",
+      "2000",
+      "0"
+    ],
+    "desc": "全技能减CD2秒"
+  },
+  {
+    "id": 124,
+    "name": "不屈濒死监听",
+    "effectType": "REGISTER_TRIGGER",
+    "params": [
+      "ON_BEFORE_FATAL",
+      "1000",
+      "30000",
+      "0",
+      "125;126"
+    ],
+    "desc": "不屈濒死监听"
+  },
+  {
+    "id": 125,
+    "name": "施加不屈无敌",
+    "effectType": "ADD_BUFF",
+    "params": [
+      "1008",
+      "1",
+      "0",
+      "1000"
+    ],
+    "desc": "施加不屈无敌"
+  },
+  {
+    "id": 126,
+    "name": "施加不屈护盾",
+    "effectType": "ADD_BUFF",
+    "params": [
+      "1009",
+      "1",
+      "0",
+      "1000"
+    ],
+    "desc": "施加不屈护盾"
+  },
+  {
+    "id": 130,
+    "name": "烈火旋风区域",
+    "effectType": "SPAWN_DOT_ZONE",
+    "params": [
+      "FOLLOW",
+      "260",
+      "3000",
+      "500",
+      "104",
+      "0",
+      "ENEMY"
+    ],
+    "desc": "烈火旋风区域"
+  },
+  {
+    "id": 201,
+    "name": "雷电术伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1000",
+      "8"
+    ],
+    "desc": "雷电术伤害"
+  },
+  {
+    "id": 202,
+    "name": "火球伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1300",
+      "15"
+    ],
+    "desc": "火球伤害"
+  },
+  {
+    "id": 203,
+    "name": "冰咆哮伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1100",
+      "40"
+    ],
+    "desc": "冰咆哮伤害"
+  },
+  {
+    "id": 204,
+    "name": "火墙跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "600",
+      "15"
+    ],
+    "desc": "火墙跳伤"
+  },
+  {
+    "id": 205,
+    "name": "星环伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1600",
+      "20"
+    ],
+    "desc": "星环伤害"
+  },
+  {
+    "id": 206,
+    "name": "闪现位移",
+    "effectType": "TELEPORT",
+    "params": [
+      "260",
+      "DIRECTION"
+    ],
+    "desc": "闪现位移"
+  },
+  {
+    "id": 207,
+    "name": "震退击退",
+    "effectType": "KNOCKBACK",
+    "params": [
+      "160",
+      "CASTER",
+      "3007"
+    ],
+    "desc": "震退击退"
+  },
+  {
+    "id": 208,
+    "name": "震退射击伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "600",
+      "10"
+    ],
+    "desc": "震退射击伤害"
+  },
+  {
+    "id": 209,
+    "name": "审判聚拢",
+    "effectType": "PULL_GATHER",
+    "params": [
+      "900",
+      "CENTER"
+    ],
+    "desc": "审判聚拢"
+  },
+  {
+    "id": 210,
+    "name": "圣光洪流跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "400",
+      "10"
+    ],
+    "desc": "圣光洪流跳伤"
+  },
+  {
+    "id": 211,
+    "name": "弹射箭弹射",
+    "effectType": "CHAIN_BOUNCE",
+    "params": [
+      "5",
+      "240",
+      "120",
+      "212",
+      "0",
+      "2007"
+    ],
+    "desc": "弹射箭弹射"
+  },
+  {
+    "id": 212,
+    "name": "弹射箭伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "PHYS",
+      "1000",
+      "10"
+    ],
+    "desc": "弹射箭伤害"
+  },
+  {
+    "id": 213,
+    "name": "圣盾吸收",
+    "effectType": "ADD_SHIELD",
+    "params": [
+      "0",
+      "1200",
+      "300"
+    ],
+    "desc": "圣盾吸收"
+  },
+  {
+    "id": 214,
+    "name": "圣光爆发",
+    "effectType": "SPAWN_DOT_ZONE",
+    "params": [
+      "TARGET",
+      "220",
+      "0",
+      "0",
+      "215",
+      "2006",
+      "ENEMY"
+    ],
+    "desc": "圣光爆发"
+  },
+  {
+    "id": 215,
+    "name": "圣光爆发伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "500",
+      "10"
+    ],
+    "desc": "圣光爆发伤害"
+  },
+  {
+    "id": 216,
+    "name": "炎爆",
+    "effectType": "SPAWN_DOT_ZONE",
+    "params": [
+      "TARGET",
+      "200",
+      "0",
+      "0",
+      "217",
+      "0",
+      "ENEMY"
+    ],
+    "desc": "炎爆"
+  },
+  {
+    "id": 217,
+    "name": "炎爆伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "3000",
+      "50"
+    ],
+    "desc": "炎爆伤害"
+  },
+  {
+    "id": 218,
+    "name": "印记施加伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "500",
+      "5"
+    ],
+    "desc": "印记施加伤害"
+  },
+  {
+    "id": 219,
+    "name": "审判之环伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1200",
+      "10"
+    ],
+    "desc": "审判之环伤害"
+  },
+  {
+    "id": 220,
+    "name": "灼烧跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "120",
+      "5"
+    ],
+    "desc": "灼烧跳伤"
+  },
+  {
+    "id": 230,
+    "name": "火墙区域",
+    "effectType": "SPAWN_DOT_ZONE",
+    "params": [
+      "GROUND",
+      "180",
+      "3000",
+      "500",
+      "204",
+      "2002",
+      "ENEMY"
+    ],
+    "desc": "火墙区域"
+  },
+  {
+    "id": 301,
+    "name": "灵魂火符伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1000",
+      "6"
+    ],
+    "desc": "灵魂火符伤害"
+  },
+  {
+    "id": 302,
+    "name": "群体治愈",
+    "effectType": "HEAL_CALC",
+    "params": [
+      "900",
+      "55",
+      "0"
+    ],
+    "desc": "群体治愈"
+  },
+  {
+    "id": 303,
+    "name": "困魔咒伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "900",
+      "25"
+    ],
+    "desc": "困魔咒伤害"
+  },
+  {
+    "id": 304,
+    "name": "毒雾跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "400",
+      "10"
+    ],
+    "desc": "毒雾跳伤"
+  },
+  {
+    "id": 305,
+    "name": "引爆剧毒",
+    "effectType": "DAMAGE_BY_TARGET_BUFF",
+    "params": [
+      "2001;2002;2003",
+      "0",
+      "800",
+      "1",
+      "TRUE",
+      "0",
+      "0"
+    ],
+    "desc": "引爆剧毒"
+  },
+  {
+    "id": 306,
+    "name": "净化驱散",
+    "effectType": "DISPEL_BUFF",
+    "params": [
+      "DEBUFF_ALL",
+      "3",
+      "0"
+    ],
+    "desc": "净化驱散"
+  },
+  {
+    "id": 307,
+    "name": "圣光回血",
+    "effectType": "HEAL_CALC",
+    "params": [
+      "0",
+      "0",
+      "80"
+    ],
+    "desc": "圣光回血"
+  },
+  {
+    "id": 308,
+    "name": "埋设冰霜陷阱",
+    "effectType": "SPAWN_TRAP",
+    "params": [
+      "80",
+      "160",
+      "600",
+      "15000",
+      "3",
+      "309",
+      "3008;2009"
+    ],
+    "desc": "埋设冰霜陷阱"
+  },
+  {
+    "id": 309,
+    "name": "陷阱伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1200",
+      "20"
+    ],
+    "desc": "陷阱伤害"
+  },
+  {
+    "id": 310,
+    "name": "召唤烈焰神兽",
+    "effectType": "SUMMON_UNIT",
+    "params": [
+      "1",
+      "30000",
+      "1",
+      "600",
+      "800"
+    ],
+    "desc": "召唤烈焰神兽"
+  },
+  {
+    "id": 311,
+    "name": "鹰眼光环脉冲",
+    "effectType": "AURA_PULSE",
+    "params": [
+      "300",
+      "ALLY",
+      "1010"
+    ],
+    "desc": "鹰眼光环脉冲"
+  },
+  {
+    "id": 312,
+    "name": "风之护佑受击监听",
+    "effectType": "REGISTER_TRIGGER",
+    "params": [
+      "ON_DAMAGED",
+      "250",
+      "8000",
+      "0",
+      "313"
+    ],
+    "desc": "风之护佑受击监听"
+  },
+  {
+    "id": 313,
+    "name": "施加风之护盾",
+    "effectType": "ADD_BUFF",
+    "params": [
+      "1012",
+      "1",
+      "0",
+      "1000"
+    ],
+    "desc": "施加风之护盾"
+  },
+  {
+    "id": 314,
+    "name": "回春跳疗",
+    "effectType": "HEAL_CALC",
+    "params": [
+      "200",
+      "0",
+      "30"
+    ],
+    "desc": "回春跳疗"
+  },
+  {
+    "id": 315,
+    "name": "中毒跳伤",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "TRUE",
+      "60",
+      "0"
+    ],
+    "desc": "中毒跳伤"
+  },
+  {
+    "id": 330,
+    "name": "毒雾区域",
+    "effectType": "SPAWN_DOT_ZONE",
+    "params": [
+      "GROUND",
+      "190",
+      "3000",
+      "500",
+      "304",
+      "2003",
+      "ENEMY"
+    ],
+    "desc": "毒雾区域"
+  },
+  {
+    "id": 401,
+    "name": "眩晕",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_STUN",
+      "1"
+    ],
+    "desc": "眩晕"
+  },
+  {
+    "id": 402,
+    "name": "定身",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_ROOT",
+      "1"
+    ],
+    "desc": "定身"
+  },
+  {
+    "id": 403,
+    "name": "沉默",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_SILENCE",
+      "1"
+    ],
+    "desc": "沉默"
+  },
+  {
+    "id": 404,
+    "name": "霸体",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_SUPER_ARMOR",
+      "1"
+    ],
+    "desc": "霸体"
+  },
+  {
+    "id": 405,
+    "name": "无敌",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_INVINCIBLE",
+      "1"
+    ],
+    "desc": "无敌"
+  },
+  {
+    "id": 406,
+    "name": "嘲讽标记",
+    "effectType": "SET_STATE_FLAG",
+    "params": [
+      "STATE_TAUNT",
+      "1"
+    ],
+    "desc": "嘲讽标记"
+  },
+  {
+    "id": 411,
+    "name": "金钟减伤",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "DMG_RED_PCT",
+      "ADD",
+      "300"
+    ],
+    "desc": "金钟减伤"
+  },
+  {
+    "id": 412,
+    "name": "疾行移速",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "MOVE_SPEED",
+      "PCT",
+      "350"
+    ],
+    "desc": "疾行移速"
+  },
+  {
+    "id": 413,
+    "name": "荆棘反伤",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "REFLECT_PCT",
+      "ADD",
+      "350"
+    ],
+    "desc": "荆棘反伤"
+  },
+  {
+    "id": 414,
+    "name": "荆棘护甲",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "ARMOR_P",
+      "PCT",
+      "400"
+    ],
+    "desc": "荆棘护甲"
+  },
+  {
+    "id": 415,
+    "name": "光环攻击",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "ATTACK",
+      "PCT",
+      "150"
+    ],
+    "desc": "光环攻击"
+  },
+  {
+    "id": 416,
+    "name": "光环法攻",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "MAGIC_ATTACK",
+      "PCT",
+      "150"
+    ],
+    "desc": "光环法攻"
+  },
+  {
+    "id": 417,
+    "name": "光环暴击",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "CRIT_RATE",
+      "ADD",
+      "100"
+    ],
+    "desc": "光环暴击"
+  },
+  {
+    "id": 418,
+    "name": "蚀毒易伤每层",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "DMG_RED_PCT",
+      "ADD",
+      "-120"
+    ],
+    "desc": "蚀毒易伤每层"
+  },
+  {
+    "id": 419,
+    "name": "破甲物防",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "ARMOR_P",
+      "PCT",
+      "-300"
+    ],
+    "desc": "破甲物防"
+  },
+  {
+    "id": 420,
+    "name": "破甲魔防",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "ARMOR_M",
+      "PCT",
+      "-300"
+    ],
+    "desc": "破甲魔防"
+  },
+  {
+    "id": 421,
+    "name": "星环减速",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "MOVE_SPEED",
+      "PCT",
+      "-400"
+    ],
+    "desc": "星环减速"
+  },
+  {
+    "id": 422,
+    "name": "圣光减速",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "MOVE_SPEED",
+      "PCT",
+      "-500"
+    ],
+    "desc": "圣光减速"
+  },
+  {
+    "id": 423,
+    "name": "破绽易伤",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "DMG_RED_PCT",
+      "ADD",
+      "-150"
+    ],
+    "desc": "破绽易伤"
+  },
+  {
+    "id": 424,
+    "name": "重伤减疗",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "HEAL_RECV_PCT",
+      "ADD",
+      "-500"
+    ],
+    "desc": "重伤减疗"
+  },
+  {
+    "id": 425,
+    "name": "道法冷却缩减",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "CDR_PCT",
+      "ADD",
+      "150"
+    ],
+    "desc": "道法冷却缩减"
+  },
+  {
+    "id": 426,
+    "name": "道法治疗加成",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "HEAL_INC_PCT",
+      "ADD",
+      "200"
+    ],
+    "desc": "道法治疗加成"
+  },
+  {
+    "id": 427,
+    "name": "道法法力上限",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "MP_MAX",
+      "PCT",
+      "200"
+    ],
+    "desc": "道法法力上限"
+  },
+  {
+    "id": 428,
+    "name": "战意攻击",
+    "effectType": "MODIFY_NUMERIC",
+    "params": [
+      "ATTACK",
+      "PCT",
+      "100"
+    ],
+    "desc": "战意攻击"
+  },
+  {
+    "id": 429,
+    "name": "不屈护盾",
+    "effectType": "ADD_SHIELD",
+    "params": [
+      "0",
+      "0",
+      "400"
+    ],
+    "desc": "不屈护盾"
+  },
+  {
+    "id": 430,
+    "name": "风之护盾",
+    "effectType": "ADD_SHIELD",
+    "params": [
+      "0",
+      "0",
+      "150"
+    ],
+    "desc": "风之护盾"
+  },
+  {
+    "id": 431,
+    "name": "净化回蓝",
+    "effectType": "MODIFY_MP",
+    "params": [
+      "20",
+      "100"
+    ],
+    "desc": "净化回蓝"
+  },
+  {
+    "id": 901,
+    "name": "火焰喷吐伤害",
+    "effectType": "DAMAGE_CALC",
+    "params": [
+      "MAGIC",
+      "1000",
+      "10"
+    ],
+    "desc": "火焰喷吐伤害"
+  }
+]

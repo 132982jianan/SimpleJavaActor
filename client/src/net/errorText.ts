@@ -61,6 +61,16 @@ export function errorCodeText(code: number | null | undefined): string {
       return '切换分线冷却中，请稍后再试'
     case E.MapLineSame:
       return '您当前已在该分线中'
+    case E.MapRoleSilenced:
+      return '处于沉默状态，暂时无法释放法术技能'
+    case E.MapRoleDisarmed:
+      return '处于缴械状态，暂时无法进行普攻'
+    case E.MapSkillNoCharges:
+      return '技能充能层数不足，请等待充能恢复'
+    case E.MapSkillChanneling:
+      return '正在引导或施法前摇中，无法释放其他技能'
+    case E.MapRoleRooted:
+      return '处于定身状态，暂时无法移动'
     case E.GoldNotEnough:
       return '金币不足'
     case E.BagFull:
@@ -71,6 +81,12 @@ export function errorCodeText(code: number | null | undefined): string {
       return '等级不足或尚未学习该技能'
     case E.ShopNotInSameMap:
       return '请前往商店所在地图后再购买'
+    case E.SkillNotPassive:
+      return '该技能不是可开关的被动或光环技能'
+    case E.GmCommandNotFound:
+      return 'GM 命令不存在，请核对命令名或别名'
+    case E.GmParamInvalid:
+      return 'GM 命令参数格式不合法，请参照帮助说明'
     case E.ChatEmptyContent:
       return '聊天内容不能为空'
     case E.ChatTooLong:

@@ -3,7 +3,7 @@ import { proto } from '../proto/game_proto'
 import { GameSocket } from '../net/gameSocket'
 import { buildServerWsUrl, fetchServerList, type IServerItem } from '../net/portalApi'
 import { errorCodeText } from '../net/errorText'
-import { getItemConfig, getMapConfig, getSkillConfig } from '../config/legendConfig'
+import { getBuffConfig, getItemConfig, getMapConfig, getSkillConfig } from '../config/legendConfig'
 
 export type ScreenStage = 'login' | 'roleSelect' | 'world'
 
@@ -19,6 +19,15 @@ export type ActiveModal =
   | 'rank'
   | 'gm'
   | 'inspect'
+
+export interface LiveBuff {
+  buffInstanceId: number
+  buffConfigId: number
+  layer: number
+  expireAtMillis: number
+  sourceEntityId: number
+  durationMs: number
+}
 
 export interface LiveEntity {
   entityId: number
@@ -40,6 +49,13 @@ export interface LiveEntity {
   weaponId: number
   teamId: string
   stunned: boolean
+  shield: number
+  shieldMax: number
+  stateFlags: number
+  moveSpeed: number
+  ownerEntityId: number
+  summonId: number
+  buffs: LiveBuff[]
   facing: 1 | -1
   shieldUntil: number
   hurtFlashUntil: number
@@ -57,13 +73,31 @@ export interface FloatingText {
 
 export interface SpellVfx {
   id: number
+  kind:
+    | 'cast'
+    | 'projectile'
+    | 'sector'
+    | 'line'
+    | 'ring'
+    | 'zone'
+    | 'trap'
+    | 'trapTrigger'
+    | 'chain'
+    | 'displace'
+    | 'channel'
   skillId: number
   casterId: number
+  objectId: number
   fromX: number
   fromY: number
   toX: number
   toY: number
   radius: number
+  innerRadius: number
+  angleDeg: number
+  halfWidth: number
+  friendly: boolean
+  points: Array<{ x: number; y: number }>
   createdAt: number
   duration: number
 }
@@ -124,6 +158,10 @@ export const useMmoStore = defineStore('mmo', {
     entities: {} as Record<number, LiveEntity>,
     selectedTargetId: 0,
     skillCdEnds: {} as Record<number, number>,
+    skillCharges: {} as Record<number, { charges: number; recoverEndMillis: number }>,
+    skillCombos: {} as Record<number, { nextSkillId: number; expireAtMillis: number }>,
+    channelState: null as { skillId: number; startedAt: number; durationMs: number } | null,
+    numericPanel: {} as Record<string, number>,
     bossStatus: null as proto.IMapBossStatusPush | null,
     deadInfo: null as proto.IMapPlayerDeadPush | null,
     copyMatchingDoorId: 0,
@@ -147,6 +185,8 @@ export const useMmoStore = defineStore('mmo', {
     inspectedPlayer: null as proto.IMapInspectPlayerResp | null,
     activeShopId: 1,
     gmOutput: '',
+    gmHelp: '',
+    gmCommands: [] as proto.IGmCommandInfo[],
 
     // UI overlays
     activeModal: null as ActiveModal,
@@ -195,11 +235,39 @@ export const useMmoStore = defineStore('mmo', {
       }
     },
 
-    addSpellVfx(skillId: number, casterId: number, fromX: number, fromY: number, toX: number, toY: number, radius = 90, duration = 650) {
+    addSpellVfx(
+      skillId: number,
+      casterId: number,
+      fromX: number,
+      fromY: number,
+      toX: number,
+      toY: number,
+      radius = 90,
+      duration = 650,
+      opts?: Partial<Omit<SpellVfx, 'id' | 'skillId' | 'casterId' | 'fromX' | 'fromY' | 'toX' | 'toY' | 'radius' | 'duration' | 'createdAt'>>,
+    ) {
       const id = this.nextFxId++
-      this.spellVfxList.push({ id, skillId, casterId, fromX, fromY, toX, toY, radius, createdAt: performance.now(), duration })
-      if (this.spellVfxList.length > 60) {
-        this.spellVfxList.splice(0, this.spellVfxList.length - 60)
+      this.spellVfxList.push({
+        id,
+        kind: opts?.kind ?? 'cast',
+        skillId,
+        casterId,
+        objectId: opts?.objectId ?? 0,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        radius,
+        innerRadius: opts?.innerRadius ?? 0,
+        angleDeg: opts?.angleDeg ?? 120,
+        halfWidth: opts?.halfWidth ?? 45,
+        friendly: opts?.friendly ?? false,
+        points: opts?.points ?? [],
+        createdAt: performance.now(),
+        duration,
+      })
+      if (this.spellVfxList.length > 90) {
+        this.spellVfxList.splice(0, this.spellVfxList.length - 90)
       }
     },
 
@@ -426,6 +494,13 @@ export const useMmoStore = defineStore('mmo', {
       )
     },
 
+    requestInterruptSkill() {
+      this.sendMsg(
+        proto.MsgId.MsgMapInterruptSkillReq,
+        proto.MapInterruptSkillReq.encode(proto.MapInterruptSkillReq.create({})).finish(),
+      )
+    },
+
     requestChangeMap(doorId: number) {
       this.sendMsg(
         proto.MsgId.MsgMapChangeMapReq,
@@ -535,6 +610,20 @@ export const useMmoStore = defineStore('mmo', {
       )
     },
 
+    requestEquipSkillBatch(skillSlots: number[]) {
+      this.sendMsg(
+        proto.MsgId.MsgSkillEquipBatchReq,
+        proto.SkillEquipBatchReq.encode(proto.SkillEquipBatchReq.create({ skillSlots })).finish(),
+      )
+    },
+
+    requestTogglePassive(skillId: number, enable: boolean) {
+      this.sendMsg(
+        proto.MsgId.MsgSkillTogglePassiveReq,
+        proto.SkillTogglePassiveReq.encode(proto.SkillTogglePassiveReq.create({ skillId, enable })).finish(),
+      )
+    },
+
     requestShopBuy(shopItemId: number, count = 1) {
       this.sendMsg(
         proto.MsgId.MsgShopBuyReq,
@@ -547,6 +636,10 @@ export const useMmoStore = defineStore('mmo', {
         proto.MsgId.MsgGmCommandReq,
         proto.GmCommandReq.encode(proto.GmCommandReq.create({ command })).finish(),
       )
+    },
+
+    requestGmList() {
+      this.sendMsg(proto.MsgId.MsgGmListReq, proto.GmListReq.encode(proto.GmListReq.create({})).finish())
     },
 
     // ==================== 聊天、跨服组队、系统、排行 ====================
@@ -676,6 +769,7 @@ export const useMmoStore = defineStore('mmo', {
       if (modal === 'mail') this.requestMailList()
       if (modal === 'team') this.requestTeamList(0)
       if (modal === 'rank') this.requestRankList(this.rankId)
+      if (modal === 'gm' && this.gmCommands.length === 0) this.requestGmList()
     },
 
     // ==================== 服务端下行消息总分发 ====================
@@ -865,38 +959,78 @@ export const useMmoStore = defineStore('mmo', {
         }
         case M.MsgMapUseSkillResp: {
           const resp = proto.MapUseSkillResp.decode(body)
+          const baseSkillId = resp.skillId ?? 0
           if (resp.code !== proto.ErrorCode.ErrOk) {
+            if (resp.cdEndMillis && baseSkillId > 0) {
+              this.skillCdEnds[baseSkillId] = toNum(resp.cdEndMillis)
+            }
             this.pushToast(errorCodeText(resp.code), 'warn')
+            break
           }
+          if (baseSkillId > 0) {
+            const cfg = getSkillConfig(baseSkillId)
+            if (cfg && cfg.maxCharges > 1) {
+              this.skillCharges[baseSkillId] = {
+                charges: resp.chargesLeft ?? 0,
+                recoverEndMillis: toNum(resp.chargeRecoverEndMillis),
+              }
+            } else if (toNum(resp.cdEndMillis) > 0) {
+              this.skillCdEnds[baseSkillId] = toNum(resp.cdEndMillis)
+            }
+            if ((resp.comboNextSkillId ?? 0) > 0 && toNum(resp.comboExpireAtMillis) > 0) {
+              this.skillCombos[baseSkillId] = {
+                nextSkillId: resp.comboNextSkillId ?? 0,
+                expireAtMillis: toNum(resp.comboExpireAtMillis),
+              }
+            } else {
+              delete this.skillCombos[baseSkillId]
+            }
+          }
+          break
+        }
+        case M.MsgMapInterruptSkillResp: {
+          this.channelState = null
           break
         }
         case M.MsgMapSkillCastPush: {
           const push = proto.MapSkillCastPush.decode(body)
           const caster = this.entities[push.casterId]
           const skill = getSkillConfig(push.skillId)
-          if (caster && push.casterId === this.meEntityId && skill) {
-            this.skillCdEnds[push.skillId] = this.serverNowMillis + skill.cd * 1000
-          }
           if (caster) {
             if (push.x && Math.abs(push.x - caster.x) > 2) {
               caster.facing = push.x < caster.x ? -1 : 1
             }
-            if (push.skillId === 1002) {
-              caster.x = push.x
-              caster.y = push.y
-              caster.path = []
+            const shape = skill?.selectShape ?? 2
+            const params = skill?.shapeParams ?? []
+            const toX = push.dirX || push.x || caster.x
+            const toY = push.dirY || push.y || caster.y
+            if (shape === 5) {
+              this.addSpellVfx(push.skillId, push.casterId, caster.x, caster.y, toX, toY, params[0] ?? 220, 480, {
+                kind: 'sector',
+                angleDeg: params[1] ?? 120,
+              })
+            } else if (shape === 6) {
+              this.addSpellVfx(push.skillId, push.casterId, caster.x, caster.y, toX, toY, params[0] ?? 420, 460, {
+                kind: 'line',
+                halfWidth: params[1] ?? 50,
+              })
+            } else if (shape === 7) {
+              this.addSpellVfx(push.skillId, push.casterId, caster.x, caster.y, caster.x, caster.y, params[1] ?? 280, 620, {
+                kind: 'ring',
+                innerRadius: params[0] ?? 120,
+              })
+            } else if (push.isHit) {
+              this.addSpellVfx(
+                push.skillId,
+                push.casterId,
+                caster.x,
+                caster.y,
+                push.x || caster.x,
+                push.y || caster.y,
+                Math.max(70, params[0] ?? 95),
+                520,
+              )
             }
-            const duration = [1004, 1104, 1204].includes(push.skillId) ? 3000 : 650
-            this.addSpellVfx(
-              push.skillId,
-              push.casterId,
-              caster.x,
-              caster.y,
-              push.x || caster.x,
-              push.y || caster.y,
-              Math.max(85, skill?.range ?? 90),
-              duration,
-            )
           }
           this.applySkillHits(push.hits ?? [], caster)
           break
@@ -907,18 +1041,187 @@ export const useMmoStore = defineStore('mmo', {
           this.applySkillHits(push.hits ?? [], caster)
           break
         }
+        case M.MsgMapSkillEffectPush: {
+          const push = proto.MapSkillEffectPush.decode(body)
+          const K = proto.SkillEffectKind
+          const kind = push.kind ?? K.FxNone
+          if (kind === K.FxProjectile) {
+            this.addSpellVfx(
+              push.skillId ?? 0,
+              push.casterId ?? 0,
+              push.fromX ?? 0,
+              push.fromY ?? 0,
+              push.toX ?? 0,
+              push.toY ?? 0,
+              18,
+              Math.max(100, push.durationMs ?? 350),
+              { kind: 'projectile' },
+            )
+          } else if (kind === K.FxChannelStart) {
+            const dur = Math.max(400, push.durationMs ?? 3000)
+            if (push.casterId === this.meEntityId) {
+              this.channelState = { skillId: push.skillId ?? 0, startedAt: performance.now(), durationMs: dur }
+            }
+            this.addSpellVfx(
+              push.skillId ?? 0,
+              push.casterId ?? 0,
+              push.fromX ?? 0,
+              push.fromY ?? 0,
+              push.toX ?? 0,
+              push.toY ?? 0,
+              480,
+              dur,
+              { kind: 'channel', halfWidth: 40 },
+            )
+          } else if (kind === K.FxChannelEnd) {
+            if (push.casterId === this.meEntityId) {
+              this.channelState = null
+            }
+            this.spellVfxList = this.spellVfxList.filter(
+              (v) => !(v.kind === 'channel' && v.casterId === (push.casterId ?? 0)),
+            )
+          } else if (kind === K.FxZoneSpawn) {
+            this.addSpellVfx(
+              push.skillId ?? 0,
+              push.casterId ?? 0,
+              push.fromX ?? 0,
+              push.fromY ?? 0,
+              push.toX ?? push.fromX ?? 0,
+              push.toY ?? push.fromY ?? 0,
+              Math.max(60, push.radius ?? 160),
+              Math.max(400, push.durationMs ?? 3000),
+              { kind: 'zone', objectId: push.objectId ?? 0, friendly: Boolean(push.friendly) },
+            )
+          } else if (kind === K.FxZoneEnd) {
+            const oid = push.objectId ?? 0
+            if (oid > 0) {
+              this.spellVfxList = this.spellVfxList.filter((v) => !(v.kind === 'zone' && v.objectId === oid))
+            }
+          } else if (kind === K.FxTrapSpawn) {
+            this.addSpellVfx(
+              push.skillId ?? 0,
+              push.casterId ?? 0,
+              push.fromX ?? 0,
+              push.fromY ?? 0,
+              push.toX ?? push.fromX ?? 0,
+              push.toY ?? push.fromY ?? 0,
+              Math.max(50, push.radius ?? 80),
+              Math.max(1000, push.durationMs ?? 15000),
+              { kind: 'trap', objectId: push.objectId ?? 0 },
+            )
+          } else if (kind === K.FxTrapTrigger || kind === K.FxTrapEnd) {
+            const oid = push.objectId ?? 0
+            if (oid > 0) {
+              this.spellVfxList = this.spellVfxList.filter((v) => !(v.kind === 'trap' && v.objectId === oid))
+            }
+            if (kind === K.FxTrapTrigger) {
+              this.addSpellVfx(
+                push.skillId ?? 0,
+                push.casterId ?? 0,
+                push.fromX ?? 0,
+                push.fromY ?? 0,
+                push.toX ?? push.fromX ?? 0,
+                push.toY ?? push.fromY ?? 0,
+                Math.max(80, push.radius ?? 160),
+                600,
+                { kind: 'trapTrigger' },
+              )
+            }
+          } else if (kind === K.FxChain) {
+            const pts = (push.points ?? []).map((p) => ({ x: p.x ?? 0, y: p.y ?? 0 }))
+            this.addSpellVfx(push.skillId ?? 0, push.casterId ?? 0, 0, 0, 0, 0, 0, Math.max(350, push.durationMs ?? 450), {
+              kind: 'chain',
+              points: pts,
+            })
+          } else if (kind === K.FxDisplace) {
+            this.addSpellVfx(
+              push.skillId ?? 0,
+              push.casterId ?? 0,
+              push.fromX ?? 0,
+              push.fromY ?? 0,
+              push.toX ?? 0,
+              push.toY ?? 0,
+              0,
+              380,
+              { kind: 'displace' },
+            )
+          }
+          break
+        }
         case M.MsgMapBuffChangePush: {
           const push = proto.MapBuffChangePush.decode(body)
           const ent = this.entities[push.entityId]
           if (ent) {
-            if (push.buffId === 1) {
-              ent.stunned = Boolean(push.added)
-              if (push.added) {
-                this.addFloatingText(ent.x, ent.y - 44, '眩晕!', '#fbbf24', false)
+            const Op = proto.BuffChangeOp
+            for (const ch of push.changes ?? []) {
+              const instId = ch.buffInstanceId ?? 0
+              const cfgId = ch.buffConfigId ?? 0
+              const buffCfg = getBuffConfig(cfgId)
+              if (ch.op === Op.BuffOpRemove) {
+                ent.buffs = ent.buffs.filter((b) => b.buffInstanceId !== instId)
+              } else {
+                const nextBuff: LiveBuff = {
+                  buffInstanceId: instId,
+                  buffConfigId: cfgId,
+                  layer: ch.layer ?? 1,
+                  expireAtMillis: toNum(ch.expireAtMillis),
+                  sourceEntityId: ch.sourceEntityId ?? 0,
+                  durationMs: ch.durationMs ?? 0,
+                }
+                const existingIdx = ent.buffs.findIndex((b) => b.buffInstanceId === instId)
+                if (existingIdx >= 0) {
+                  ent.buffs.splice(existingIdx, 1, nextBuff)
+                } else {
+                  ent.buffs.push(nextBuff)
+                }
+                if (ch.op === Op.BuffOpAdd && buffCfg && buffCfg.category !== 4) {
+                  const col = buffCfg.category === 3 ? '#fbbf24' : buffCfg.category === 2 ? '#f87171' : '#38bdf8'
+                  this.addFloatingText(ent.x, ent.y - 46, buffCfg.name, col, false)
+                }
               }
-            } else if (push.buffId === 2 && push.added) {
-              ent.shieldUntil = performance.now() + 5000
-              this.addFloatingText(ent.x, ent.y - 44, '金钟护盾', '#38bdf8', false)
+            }
+          }
+          break
+        }
+        case M.MsgMapNumericSyncPush: {
+          const push = proto.MapNumericSyncPush.decode(body)
+          for (const st of push.entities ?? []) {
+            const ent = this.entities[st.entityId ?? 0]
+            if (ent) {
+              ent.shield = st.shield ?? 0
+              ent.shieldMax = st.shieldMax ?? 0
+              ent.stateFlags = st.stateFlags ?? 0
+              ent.moveSpeed = st.moveSpeed ?? ent.moveSpeed
+              ent.stunned = (ent.stateFlags & 1) !== 0
+            }
+          }
+          if ((push.panel ?? []).length > 0) {
+            const nextPanel: Record<string, number> = {}
+            for (const nv of push.panel ?? []) {
+              if (nv.name) {
+                nextPanel[nv.name] = nv.value ?? 0
+              }
+            }
+            this.numericPanel = nextPanel
+          }
+          break
+        }
+        case M.MsgMapSkillStatePush: {
+          const push = proto.MapSkillStatePush.decode(body)
+          if (push.resetAll) {
+            this.skillCdEnds = {}
+            this.skillCharges = {}
+            this.skillCombos = {}
+          }
+          for (const sk of push.skills ?? []) {
+            const sid = sk.skillId ?? 0
+            if (sid <= 0) continue
+            this.skillCdEnds[sid] = toNum(sk.cdEndMillis)
+            if ((sk.charges ?? 0) > 0 || toNum(sk.chargeRecoverEndMillis) > 0) {
+              this.skillCharges[sid] = {
+                charges: sk.charges ?? 0,
+                recoverEndMillis: toNum(sk.chargeRecoverEndMillis),
+              }
             }
           }
           break
@@ -1042,6 +1345,8 @@ export const useMmoStore = defineStore('mmo', {
         case M.MsgBagDropItemResp:
         case M.MsgSkillLearnResp:
         case M.MsgSkillEquipResp:
+        case M.MsgSkillEquipBatchResp:
+        case M.MsgSkillTogglePassiveResp:
         case M.MsgShopBuyResp:
         case M.MsgQuestClaimResp:
         case M.MsgTitleEquipResp: {
@@ -1064,10 +1369,18 @@ export const useMmoStore = defineStore('mmo', {
           }
           break
         }
+        case M.MsgGmListResp: {
+          const resp = proto.GmListResp.decode(body)
+          if (resp.code === proto.ErrorCode.ErrOk) {
+            this.gmCommands = resp.commands ?? []
+          }
+          break
+        }
         case M.MsgGmCommandResp: {
           const resp = proto.GmCommandResp.decode(body)
           this.gmOutput = resp.output || errorCodeText(resp.code)
-          this.pushToast(this.gmOutput, 'gold')
+          this.gmHelp = resp.help || ''
+          this.pushToast(this.gmOutput, resp.code === proto.ErrorCode.ErrOk ? 'gold' : 'warn')
           break
         }
         case M.MsgChatSendResp: {
@@ -1197,19 +1510,42 @@ export const useMmoStore = defineStore('mmo', {
       for (const hit of hits) {
         const target = this.entities[hit.targetEntityId ?? 0]
         if (!target) continue
+        const offset = (Math.random() - 0.5) * 18
+        if (hit.isImmune) {
+          this.addFloatingText(target.x + offset, target.y - 40, '免疫', '#fde68a', false)
+          continue
+        }
         if (hit.isDodge) {
-          this.addFloatingText(target.x, target.y - 36, '闪避', '#cbd5e1', false)
+          this.addFloatingText(target.x + offset, target.y - 36, '闪避', '#cbd5e1', false)
           continue
         }
         target.hp = hit.hpAfter ?? target.hp
         if (hit.isHeal) {
-          this.addFloatingText(target.x, target.y - 38, `+${hit.value}`, '#4ade80', false)
+          if ((hit.value ?? 0) > 0) {
+            this.addFloatingText(target.x + offset, target.y - 38, `+${hit.value}`, '#4ade80', false)
+          }
         } else {
-          target.hurtFlashUntil = performance.now() + 220
-          if (hit.isCrit) {
-            this.addFloatingText(target.x, target.y - 46, `暴击 -${hit.value}!`, '#ffb703', true)
-          } else {
-            this.addFloatingText(target.x, target.y - 34, `-${hit.value}`, '#fb7185', false)
+          target.hurtFlashUntil = performance.now() + 200
+          if ((hit.absorbed ?? 0) > 0) {
+            this.addFloatingText(target.x + offset, target.y - 52, `盾吸收 ${hit.absorbed}`, '#38bdf8', false)
+          }
+          if ((hit.value ?? 0) > 0) {
+            const dmgType = hit.damageType ?? 1
+            const baseCol = hit.isReflect
+              ? '#fb923c'
+              : dmgType === 3
+                ? '#facc15'
+                : dmgType === 2
+                  ? '#c084fc'
+                  : '#f8fafc'
+            const prefix = hit.isReflect ? '反伤 ' : hit.isCrit ? '暴击 ' : dmgType === 3 ? '真伤 ' : ''
+            this.addFloatingText(
+              target.x + offset,
+              target.y - (hit.isCrit ? 46 : 34),
+              `${prefix}-${hit.value}${hit.isCrit ? '!' : ''}`,
+              hit.isCrit ? '#ffb703' : baseCol,
+              Boolean(hit.isCrit),
+            )
           }
           if ((hit.lifesteal ?? 0) > 0 && caster) {
             this.addFloatingText(caster.x + 14, caster.y - 34, `吸血 +${hit.lifesteal}`, '#34d399', false)
@@ -1219,6 +1555,7 @@ export const useMmoStore = defineStore('mmo', {
     },
 
     toLiveEntity(e: proto.IMapEntity): LiveEntity {
+      const stateFlags = e.stateFlags ?? 0
       return {
         entityId: e.entityId ?? 0,
         type: e.type ?? 0,
@@ -1238,7 +1575,21 @@ export const useMmoStore = defineStore('mmo', {
         titleId: e.titleId ?? 0,
         weaponId: e.weaponId ?? 0,
         teamId: toIdStr(e.teamId),
-        stunned: Boolean(e.stunned),
+        stunned: Boolean(e.stunned) || (stateFlags & 1) !== 0,
+        shield: e.shield ?? 0,
+        shieldMax: e.shieldMax ?? 0,
+        stateFlags,
+        moveSpeed: e.moveSpeed ?? 285,
+        ownerEntityId: e.ownerEntityId ?? 0,
+        summonId: e.summonId ?? 0,
+        buffs: (e.buffs ?? []).map((b) => ({
+          buffInstanceId: b.buffInstanceId ?? 0,
+          buffConfigId: b.buffConfigId ?? 0,
+          layer: b.layer ?? 1,
+          expireAtMillis: toNum(b.expireAtMillis),
+          sourceEntityId: b.sourceEntityId ?? 0,
+          durationMs: b.durationMs ?? 0,
+        })),
         facing: 1,
         shieldUntil: 0,
         hurtFlashUntil: 0,

@@ -14,7 +14,7 @@ import com.google.gson.JsonElement;
 
 
 /**
- * 战法道技能配置表
+ * 六职业技能配置表
  */
 public final class TbSkillConfig {
     private final java.util.HashMap<Integer, game.common.xls.SkillConfig> _dataMap;

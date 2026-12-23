@@ -10,7 +10,7 @@
 
 ## 1. 项目总览与技术选型（对标 SimpleKtActor，纯 Java 25 同步栈）
 
-| 维度 | 选型与版本（零 Kotlin、零 Lombok、零预览特性） |
+| 维度 | 选型与版本（零 Kotlin、零预览特性，引入 Lombok 1.18.42 精简样板代码） |
 |---|---|
 | 客户端 | `client/`：Vue 3 + Vite + TypeScript + Pinia + 原生 HTML5 Canvas 2D + `protobufjs`（暗黑鎏金传奇客户端，支持 1~5 服选服、创角、地图分线切换、实时战斗、自动挂机、跨服组队与换队长） |
 | 运维前端 | `server/insight_web/`：Vue 3 + Vite + TypeScript（分布式逻辑时间调整、全集群 11 容器状态巡检、Luban 策划表全服热重载） |
@@ -292,7 +292,7 @@ HttpServerCodec -> HttpObjectAggregator(65536) -> WebSocketServerProtocolHandler
 
 1. **文件编码与换行**：所有文本文件统一 **UTF-8 无 BOM**，换行符默认 **LF（`\n`）**（Windows `.bat` 可使用 CRLF）。
 2. **单文件单类（硬性需求）**：业务 `.java` 文件每个文件只允许包含 1 个顶层类/接口/枚举/记录（`record`）。
-3. **纯 Java 25 零 Lombok（硬性需求）**：不使用 Kotlin、不使用 Lombok、不开启 `--enable-preview`；不可变 ID 与 DTO 使用 `record`，可变状态与 MongoDB POJO 使用标准类。
+3. **纯 Java 25 + Lombok 规范**：不使用 Kotlin、不开启 `--enable-preview`；不可变 ID 与 DTO 优先使用 `record`，可变状态、领域实体、配置与 MongoDB POJO 使用 Lombok（`@Getter` / `@Setter` / `@NoArgsConstructor` / `@AllArgsConstructor` / `@EqualsAndHashCode`）消除样板 getter/setter（自定义校验/钳制逻辑手写覆写，Luban/Protobuf 生成类不修改，且**严禁在 `XxxService` / `XxxManager` 上使用类级 `@Getter`** 以守住领域边界）。
 4. **接口与抽象类命名**：自定义接口以 **`I` 开头**（如 `IServerStart`、`IService`、`IActorHandler`、`IConfigModule`、`IEventData`、`IGameTimeListener`、`IResourceHandler`；沿用 Mongo 文档接口 `DbDocument`）；自定义抽象类以 **`Abs` 开头**（如 `AbsPlayerRequestHandler`）。
 5. **控制语句格式**：严禁单行无括号控制语句，`if`/`else`/`for`/`while`/`switch` 分支体必须使用完整大括号与换行。
 6. **命名见名知意**：

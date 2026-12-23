@@ -2,6 +2,7 @@ package game.common.modules.legend.config;
 
 import game.common.db.DbRole;
 import game.common.db.bag.EquipSlotsDoc;
+import game.common.modules.combat.config.CombatConfigModule;
 import game.common.modules.config.model.IConfigModule;
 import game.common.xls.GlobalConfig;
 import game.common.xls.HeroConfig;
@@ -106,7 +107,8 @@ public final class LegendConfigModule implements IConfigModule {
     }
 
     public static SkillConfig getSkill(int skillId) {
-        return skillId2ConfigMap.get(skillId);
+        SkillConfig compiled = CombatConfigModule.getSkill(skillId);
+        return compiled != null ? compiled : skillId2ConfigMap.get(skillId);
     }
 
     public static QuestConfig getQuest(int questId) {
@@ -151,6 +153,55 @@ public final class LegendConfigModule implements IConfigModule {
         double dx = x - globalConfig.safeZoneCenterX;
         double dy = y - globalConfig.safeZoneCenterY;
         return dx * dx + dy * dy <= (double) globalConfig.safeZoneRadius * globalConfig.safeZoneRadius;
+    }
+
+    /*
+     功能：保证角色已学会本职业全部 6 个技能并补齐单页 6 槽快捷栏（新角色初始化、老角色登录迁移与 GM 切换职业共用）。
+     */
+    public static void ensureHeroSkillsInitialized(DbRole dbRole, boolean forceRebuildSlots) {
+        HeroConfig heroConfig = getHero(dbRole.getHeroId());
+        if (heroConfig == null) {
+            return;
+        }
+        List<Integer> heroSkills = heroConfig.skills;
+
+        // 1. 重建已学技能列表为本职业全部 6 个技能（自动清理旧版废弃或旧职业技能）
+        dbRole.getLearnedSkills().clear();
+        dbRole.getLearnedSkills().addAll(heroSkills);
+
+        // 2. 清理不属于当前职业的 disabledPassives
+        dbRole.getDisabledPassives().removeIf(skillId -> !heroSkills.contains(skillId));
+
+        // 3. 按需重建或幂等补齐单页 6 槽快捷栏（仅装配 category=1/2 的主动技能）
+        List<Integer> slots = dbRole.getSkillSlots();
+        if (forceRebuildSlots) {
+            for (int i = 0; i < 6; i++) {
+                slots.set(i, 0);
+            }
+        } else {
+            for (int i = 0; i < 6; i++) {
+                int sid = slots.get(i);
+                SkillConfig sc = sid > 0 ? getSkill(sid) : null;
+                if (sid != 0 && (!heroSkills.contains(sid) || sc == null || sc.category == 3 || sc.category == 4)) {
+                    slots.set(i, 0);
+                }
+            }
+        }
+        for (int sid : heroSkills) {
+            SkillConfig sc = getSkill(sid);
+            if (sc == null || (sc.category != 1 && sc.category != 2)) {
+                continue;
+            }
+            if (slots.contains(sid)) {
+                continue;
+            }
+            for (int i = 0; i < 6; i++) {
+                if (slots.get(i) == 0) {
+                    slots.set(i, sid);
+                    break;
+                }
+            }
+        }
     }
 
     /*

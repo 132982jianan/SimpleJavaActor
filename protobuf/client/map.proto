@@ -36,16 +36,29 @@ message MapMoveResp {
   ErrorCode code = 1; // 错误码
 }
 
-// 释放战法道技能请求
+// 释放职业技能请求（连招技能始终发送槽位上的基础技能 ID，服务端自动解析当前段）
 message MapUseSkillReq {
   int32 skillId = 1;        // 技能 ID
   int32 targetEntityId = 2; // 目标实体 ID（非指定目标技能可为 0）
-  int32 x = 3;              // 地面目标点 X（像素）
-  int32 y = 4;              // 地面目标点 Y（像素）
+  int32 x = 3;              // 地面目标点/方向点 X（像素）
+  int32 y = 4;              // 地面目标点/方向点 Y（像素）
 }
 message MapUseSkillResp {
-  ErrorCode code = 1;    // 错误码
-  int64 cdEndMillis = 2; // 技能冷却结束逻辑时间戳（毫秒）
+  ErrorCode code = 1;                // 错误码
+  int64 cdEndMillis = 2;             // 技能冷却结束逻辑时间戳（毫秒）
+  int32 chargesLeft = 3;             // 剩余充能层数（非充能技能为 0）
+  int64 chargeRecoverEndMillis = 4;  // 下一层充能恢复时间戳（满层为 0）
+  int32 comboNextSkillId = 5;        // 连招下一段技能 ID（0 表示无连招窗口）
+  int64 comboExpireAtMillis = 6;     // 连招窗口失效时间戳
+  int32 skillId = 7;                 // 请求的基础技能 ID
+  int32 castSkillId = 8;             // 实际释放的技能 ID（连招子段时与 skillId 不同）
+}
+
+// 主动取消当前引导或前摇施法
+message MapInterruptSkillReq {
+}
+message MapInterruptSkillResp {
+  ErrorCode code = 1; // 错误码
 }
 
 // 靠近传送阵切换地图（含本服切图与跨服公共秘境切图）
@@ -154,7 +167,7 @@ message MapMovePush {
   repeated MapPoint path = 4; // 后续路径点列表
 }
 
-// 技能释放广播推送
+// 技能释放广播推送（isHit=false 为施法开始仅播动作，isHit=true 为命中结算）
 message MapSkillCastPush {
   int32 casterId = 1;             // 施法者实体 ID
   int32 skillId = 2;              // 技能 ID
@@ -162,15 +175,21 @@ message MapSkillCastPush {
   int32 x = 4;                    // 释放落点 X
   int32 y = 5;                    // 释放落点 Y
   repeated SkillHitEffect hits = 6;// 命中伤害或治疗效果列表
+  int32 dirX = 7;                 // 方向类技能朝向点 X
+  int32 dirY = 8;                 // 方向类技能朝向点 Y
+  int32 actionTimeMs = 9;         // 前摇时长（毫秒）
+  bool isHit = 10;                // true=命中结算 false=施法开始
 }
 
-// 持续技能周期结算推送（烈火旋风/火墙术/群体施毒术）
+// 持续区域/引导/Buff 周期结算推送
 message MapSkillTickPush {
   int32 casterId = 1;             // 施法者实体 ID
-  int32 skillId = 2;              // 技能 ID
-  int32 x = 3;                    // 持续区域中心 X
-  int32 y = 4;                    // 持续区域中心 Y
+  int32 skillId = 2;              // 技能 ID（Buff 跳伤为 0）
+  int32 x = 3;                    // 结算中心 X
+  int32 y = 4;                    // 结算中心 Y
   repeated SkillHitEffect hits = 5;// 本跳命中效果列表
+  int32 objectId = 6;             // 区域/陷阱实例 ID（0 表示非区域）
+  int32 buffConfigId = 7;         // Buff 跳伤来源 Buff ID（0 表示非 Buff）
 }
 
 // 持续技能结束推送
@@ -179,11 +198,10 @@ message MapSkillOverPush {
   int32 skillId = 2;  // 技能 ID
 }
 
-// Buff 增删推送
+// Buff 批量增量变化推送
 message MapBuffChangePush {
-  int32 entityId = 1; // 实体 ID
-  int32 buffId = 2;   // Buff ID（1=眩晕）
-  bool added = 3;     // true=新增 false=移除
+  int32 entityId = 1;                // 实体 ID
+  repeated MapBuffChange changes = 2;// 本次 Buff 增/改/删列表
 }
 
 // 实体血蓝与外观变化推送
@@ -233,6 +251,36 @@ message MapPlayerDeadPush {
   int64 inPlaceGold = 4;         // 原地满血复活所需金币
 }
 
+// 弹道/引导/区域/陷阱/弹射/位移等非即时技能表现推送
+message MapSkillEffectPush {
+  SkillEffectKind kind = 1;      // 表现类型
+  int32 casterId = 2;            // 施法者实体 ID
+  int32 skillId = 3;             // 技能 ID
+  int32 targetEntityId = 4;      // 目标实体 ID
+  int32 fromX = 5;               // 起点 X
+  int32 fromY = 6;               // 起点 Y
+  int32 toX = 7;                 // 终点 X
+  int32 toY = 8;                 // 终点 Y
+  int32 durationMs = 9;          // 持续/飞行时长（毫秒）
+  int32 radius = 10;             // 半径（区域/陷阱）
+  int32 objectId = 11;           // 区域/陷阱实例 ID
+  repeated MapPoint points = 12; // 链式弹射路径点
+  repeated int32 entityIds = 13; // 相关实体 ID 列表（位移与牵引目标）
+  bool friendly = 14;            // 是否友方区域（用于配色）
+}
+
+// 实体护盾/状态位/移速与自身战斗面板增量同步推送
+message MapNumericSyncPush {
+  repeated EntityNumericState entities = 1; // 视野内发生变化的实体状态
+  repeated NumericValue panel = 2;          // 自身战斗面板（仅发给本人）
+}
+
+// 自身技能冷却与充能状态变化推送
+message MapSkillStatePush {
+  repeated SkillRuntimeInfo skills = 1; // 发生变化的技能状态
+  bool resetAll = 2;                    // true=全部技能冷却已清空
+}
+
 //////////下面是一些结构//////////
 
 // 地图二维像素坐标点
@@ -247,6 +295,8 @@ enum MapEntityType {
   EntityPlayer = 1;  // 玩家角色
   EntityMonster = 2; // 怪物或 Boss
   EntityDropItem = 3;// 地面掉落物品
+  EntitySummon = 4;  // 玩家召唤物
+  EntityDummy = 5;   // 战斗测试木桩
 }
 
 // 场景内实体快照
@@ -258,7 +308,7 @@ message MapEntity {
   repeated MapPoint path = 5;// 当前移动路径点
   int64 roleId = 6;          // 玩家角色 ID（仅玩家有效）
   int32 sectorId = 7;        // 玩家所属区服 ID（仅玩家有效）
-  int32 heroId = 8;          // 玩家职业 ID（1战士 2法师 3道士）
+  int32 heroId = 8;          // 玩家职业 ID（1战士 2法师 3道士 4刺客 5游侠 6神官）
   int32 monsterId = 9;       // 怪物配置 ID（仅怪物有效）
   int32 itemId = 10;         // 掉落道具 ID（仅掉落物有效）
   int32 itemNum = 11;        // 掉落道具数量
@@ -270,6 +320,13 @@ message MapEntity {
   int32 weaponId = 17;       // 武器外观 ID（用于高亮屠龙等神兵）
   int64 teamId = 18;         // 所属队伍 ID（同队互不伤害）
   bool stunned = 19;         // 是否处于眩晕状态
+  int32 shield = 20;         // 当前护盾吸收值
+  int32 stateFlags = 21;     // 状态位掩码（1眩晕 2沉默 4定身 8缴械 16霸体 32无敌 64嘲讽 128潜行）
+  int32 moveSpeed = 22;      // 当前移动速度（像素/秒）
+  repeated MapBuffSnapshot buffs = 23;// 当前可见 Buff 列表
+  int32 ownerEntityId = 24;  // 召唤物主人实体 ID
+  int32 shieldMax = 25;      // 护盾初始总值（用于绘制护盾条）
+  int32 summonId = 26;       // 召唤物配置 ID
 }
 
 // 单次技能命中效果
@@ -282,6 +339,11 @@ message SkillHitEffect {
   bool isCrit = 6;          // 是否触发暴击（1.75 倍伤害）
   bool isDodge = 7;         // 是否被目标闪避
   int32 lifesteal = 8;      // 攻击者本次触发的吸血回复量
+  int32 absorbed = 9;       // 护盾吸收量
+  bool isImmune = 10;       // 是否被无敌/霸体免疫
+  bool isReflect = 11;      // 是否为反伤伤害
+  int32 damageType = 12;    // 伤害类型（1物理 2魔法 3真实）
+  int32 sourceEntityId = 13;// 伤害或治疗来源实体 ID
 }
 
 // 世界 Boss 伤害排行条目
@@ -297,6 +359,80 @@ enum MapLineLoad {
   LineLoadLight = 0; // 流畅
   LineLoadHeavy = 1; // 繁忙
   LineLoadFull = 2;  // 爆满
+}
+
+// Buff 变化操作类型
+enum BuffChangeOp {
+  BuffOpAdd = 0;    // 新增
+  BuffOpUpdate = 1; // 叠层或刷新时长
+  BuffOpRemove = 2; // 移除
+}
+
+// 单条 Buff 变化
+message MapBuffChange {
+  BuffChangeOp op = 1;       // 操作类型
+  int32 buffInstanceId = 2;  // Buff 实例 ID
+  int32 buffConfigId = 3;    // Buff 配置 ID
+  int32 layer = 4;           // 当前层数
+  int64 expireAtMillis = 5;  // 到期时间戳（0 为永久）
+  int32 sourceEntityId = 6;  // 施加者实体 ID
+  int32 durationMs = 7;      // 总时长（用于绘制剩余时间扇形）
+  string removeReason = 8;   // 移除原因（TIMEOUT/DISPEL/MANUAL/OVERLAY/DEATH/SHIELD_BROKEN/MAX_LAYER）
+}
+
+// 实体当前 Buff 快照
+message MapBuffSnapshot {
+  int32 buffInstanceId = 1; // Buff 实例 ID
+  int32 buffConfigId = 2;   // Buff 配置 ID
+  int32 layer = 3;          // 当前层数
+  int64 expireAtMillis = 4; // 到期时间戳（0 为永久）
+  int32 sourceEntityId = 5; // 施加者实体 ID
+  int32 durationMs = 6;     // 总时长
+}
+
+// 非即时技能表现类型
+enum SkillEffectKind {
+  FxNone = 0;          // 无
+  FxProjectile = 1;    // 弹道飞行
+  FxChannelStart = 2;  // 引导开始
+  FxChannelEnd = 3;    // 引导结束/中断
+  FxZoneSpawn = 4;     // 持续区域生成
+  FxZoneEnd = 5;       // 持续区域结束
+  FxTrapSpawn = 6;     // 陷阱生成
+  FxTrapTrigger = 7;   // 陷阱触发
+  FxTrapEnd = 8;       // 陷阱消失
+  FxChain = 9;         // 链式弹射路径
+  FxDisplace = 10;     // 位移/击退/牵引
+  FxBurst = 11;        // 一次性范围爆发
+  FxPreCast = 12;      // 前摇开始
+  FxCastCancel = 13;   // 前摇被打断
+}
+
+// 实体数值状态
+message EntityNumericState {
+  int32 entityId = 1;   // 实体 ID
+  int32 shield = 2;     // 当前护盾
+  int32 shieldMax = 3;  // 护盾初始总值
+  int32 stateFlags = 4; // 状态位掩码
+  int32 moveSpeed = 5;  // 当前移动速度
+  int32 hp = 6;         // 当前血量
+  int32 hpMax = 7;      // 最大血量
+  int32 mp = 8;         // 当前蓝量
+  int32 mpMax = 9;      // 最大蓝量
+}
+
+// 面板属性值
+message NumericValue {
+  string name = 1; // 属性名（NumericType 枚举名）
+  int32 value = 2; // Final 值
+}
+
+// 技能运行态
+message SkillRuntimeInfo {
+  int32 skillId = 1;                // 技能 ID
+  int64 cdEndMillis = 2;            // 冷却结束时间戳
+  int32 charges = 3;                // 当前充能层数
+  int64 chargeRecoverEndMillis = 4; // 下一层充能恢复时间戳
 }
 
 // 单条分线实时摘要信息

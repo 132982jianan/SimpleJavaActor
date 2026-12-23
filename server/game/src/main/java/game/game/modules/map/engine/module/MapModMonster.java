@@ -31,6 +31,8 @@ public final class MapModMonster extends AbsMapModule {
     private MapMonsterEntity worldBoss;
     // 上一次全图广播世界 Boss 伤害榜与血量状态的时间戳（毫秒）
     private long lastBossBroadcastMillis;
+    // 怪物 AI 状态机决策节流累加器（每 200ms 决策一次，移动插值每 50ms 推进）
+    private int aiTickAccumMillis;
 
     public MapModMonster(MapWorldEngine scene) {
         super(scene);
@@ -72,14 +74,19 @@ public final class MapModMonster extends AbsMapModule {
     }
 
     /*
-     功能：200ms 场景心跳——驱动全部怪物 AI 状态机并每 2 秒推送世界 Boss 状态与伤害榜。
+     功能：50ms 场景心跳——每帧平滑推进怪物移动插值，每 200ms 节流执行怪物 AI 状态机决策并每 2 秒推送世界 Boss 状态。
      */
     @Override
     public void onTick(long nowMillis, int deltaMillis) {
-        // 1. 驱动场景内全部怪物与世界 Boss 移动插值及 AI 状态机
-        double deltaSeconds = Math.max(0.05, deltaMillis / 1000.0);
+        // 1. 每 50ms 推进移动插值，每 200ms 驱动一次怪物 AI 状态机
+        double deltaSeconds = Math.max(0.01, deltaMillis / 1000.0);
+        aiTickAccumMillis += deltaMillis;
+        boolean runAiDecision = aiTickAccumMillis >= 200;
+        if (runAiDecision) {
+            aiTickAccumMillis = 0;
+        }
         for (MapMonsterEntity monster : scene.getModObjs().getMonsters()) {
-            tickMonster(monster, deltaSeconds, nowMillis);
+            tickMonster(monster, deltaSeconds, nowMillis, runAiDecision);
         }
 
         // 2. 若场景存在世界 Boss 且有在线玩家，每 2 秒定期推送最新 Boss 血量与伤害榜
@@ -111,9 +118,9 @@ public final class MapModMonster extends AbsMapModule {
      功能：处理怪物死亡后的复活倒计时、掉落爆装、组队共享经验以及世界 Boss 伤害榜邮件结算。
      */
     public void handleMonsterDeath(MapMonsterEntity monster, MapEntityBase killer, long nowMillis) {
-        // 1. 清理怪物持续技能与控制状态，标记死亡复活倒计时并从 AOI 移除
+        // 1. 清理怪物持续技能与移动路径，标记死亡复活倒计时并从 AOI 移除
         scene.getModCombat().removeDotZonesOfCaster(monster.getEntityId());
-        scene.getModCombat().clearStun(monster.getEntityId());
+        scene.getModCombat().interruptCastOnControl(monster);
         monster.getPath().clear();
         monster.setAiState(MapMonsterEntity.AiState.DEAD);
         GlobalConfig globalConfig = LegendConfigModule.getGlobal();
@@ -225,22 +232,25 @@ public final class MapModMonster extends AbsMapModule {
         }
     }
 
-    private void tickMonster(MapMonsterEntity monster, double deltaSeconds, long nowMillis) {
-        // 1. 死亡状态优先检查刷新复活计时，存活时推进移动插值并刷新灯塔 AOI
+    private void tickMonster(MapMonsterEntity monster, double deltaSeconds, long nowMillis, boolean runAiDecision) {
+        // 1. 死亡状态优先检查刷新复活计时，存活时每 50ms 推进移动插值并刷新灯塔 AOI
         if (monster.getAiState() == MapMonsterEntity.AiState.DEAD) {
             if (nowMillis >= monster.getReviveAtMillis()) {
                 reviveMonster(monster, nowMillis);
             }
             return;
         }
-        if (!monster.isStunned(nowMillis) && monster.advanceMovement(deltaSeconds)) {
+        if (monster.canMove() && monster.advanceMovement(deltaSeconds)) {
             scene.getModAoi().updateEntityAoi(monster, nowMillis);
+        }
+        if (!runAiDecision) {
+            return;
         }
 
         // 2. 按怪物 AI 状态机分发巡逻、回巢、追击与选技能攻击逻辑
         switch (monster.getAiState()) {
             case IDLE -> {
-                if (nowMillis >= monster.getNextActionMillis() && !monster.isStunned(nowMillis)) {
+                if (nowMillis >= monster.getNextActionMillis() && monster.canMove()) {
                     double targetX = MapWorldEngine.dist(monster.getX(), monster.getY(), monster.getHomeX(), monster.getHomeY())
                             > MapWorldEngine.dist(monster.getX(), monster.getY(), monster.getPatrolX(), monster.getPatrolY())
                             ? monster.getHomeX()
@@ -281,11 +291,12 @@ public final class MapModMonster extends AbsMapModule {
                 }
             }
             case ATTACK -> {
-                if (nowMillis < monster.getNextActionMillis() || monster.isStunned(nowMillis)) {
+                if (nowMillis < monster.getNextActionMillis() || monster.isStunned()) {
                     return;
                 }
-                MapEntityBase target = scene.getModObjs().getEntity(monster.getTargetEntityId());
-                if (!(target instanceof MapPlayerEntity targetPlayer) || targetPlayer.isDead()) {
+                int effectiveTargetId = monster.resolveEffectiveTarget(nowMillis);
+                MapEntityBase target = scene.getModObjs().getEntity(effectiveTargetId);
+                if (target == null || target.isDead() || !scene.getModCombat().isHostile(monster, target)) {
                     monster.setTargetEntityId(0);
                     monster.setAiState(MapMonsterEntity.AiState.RETURN_HOME);
                     moveMonsterHome(monster);
@@ -304,15 +315,19 @@ public final class MapModMonster extends AbsMapModule {
                     monster.setNextActionMillis(nowMillis + 2_000L);
                     return;
                 }
-                int castRange = skillConfig.targetDistance > 0 ? skillConfig.targetDistance : Math.max(150, skillConfig.range);
-                if (skillConfig.targetType == 3) {
-                    scene.getModCombat().executeSkillEffect(monster, skillConfig, monster, (int) monster.getX(), (int) monster.getY(), nowMillis);
+                if (monster.isSilenced() && skillConfig.category != 1 && !skillConfig.allowInSilence) {
+                    monster.setNextActionMillis(nowMillis + 600L);
+                    return;
+                }
+                int castRange = skillConfig.castRange > 0 ? skillConfig.castRange : 200;
+                if (skillConfig.releaseType == 1) {
+                    scene.getModCombat().castNpcSkill(monster, skillConfig, monster, monster.getX(), monster.getY(), nowMillis);
                     monster.setNextActionMillis(nowMillis + ThreadLocalRandom.current().nextLong(2_500L, 5_000L));
-                } else if (MapWorldEngine.dist(monster.getX(), monster.getY(), targetPlayer.getX(), targetPlayer.getY()) <= castRange) {
-                    scene.getModCombat().executeSkillEffect(monster, skillConfig, targetPlayer, (int) targetPlayer.getX(), (int) targetPlayer.getY(), nowMillis);
+                } else if (MapWorldEngine.dist(monster.getX(), monster.getY(), target.getX(), target.getY()) <= castRange) {
+                    scene.getModCombat().castNpcSkill(monster, skillConfig, target, target.getX(), target.getY(), nowMillis);
                     monster.setNextActionMillis(nowMillis + ThreadLocalRandom.current().nextLong(2_200L, 4_500L));
-                } else {
-                    List<MapPoint> chasePath = scene.getModAoi().findPath(monster.getX(), monster.getY(), targetPlayer.getX(), targetPlayer.getY());
+                } else if (monster.canMove()) {
+                    List<MapPoint> chasePath = scene.getModAoi().findPath(monster.getX(), monster.getY(), target.getX(), target.getY());
                     if (!chasePath.isEmpty()) {
                         monster.getPath().clear();
                         monster.getPath().addAll(chasePath);

@@ -3,6 +3,7 @@ package game.common.db;
 import game.common.db.bag.BagItemDoc;
 import game.common.db.bag.EquipSlotsDoc;
 import game.common.db.bag.QuickPotionDoc;
+import game.common.db.combat.SavedBuffDoc;
 import game.common.db.mail.MailDoc;
 import game.common.db.quest.QuestProgressDoc;
 import game.common.db.signin.SignInDoc;
@@ -12,12 +13,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.bson.codecs.pojo.annotations.BsonId;
 
 /*
  功能：单服传奇角色持久化文档（集合名：Role，存放在各服独立数据库 mmo_s1~mmo_s5 中），由 PlayerActor 串行维护。
  */
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode(doNotUseGetters = false)
 public final class DbRole implements DbDocument<Long> {
     @BsonId
     private Long id;
@@ -39,6 +47,8 @@ public final class DbRole implements DbDocument<Long> {
     private EquipSlotsDoc equip = new EquipSlotsDoc();
     private List<Integer> learnedSkills = new ArrayList<>();
     private List<Integer> skillSlots = new ArrayList<>();
+    private List<Integer> disabledPassives = new ArrayList<>();
+    private List<SavedBuffDoc> savedBuffs = new ArrayList<>();
     private QuickPotionDoc hpSlot = new QuickPotionDoc();
     private QuickPotionDoc mpSlot = new QuickPotionDoc();
     private int equippedTitleId;
@@ -51,128 +61,32 @@ public final class DbRole implements DbDocument<Long> {
     private Instant createdAt;
     private Instant lastLoginAt;
 
-    public DbRole() {
-    }
-
-    @Override
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getAccountId() {
-        return accountId;
-    }
-
-    public void setAccountId(String accountId) {
-        this.accountId = accountId;
-    }
-
-    public int getSectorId() {
-        return sectorId;
-    }
-
-    public void setSectorId(int sectorId) {
-        this.sectorId = sectorId;
-    }
-
-    public String getNickname() {
-        return nickname;
-    }
-
-    public void setNickname(String nickname) {
-        this.nickname = nickname;
-    }
-
-    public int getHeroId() {
-        return heroId;
-    }
-
-    public void setHeroId(int heroId) {
-        this.heroId = heroId;
-    }
-
-    public int getLevel() {
-        return level;
-    }
-
     public void setLevel(int level) {
         this.level = Math.max(1, level);
-    }
-
-    public int getExp() {
-        return exp;
     }
 
     public void setExp(int exp) {
         this.exp = Math.max(0, exp);
     }
 
-    public long getGold() {
-        return gold;
-    }
-
     public void setGold(long gold) {
         this.gold = Math.max(0L, gold);
-    }
-
-    public int getPower() {
-        return power;
     }
 
     public void setPower(int power) {
         this.power = Math.max(0, power);
     }
 
-    public int getHp() {
-        return hp;
-    }
-
     public void setHp(int hp) {
         this.hp = Math.max(0, hp);
-    }
-
-    public int getMp() {
-        return mp;
     }
 
     public void setMp(int mp) {
         this.mp = Math.max(0, mp);
     }
 
-    public int getMapId() {
-        return mapId;
-    }
-
-    public void setMapId(int mapId) {
-        this.mapId = mapId;
-    }
-
-    public int getLineId() {
-        return lineId;
-    }
-
     public void setLineId(int lineId) {
         this.lineId = Math.max(0, lineId);
-    }
-
-    public int getX() {
-        return x;
-    }
-
-    public void setX(int x) {
-        this.x = x;
-    }
-
-    public int getY() {
-        return y;
-    }
-
-    public void setY(int y) {
-        this.y = y;
     }
 
     public List<BagItemDoc> getBag() {
@@ -212,17 +126,45 @@ public final class DbRole implements DbDocument<Long> {
         if (skillSlots == null) {
             skillSlots = new ArrayList<>();
         }
-        while (skillSlots.size() < 4) {
+        while (skillSlots.size() < 6) {
             skillSlots.add(0);
+        }
+        if (skillSlots.size() > 6) {
+            skillSlots = new ArrayList<>(skillSlots.subList(0, 6));
         }
         return skillSlots;
     }
 
     public void setSkillSlots(List<Integer> skillSlots) {
         this.skillSlots = skillSlots != null ? new ArrayList<>(skillSlots) : new ArrayList<>();
-        while (this.skillSlots.size() < 4) {
+        while (this.skillSlots.size() < 6) {
             this.skillSlots.add(0);
         }
+        if (this.skillSlots.size() > 6) {
+            this.skillSlots = new ArrayList<>(this.skillSlots.subList(0, 6));
+        }
+    }
+
+    public List<Integer> getDisabledPassives() {
+        if (disabledPassives == null) {
+            disabledPassives = new ArrayList<>();
+        }
+        return disabledPassives;
+    }
+
+    public void setDisabledPassives(List<Integer> disabledPassives) {
+        this.disabledPassives = disabledPassives != null ? new ArrayList<>(disabledPassives) : new ArrayList<>();
+    }
+
+    public List<SavedBuffDoc> getSavedBuffs() {
+        if (savedBuffs == null) {
+            savedBuffs = new ArrayList<>();
+        }
+        return savedBuffs;
+    }
+
+    public void setSavedBuffs(List<SavedBuffDoc> savedBuffs) {
+        this.savedBuffs = savedBuffs != null ? new ArrayList<>(savedBuffs) : new ArrayList<>();
     }
 
     public QuickPotionDoc getHpSlot() {
@@ -245,14 +187,6 @@ public final class DbRole implements DbDocument<Long> {
 
     public void setMpSlot(QuickPotionDoc mpSlot) {
         this.mpSlot = mpSlot != null ? mpSlot : new QuickPotionDoc();
-    }
-
-    public int getEquippedTitleId() {
-        return equippedTitleId;
-    }
-
-    public void setEquippedTitleId(int equippedTitleId) {
-        this.equippedTitleId = equippedTitleId;
     }
 
     public List<Integer> getUnlockedTitles() {
@@ -299,38 +233,6 @@ public final class DbRole implements DbDocument<Long> {
         this.signIn = signIn != null ? signIn : new SignInDoc();
     }
 
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        this.deleted = deleted;
-    }
-
-    public LocalDate getLastModuleSyncDay() {
-        return lastModuleSyncDay;
-    }
-
-    public void setLastModuleSyncDay(LocalDate lastModuleSyncDay) {
-        this.lastModuleSyncDay = lastModuleSyncDay;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getLastLoginAt() {
-        return lastLoginAt;
-    }
-
-    public void setLastLoginAt(Instant lastLoginAt) {
-        this.lastLoginAt = lastLoginAt;
-    }
-
     public RoleSummary toSummary() {
         return RoleSummary.newBuilder()
                 .setRoleId(id != null ? id : 0L)
@@ -366,6 +268,11 @@ public final class DbRole implements DbDocument<Long> {
         cloned.equip = getEquip().copy();
         cloned.learnedSkills = new ArrayList<>(getLearnedSkills());
         cloned.skillSlots = new ArrayList<>(getSkillSlots());
+        cloned.disabledPassives = new ArrayList<>(getDisabledPassives());
+        cloned.savedBuffs = new ArrayList<>(getSavedBuffs().size());
+        for (SavedBuffDoc savedBuff : getSavedBuffs()) {
+            cloned.savedBuffs.add(savedBuff.copy());
+        }
         cloned.hpSlot = getHpSlot().copy();
         cloned.mpSlot = getMpSlot().copy();
         cloned.equippedTitleId = equippedTitleId;
@@ -384,55 +291,5 @@ public final class DbRole implements DbDocument<Long> {
         cloned.createdAt = createdAt;
         cloned.lastLoginAt = lastLoginAt;
         return cloned;
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof DbRole that)) {
-            return false;
-        }
-        return sectorId == that.sectorId
-                && heroId == that.heroId
-                && level == that.level
-                && exp == that.exp
-                && gold == that.gold
-                && power == that.power
-                && hp == that.hp
-                && mp == that.mp
-                && mapId == that.mapId
-                && lineId == that.lineId
-                && x == that.x
-                && y == that.y
-                && equippedTitleId == that.equippedTitleId
-                && deleted == that.deleted
-                && Objects.equals(id, that.id)
-                && Objects.equals(accountId, that.accountId)
-                && Objects.equals(nickname, that.nickname)
-                && Objects.equals(getBag(), that.getBag())
-                && Objects.equals(getEquip(), that.getEquip())
-                && Objects.equals(getLearnedSkills(), that.getLearnedSkills())
-                && Objects.equals(getSkillSlots(), that.getSkillSlots())
-                && Objects.equals(getHpSlot(), that.getHpSlot())
-                && Objects.equals(getMpSlot(), that.getMpSlot())
-                && Objects.equals(getUnlockedTitles(), that.getUnlockedTitles())
-                && Objects.equals(getQuests(), that.getQuests())
-                && Objects.equals(getMails(), that.getMails())
-                && Objects.equals(getSignIn(), that.getSignIn())
-                && Objects.equals(lastModuleSyncDay, that.lastModuleSyncDay)
-                && Objects.equals(createdAt, that.createdAt)
-                && Objects.equals(lastLoginAt, that.lastLoginAt);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(
-                id, accountId, sectorId, nickname, heroId, level, exp, gold, power, hp, mp,
-                mapId, lineId, x, y, getBag(), getEquip(), getLearnedSkills(), getSkillSlots(),
-                getHpSlot(), getMpSlot(), equippedTitleId, getUnlockedTitles(), getQuests(),
-                getMails(), getSignIn(), deleted, lastModuleSyncDay, createdAt, lastLoginAt
-        );
     }
 }

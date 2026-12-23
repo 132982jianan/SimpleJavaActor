@@ -27,12 +27,16 @@ import game.rpc.proto.MapActorDropItemAnswer;
 import game.rpc.proto.MapActorDropItemAsk;
 import game.rpc.proto.MapActorEnterAnswer;
 import game.rpc.proto.MapActorEnterAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorGmSpawnBossAnswer;
 import game.rpc.proto.MapActorGmSpawnBossAsk;
 import game.rpc.proto.MapActorInitAnswer;
 import game.rpc.proto.MapActorInitAsk;
 import game.rpc.proto.MapActorInspectAnswer;
 import game.rpc.proto.MapActorInspectAsk;
+import game.rpc.proto.MapActorInterruptSkillAnswer;
+import game.rpc.proto.MapActorInterruptSkillAsk;
 import game.rpc.proto.MapActorLeaveAnswer;
 import game.rpc.proto.MapActorLeaveAsk;
 import game.rpc.proto.MapActorMoveAnswer;
@@ -72,8 +76,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class MapActorManager implements IService {
     private static final Logger logger = LoggerFactory.getLogger(MapActorManager.class);
-    // 场景战斗与 AI 心跳周期（毫秒）
-    private static final int TICK_INTERVAL_MILLIS = 200;
+    // 场景战斗与 AI 高精度心跳周期（50ms = 20Hz）
+    private static final int TICK_INTERVAL_MILLIS = 50;
     // 空闲动态分线巡检回收周期（秒）
     private static final long SUBLINE_COLLECT_INTERVAL_SECONDS = 10L;
 
@@ -526,6 +530,32 @@ public final class MapActorManager implements IService {
     }
 
     /*
+     功能：同步向目标 MapActor 投递玩家取消引导/前摇请求。
+     */
+    public MapActorInterruptSkillAnswer callMapActorInterruptSkill(MapActorInterruptSkillAsk ask) {
+        MapActorInterruptSkillAnswer answer = actorManagerService.callProto(
+                new MapActorId(ask.getMapIndex()),
+                ask
+        );
+        return answer != null
+                ? answer
+                : MapActorInterruptSkillAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
+    }
+
+    /*
+     功能：同步向目标 MapActor 投递 GM 战斗调试操作请求。
+     */
+    public MapActorGmCombatAnswer callMapActorGmCombat(MapActorGmCombatAsk ask) {
+        MapActorGmCombatAnswer answer = actorManagerService.callProto(
+                new MapActorId(ask.getMapIndex()),
+                ask
+        );
+        return answer != null
+                ? answer
+                : MapActorGmCombatAnswer.newBuilder().setOk(false).setMessage("目标地图不存在").build();
+    }
+
+    /*
      功能：同步向目标 MapActor 投递 GM 立即召唤 Boss 请求。
      */
     public MapActorGmSpawnBossAnswer callMapActorGmSpawnBoss(MapActorGmSpawnBossAsk mapActorGmSpawnBossAsk) {
@@ -622,6 +652,22 @@ public final class MapActorManager implements IService {
      */
     public MapActorUseSkillAnswer handleMapUseSkill(MapActor mapActor, MapActorUseSkillAsk mapActorUseSkillAsk) {
         return mapActor.getState().getEngine().useSkill(mapActorUseSkillAsk);
+    }
+
+    /*
+     功能：在 MapActor 邮箱内处理玩家取消当前引导或前摇施法。
+     */
+    public MapActorInterruptSkillAnswer handleMapInterruptSkill(MapActor mapActor, MapActorInterruptSkillAsk ask) {
+        return MapActorInterruptSkillAnswer.newBuilder()
+                .setCode(mapActor.getState().getEngine().interruptSkill(ask.getRoleId()))
+                .build();
+    }
+
+    /*
+     功能：在 MapActor 邮箱内处理战斗类 GM 指令操作。
+     */
+    public MapActorGmCombatAnswer handleMapGmCombat(MapActor mapActor, MapActorGmCombatAsk ask) {
+        return mapActor.getState().getEngine().executeGmCombat(ask);
     }
 
     /*

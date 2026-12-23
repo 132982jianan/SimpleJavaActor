@@ -92,7 +92,7 @@ message PlayerDetail {
   int32 sectorId = 2;             // 所属区服 ID（1~10）
   string sectorName = 3;          // 所属区服名（1服~10服）
   string nickname = 4;            // 角色昵称
-  int32 heroId = 5;               // 职业 ID（1=战士 2=法师 3=道士）
+  int32 heroId = 5;               // 职业 ID（1=战士 2=法师 3=道士 4=刺客 5=游侠 6=神官）
   int32 level = 6;                // 当前等级
   int32 exp = 7;                  // 当前经验值
   int32 nextLevelExp = 8;         // 升级所需经验（-1 满级）
@@ -113,7 +113,7 @@ message PlayerDetail {
   repeated BagItem bag = 23;      // 16 格背包道具列表
   EquipSlots equip = 24;          // 5 槽装备信息
   repeated int32 learnedSkills = 25;// 已学习技能 ID 列表
-  repeated int32 skillSlots = 26; // 4 格快捷技能栏 ID 列表
+  repeated int32 skillSlots = 26; // 6 格快捷技能栏 ID 列表
   QuickPotionSlot hpSlot = 27;    // 快捷红药栏
   QuickPotionSlot mpSlot = 28;    // 快捷蓝药栏
   int32 equippedTitleId = 29;     // 当前佩戴称号 ID（0 为未佩戴）
@@ -122,4 +122,5 @@ message PlayerDetail {
   SignInStatus signIn = 32;       // 每日签到状态
   int32 unreadMailCount = 33;     // 未领取附件的邮件数
   int64 teamId = 34;              // 当前所属队伍 ID（0 为无队伍）
+  repeated int32 disabledPassives = 35;// 手动关闭的被动/光环技能 ID 列表
 }

@@ -1,323 +1,336 @@
 package game.game.modules.map.engine.module;
 
-import game.game.modules.map.engine.ActiveDotZone;
-import game.game.modules.map.engine.MapEntityBase;
-import game.game.modules.map.engine.MapMonsterEntity;
-import game.game.modules.map.engine.MapPlayerEntity;
-import game.game.modules.map.engine.MapWorldEngine;
+import game.common.modules.combat.config.CombatConfigModule;
+import game.common.modules.combat.config.param.DispelBuffParam;
+import game.common.modules.combat.config.param.SpawnDotZoneParam;
+import game.common.modules.combat.config.param.SpawnTrapParam;
+import game.common.modules.combat.config.param.SummonUnitParam;
 import game.common.modules.legend.config.LegendConfigModule;
 import game.common.time.GameClock;
 import game.common.xls.GlobalConfig;
 import game.common.xls.ItemConfig;
 import game.common.xls.SkillConfig;
+import game.common.xls.SummonConfig;
+import game.game.modules.map.engine.MapEntityBase;
+import game.game.modules.map.engine.MapPlayerEntity;
+import game.game.modules.map.engine.MapSummonEntity;
+import game.game.modules.map.engine.MapWorldEngine;
+import game.game.modules.map.engine.buff.BuffAddResult;
+import game.game.modules.map.engine.buff.BuffRemoveReason;
+import game.game.modules.map.engine.effect.EffectContext;
+import game.game.modules.map.engine.effect.EffectEngine;
+import game.game.modules.map.engine.skill.DamageSettlementEngine;
+import game.game.modules.map.engine.skill.SkillPipeline;
+import game.game.modules.map.engine.zone.ActiveDotZone;
+import game.game.modules.map.engine.zone.ActiveTrapZone;
 import game.proto.ErrorCode;
-import game.proto.MapBuffChangePush;
+import game.proto.MapEntityChangePush;
 import game.proto.MapEntityType;
 import game.proto.MapMovePush;
 import game.proto.MapPlayerDeadPush;
-import game.proto.MapSkillCastPush;
+import game.proto.MapPoint;
+import game.proto.MapSkillEffectPush;
 import game.proto.MapSkillOverPush;
+import game.proto.MapSkillStatePush;
 import game.proto.MapSkillTickPush;
+import game.proto.SkillEffectKind;
 import game.proto.SkillHitEffect;
 import game.rpc.proto.GameMapCallbackAsk;
+import game.rpc.proto.MapActorGmCombatAnswer;
+import game.rpc.proto.MapActorGmCombatAsk;
 import game.rpc.proto.MapActorRespawnAnswer;
 import game.rpc.proto.MapActorUsePotionAnswer;
 import game.rpc.proto.MapActorUseSkillAnswer;
 import game.rpc.proto.MapActorUseSkillAsk;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import lombok.Getter;
 
 /*
- 功能：场景战斗与技能结算组件（负责战法道 12 技能、暴击/闪避/吸血/护盾/破防蚀毒、眩晕 Buff、持续 DOT 区域、喝药与死亡爆装复活）。
+ 功能：场景战斗协调门面组件（协调 SkillPipeline / EffectEngine / DamageSettlementEngine / 持续区域 / 陷阱 / 召唤物 AI / 喝药复活与战斗 GM）。
  */
 public final class MapModCombat extends AbsMapModule {
-    // 眩晕控制默认持续时长（毫秒）
-    private static final long STUN_DURATION_MILLIS = 3_000L;
-    // 持续技能（旋风/火墙/毒雾）单次跳伤间隔（毫秒）
-    private static final long DOT_TICK_INTERVAL_MILLIS = 500L;
-    // 持续技能总跳伤次数
-    private static final int DOT_TOTAL_TICKS = 6;
+    @Getter
+    private final EffectEngine effectEngine = new EffectEngine();
+    @Getter
+    private final DamageSettlementEngine damageEngine = new DamageSettlementEngine();
+    @Getter
+    private final SkillPipeline skillPipeline = new SkillPipeline();
 
-    // 场景内活跃的持续伤害/毒雾技能区域列表
+    private int nextZoneObjectId = 1;
     private final List<ActiveDotZone> activeDotZones = new ArrayList<>();
-    // 当前处于眩晕 Buff 状态的实体 ID 集合
-    private final Set<Integer> stunnedEntityIdSet = new HashSet<>();
+    private final List<ActiveTrapZone> activeTraps = new ArrayList<>();
+    private final List<MapSummonEntity> activeSummons = new ArrayList<>();
+    private int summonAiAccumMillis;
 
     public MapModCombat(MapWorldEngine scene) {
         super(scene);
     }
 
-    /*
-     功能：玩家离场时清理其施放的持续技能区域与眩晕追踪记录。
-     */
     @Override
     public void onPlayerLeave(MapPlayerEntity player, long nowMillis) {
+        skillPipeline.interruptCast(scene, player, false, false, true);
         removeDotZonesOfCaster(player.getEntityId());
-        stunnedEntityIdSet.remove(player.getEntityId());
+        removeTrapsOfCaster(player.getEntityId());
+        removeSummonsOfOwner(player.getEntityId());
     }
 
     /*
-     功能：200ms 场景心跳——解除到期眩晕 Buff 并驱动持续 AOE 技能跳伤。
+     功能：50ms 场景战斗心跳——驱动持续区域跳伤、地面陷阱触发与召唤物平滑移动及协战 AI。
      */
     @Override
     public void onTick(long nowMillis, int deltaMillis) {
-        // 1. 解除到期眩晕 Buff 并广播 Buff 移除通知
-        if (!stunnedEntityIdSet.isEmpty()) {
-            Iterator<Integer> stunIterator = stunnedEntityIdSet.iterator();
-            while (stunIterator.hasNext()) {
-                int entityId = stunIterator.next();
-                MapEntityBase entity = scene.getModObjs().getEntity(entityId);
-                if (entity == null || !entity.isStunned(nowMillis)) {
-                    stunIterator.remove();
-                    if (entity != null) {
-                        scene.getModAoi().sendToAoi(entity, MapBuffChangePush.newBuilder()
-                                .setEntityId(entityId)
-                                .setBuffId(1)
-                                .setAdded(false)
-                                .build());
-                    }
-                }
-            }
-        }
-
-        // 2. 驱动持续 AOE 技能跳伤（烈火旋风 / 火墙术 / 群体施毒术）
         tickDotZones(nowMillis);
+        tickTraps(nowMillis);
+        tickSummons(nowMillis, deltaMillis);
     }
 
     /*
-     功能：移除指定施法者创建的全部持续技能区域。
+     功能：玩家释放技能入口（委托 SkillPipeline 全配置化管线执行）。
      */
-    public void removeDotZonesOfCaster(int casterEntityId) {
-        activeDotZones.removeIf(zone -> zone.getCasterEntityId() == casterEntityId);
-    }
-
-    /*
-     功能：移除指定实体的眩晕状态索引记录。
-     */
-    public void clearStun(int entityId) {
-        stunnedEntityIdSet.remove(entityId);
-    }
-
-    /*
-     功能：校验并执行玩家技能释放请求（含冷却、蓝量、射程与安全区 PK 保护）。
-     */
-    public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk mapActorUseSkillAsk) {
-        // 1. 校验施法者在图、存活、未眩晕且技能已装备、冷却结束、蓝量充足
-        MapPlayerEntity caster = scene.getModObjs().getPlayer(mapActorUseSkillAsk.getRoleId());
+    public MapActorUseSkillAnswer useSkill(MapActorUseSkillAsk ask) {
+        MapPlayerEntity caster = scene.getModObjs().getPlayer(ask.getRoleId());
         if (caster == null) {
             return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
         }
-        if (caster.isDead()) {
-            return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapRoleDead).build();
-        }
-        long nowMillis = GameClock.nowMillis();
-        if (caster.isStunned(nowMillis)) {
-            return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapRoleStunned).build();
-        }
-        SkillConfig skillConfig = LegendConfigModule.getSkill(mapActorUseSkillAsk.getSkillId());
-        if (skillConfig == null) {
-            return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build();
-        }
-        if (!caster.hasEquippedSkill(skillConfig.id)) {
-            return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.SkillNotUnlocked).build();
-        }
-        long cooldownEndMillis = caster.getSkillCdEnd(skillConfig.id);
-        if (cooldownEndMillis > nowMillis) {
-            return MapActorUseSkillAnswer.newBuilder()
-                    .setCode(ErrorCode.MapSkillOnCooldown)
-                    .setCdEndMillis(cooldownEndMillis)
-                    .build();
-        }
-        if (caster.getMp() < skillConfig.mpCost) {
-            return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapMpNotEnough).build();
-        }
-
-        // 2. 校验目标合法性、施法距离与比奇安全区 PK 保护
-        MapEntityBase target = mapActorUseSkillAsk.getTargetEntityId() > 0
-                ? scene.getModObjs().getEntity(mapActorUseSkillAsk.getTargetEntityId())
-                : null;
-        if (skillConfig.targetType == 4) {
-            if (target == null || target.isDead() || target.getType() == MapEntityType.EntityDropItem) {
-                return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build();
-            }
-            if (!isHostile(caster, target)) {
-                return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build();
-            }
-            if (target.getType() == MapEntityType.EntityPlayer && isPkBlockedBySafeZone(caster, target)) {
-                return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapSafeZoneNoPk).build();
-            }
-            if (MapWorldEngine.dist(caster.getX(), caster.getY(), target.getX(), target.getY()) > skillConfig.targetDistance + 80) {
-                return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapSkillOutOfRange).build();
-            }
-        } else if (skillConfig.targetType == 2) {
-            double groundX = scene.getModAoi().clampX(mapActorUseSkillAsk.getX());
-            double groundY = scene.getModAoi().clampY(mapActorUseSkillAsk.getY());
-            if (MapWorldEngine.dist(caster.getX(), caster.getY(), groundX, groundY) > skillConfig.targetDistance + 100) {
-                return MapActorUseSkillAnswer.newBuilder().setCode(ErrorCode.MapSkillOutOfRange).build();
-            }
-        }
-
-        // 3. 写入冷却时间、扣除魔法值并执行技能伤害/控制/治疗效果
-        long newCooldownEndMillis = nowMillis + skillConfig.cd * 1000L;
-        caster.setSkillCdEnd(skillConfig.id, newCooldownEndMillis);
-        caster.setMp(Math.max(0, caster.getMp() - skillConfig.mpCost));
-        scene.getModAoi().broadcastEntityStat(caster);
-
-        executeSkillEffect(
-                caster,
-                skillConfig,
-                target,
-                scene.getModAoi().clampX(mapActorUseSkillAsk.getX()),
-                scene.getModAoi().clampY(mapActorUseSkillAsk.getY()),
-                nowMillis
+        return skillPipeline.castPlayerSkill(
+                scene, caster, ask.getSkillId(), ask.getTargetEntityId(), ask.getX(), ask.getY(), GameClock.nowMillis()
         );
-        return MapActorUseSkillAnswer.newBuilder()
-                .setCode(ErrorCode.ErrOk)
-                .setCdEndMillis(newCooldownEndMillis)
-                .build();
     }
 
     /*
-     功能：执行玩家或怪物技能效果并向 AOI 广播施法命中明细。
+     功能：怪物或召唤物释放技能入口（100% 复用 SkillPipeline）。
      */
-    public void executeSkillEffect(
+    public void castNpcSkill(
             MapEntityBase caster,
             SkillConfig skillConfig,
             MapEntityBase target,
-            int targetX,
-            int targetY,
+            double castX,
+            double castY,
             long nowMillis
     ) {
-        // 1. 初始化本次施法命中结果集与默认落点坐标
-        List<SkillHitEffect> hits = new ArrayList<>();
-        int castX = targetX;
-        int castY = targetY;
-
-        // 2. 按技能 ID 执行单体/冲撞/护盾治疗/群疗/冰冻/定身或持续 DOT 区域效果
-        switch (skillConfig.id) {
-            case 1001, 1101, 1201 -> {
-                // 战士基本剑术(带10%吸血) / 法师雷电术 / 道士灵魂火符：单体高伤
-                if (target != null && !target.isDead()) {
-                    boolean magic = skillConfig.id != 1001;
-                    double lifestealRatio = skillConfig.id == 1001 ? 0.10 : 0.0;
-                    hits.add(resolveAndApplyDamage(caster, target, caster.getAttack() + skillConfig.damage, magic, lifestealRatio, nowMillis));
-                    castX = (int) Math.round(target.getX());
-                    castY = (int) Math.round(target.getY());
-                }
-            }
-            case 1002 -> {
-                // 战士野蛮冲撞：瞬移至目标点 + 范围法伤 + 眩晕 3 秒
-                caster.getPath().clear();
-                caster.setPosition(castX, castY);
-                scene.getModAoi().updateEntityAoi(caster, nowMillis);
-                for (MapEntityBase enemy : findEnemiesInRadius(caster, castX, castY, skillConfig.range)) {
-                    applyStun(enemy, nowMillis);
-                    hits.add(resolveAndApplyDamage(caster, enemy, caster.getAttack() + skillConfig.damage, true, 0.0, nowMillis));
-                }
-            }
-            case 1003 -> {
-                // 战士金钟回血：单体治疗 + 5 秒金钟护盾 Buff(减伤30%)
-                MapEntityBase healTarget = (target != null && !target.isDead() && !isHostile(caster, target)) ? target : caster;
-                int healed = applyHeal(healTarget, skillConfig.damage);
-                healTarget.setShieldUntilMillis(nowMillis + 5_000L);
-                scene.getModAoi().sendToAoi(healTarget, MapBuffChangePush.newBuilder()
-                        .setEntityId(healTarget.getEntityId())
-                        .setBuffId(2)
-                        .setAdded(true)
-                        .build());
-                hits.add(SkillHitEffect.newBuilder()
-                        .setTargetEntityId(healTarget.getEntityId())
-                        .setValue(healed)
-                        .setIsHeal(true)
-                        .setHpAfter(healTarget.getHp())
-                        .build());
-                castX = (int) Math.round(healTarget.getX());
-                castY = (int) Math.round(healTarget.getY());
-            }
-            case 1102, 1202 -> {
-                // 法师生命魔链 / 道士群体治愈术：范围群体治疗
-                MapEntityBase center = (target != null && !target.isDead() && !isHostile(caster, target)) ? target : caster;
-                castX = (int) Math.round(center.getX());
-                castY = (int) Math.round(center.getY());
-                for (MapEntityBase ally : findAlliesInRadius(caster, castX, castY, Math.max(120, skillConfig.range))) {
-                    int healed = applyHeal(ally, skillConfig.damage);
-                    hits.add(SkillHitEffect.newBuilder()
-                            .setTargetEntityId(ally.getEntityId())
-                            .setValue(healed)
-                            .setIsHeal(true)
-                            .setHpAfter(ally.getHp())
-                            .build());
-                }
-            }
-            case 1103 -> {
-                // 法师冰咆哮：目标点范围法伤 + 冰冻眩晕 3 秒
-                if (target != null && !target.isDead()) {
-                    castX = (int) Math.round(target.getX());
-                    castY = (int) Math.round(target.getY());
-                    for (MapEntityBase enemy : findEnemiesInRadius(caster, castX, castY, Math.max(100, skillConfig.range))) {
-                        applyStun(enemy, nowMillis);
-                        hits.add(resolveAndApplyDamage(caster, enemy, caster.getAttack() + skillConfig.damage, true, 0.0, nowMillis));
-                    }
-                }
-            }
-            case 1203 -> {
-                // 道士困魔咒：远程单体法伤 + 定身眩晕 3 秒
-                if (target != null && !target.isDead()) {
-                    castX = (int) Math.round(target.getX());
-                    castY = (int) Math.round(target.getY());
-                    applyStun(target, nowMillis);
-                    hits.add(resolveAndApplyDamage(caster, target, caster.getAttack() + skillConfig.damage, true, 0.0, nowMillis));
-                }
-            }
-            case 1004, 1104, 1204 -> {
-                // 战士烈火旋风(跟随自身) / 法师火墙术(定点火海) / 道士群体施毒术(定点毒雾+破防蚀毒)：持续 3 秒共 6 跳 AOE
-                boolean followCaster = (skillConfig.id == 1004);
-                if (followCaster) {
-                    castX = (int) Math.round(caster.getX());
-                    castY = (int) Math.round(caster.getY());
-                }
-                int zoneRadius = Math.max(150, skillConfig.range);
-                int perTickPower = Math.max(6, (caster.getAttack() / 2) + skillConfig.damage);
-                activeDotZones.add(new ActiveDotZone(
-                        caster.getEntityId(),
-                        skillConfig.id,
-                        followCaster,
-                        castX,
-                        castY,
-                        zoneRadius,
-                        perTickPower,
-                        DOT_TOTAL_TICKS,
-                        nowMillis
-                ));
-            }
-            default -> {
-                if (target != null && !target.isDead()) {
-                    hits.add(resolveAndApplyDamage(caster, target, caster.getAttack() + skillConfig.damage, false, 0.0, nowMillis));
-                }
-            }
-        }
-
-        // 3. 向 AOI 视野广播本次技能施放与全部命中结算明细
-        MapSkillCastPush castPush = MapSkillCastPush.newBuilder()
-                .setCasterId(caster.getEntityId())
-                .setSkillId(skillConfig.id)
-                .setTargetEntityId(target != null ? target.getEntityId() : 0)
-                .setX(castX)
-                .setY(castY)
-                .addAllHits(hits)
-                .build();
-        scene.getModAoi().sendToAoi(caster, castPush);
+        skillPipeline.castNpcSkill(scene, caster, skillConfig, target, castX, castY, nowMillis);
     }
 
     /*
-     功能：处理玩家在场景内快捷喝红蓝药水并广播血蓝变化。
+     功能：玩家主动取消当前引导或前摇施法。
      */
+    public ErrorCode interruptPlayerSkill(long roleId) {
+        MapPlayerEntity player = scene.getModObjs().getPlayer(roleId);
+        if (player == null) {
+            return ErrorCode.MapNotFound;
+        }
+        skillPipeline.interruptCast(scene, player, false, false, true);
+        return ErrorCode.ErrOk;
+    }
+
+    public void interruptCastOnMove(MapEntityBase entity) {
+        skillPipeline.interruptCast(scene, entity, true, false, false);
+    }
+
+    public void interruptCastOnControl(MapEntityBase entity) {
+        skillPipeline.interruptCast(scene, entity, false, true, false);
+    }
+
+    // ==================== 持续区域 / 地面陷阱 / 召唤物生成与清理 ====================
+
+    public void spawnDotZone(
+            MapEntityBase caster,
+            int skillId,
+            boolean followCaster,
+            double centerX,
+            double centerY,
+            SpawnDotZoneParam param,
+            long nowMillis
+    ) {
+        int objectId = nextZoneObjectId++;
+        boolean friendly = param.faction() == SpawnDotZoneParam.FactionKind.ALLY;
+        ActiveDotZone zone = new ActiveDotZone(
+                objectId,
+                caster.getEntityId(),
+                skillId,
+                followCaster,
+                centerX,
+                centerY,
+                param.radius(),
+                param.intervalMs(),
+                nowMillis,
+                nowMillis + param.durationMs(),
+                param.tickEffectIds(),
+                param.tickBuffIds(),
+                friendly
+        );
+        activeDotZones.add(zone);
+        scene.getModAoi().sendToAoi(caster, MapSkillEffectPush.newBuilder()
+                .setKind(SkillEffectKind.FxZoneSpawn)
+                .setCasterId(caster.getEntityId())
+                .setSkillId(skillId)
+                .setFromX((int) Math.round(centerX))
+                .setFromY((int) Math.round(centerY))
+                .setToX((int) Math.round(centerX))
+                .setToY((int) Math.round(centerY))
+                .setDurationMs(param.durationMs())
+                .setRadius(param.radius())
+                .setObjectId(objectId)
+                .setFriendly(friendly)
+                .build());
+    }
+
+    public void spawnTrap(
+            MapEntityBase caster,
+            int skillId,
+            double x,
+            double y,
+            SpawnTrapParam param,
+            long nowMillis
+    ) {
+        // 超过同一施法者 maxTraps 上限时顶掉最早的一个陷阱
+        List<ActiveTrapZone> ownTraps = new ArrayList<>();
+        for (ActiveTrapZone trap : activeTraps) {
+            if (trap.getCasterEntityId() == caster.getEntityId()) {
+                ownTraps.add(trap);
+            }
+        }
+        while (ownTraps.size() >= param.maxTraps()) {
+            ActiveTrapZone oldest = ownTraps.removeFirst();
+            activeTraps.remove(oldest);
+            broadcastTrapEnd(caster, oldest);
+        }
+
+        int objectId = nextZoneObjectId++;
+        ActiveTrapZone trap = new ActiveTrapZone(
+                objectId,
+                caster.getEntityId(),
+                skillId,
+                x,
+                y,
+                param.triggerRadius(),
+                param.effectRadius(),
+                nowMillis + param.armDelayMs(),
+                nowMillis + param.durationMs(),
+                param.triggerEffectIds(),
+                param.triggerBuffIds()
+        );
+        activeTraps.add(trap);
+        scene.getModAoi().sendToAoi(caster, MapSkillEffectPush.newBuilder()
+                .setKind(SkillEffectKind.FxTrapSpawn)
+                .setCasterId(caster.getEntityId())
+                .setSkillId(skillId)
+                .setFromX((int) Math.round(x))
+                .setFromY((int) Math.round(y))
+                .setToX((int) Math.round(x))
+                .setToY((int) Math.round(y))
+                .setDurationMs(param.durationMs())
+                .setRadius(param.triggerRadius())
+                .setObjectId(objectId)
+                .build());
+    }
+
+    public void spawnSummon(MapEntityBase owner, SummonUnitParam param, long nowMillis) {
+        SummonConfig config = CombatConfigModule.getSummon(param.summonConfigId());
+        if (config == null) {
+            return;
+        }
+        int maxCount = param.maxCount() > 0 ? param.maxCount() : Math.max(1, config.maxCount);
+        List<MapSummonEntity> ownSummons = new ArrayList<>();
+        for (MapSummonEntity s : activeSummons) {
+            if (s.getOwnerEntityId() == owner.getEntityId() && s.getSummonConfigId() == config.id) {
+                ownSummons.add(s);
+            }
+        }
+        while (ownSummons.size() >= maxCount) {
+            MapSummonEntity oldest = ownSummons.removeFirst();
+            destroySummon(oldest);
+        }
+
+        double[] pos = scene.getModAoi().getGrid().findNearestWalkable(owner.getX() + 64, owner.getY() + 32);
+        MapSummonEntity summon = new MapSummonEntity(
+                scene.getModObjs().allocateEntityId(),
+                config,
+                owner,
+                param.inheritAtkPct(),
+                param.inheritHpPct(),
+                param.durationMs(),
+                pos[0],
+                pos[1],
+                nowMillis
+        );
+        activeSummons.add(summon);
+        scene.getModObjs().addSummon(summon);
+        List<MapPlayerEntity> watchers = scene.getModAoi().addObject(summon);
+        if (!watchers.isEmpty()) {
+            scene.getModAoi().sendToWatchers(watchers, MapEntityChangePush.newBuilder()
+                    .addAddEntities(summon.toProto(nowMillis))
+                    .build(), 0L);
+        }
+    }
+
+    public void handleSummonDeath(MapSummonEntity summon, long nowMillis) {
+        summon.getBuffs().onOwnerDeath(scene, nowMillis);
+        destroySummon(summon);
+    }
+
+    public void removeDotZonesOfCaster(int casterEntityId) {
+        Iterator<ActiveDotZone> it = activeDotZones.iterator();
+        while (it.hasNext()) {
+            ActiveDotZone zone = it.next();
+            if (zone.getCasterEntityId() == casterEntityId) {
+                it.remove();
+                MapEntityBase caster = scene.getModObjs().getEntity(casterEntityId);
+                if (caster != null) {
+                    broadcastZoneEnd(caster, zone);
+                }
+            }
+        }
+    }
+
+    public void removeTrapsOfCaster(int casterEntityId) {
+        Iterator<ActiveTrapZone> it = activeTraps.iterator();
+        while (it.hasNext()) {
+            ActiveTrapZone trap = it.next();
+            if (trap.getCasterEntityId() == casterEntityId) {
+                it.remove();
+                MapEntityBase caster = scene.getModObjs().getEntity(casterEntityId);
+                if (caster != null) {
+                    broadcastTrapEnd(caster, trap);
+                }
+            }
+        }
+    }
+
+    public void removeSummonsOfOwner(int ownerEntityId) {
+        List<MapSummonEntity> toRemove = new ArrayList<>();
+        for (MapSummonEntity summon : activeSummons) {
+            if (summon.getOwnerEntityId() == ownerEntityId) {
+                toRemove.add(summon);
+            }
+        }
+        for (MapSummonEntity summon : toRemove) {
+            destroySummon(summon);
+        }
+    }
+
+    private void destroySummon(MapSummonEntity summon) {
+        if (!activeSummons.remove(summon)) {
+            return;
+        }
+        skillPipeline.interruptCast(scene, summon, false, false, true);
+        summon.getBuffs().clearAllOnLeave(scene);
+        scene.getEventBus().clearEntity(summon.getEntityId());
+        scene.getModObjs().removeSummon(summon);
+        List<MapPlayerEntity> watchers = scene.getModAoi().removeObject(summon);
+        if (!watchers.isEmpty()) {
+            scene.getModAoi().sendToWatchers(watchers, MapEntityChangePush.newBuilder()
+                    .addDelEntityIds(summon.getEntityId())
+                    .build(), 0L);
+        }
+    }
+
+    // ==================== 喝药、死亡爆装与复活 ====================
+
     public MapActorUsePotionAnswer usePotion(long roleId, int itemId) {
-        // 1. 校验玩家在图存活且药水道具配置合法
         MapPlayerEntity player = scene.getModObjs().getPlayer(roleId);
         if (player == null) {
             return MapActorUsePotionAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
@@ -329,14 +342,13 @@ public final class MapModCombat extends AbsMapModule {
         if (itemConfig == null) {
             return MapActorUsePotionAnswer.newBuilder().setCode(ErrorCode.ErrInvalidParam).build();
         }
-
-        // 2. 按药水类型恢复生命值或魔法值并广播实体最新状态
         int recover = 0;
         if (itemConfig.type == 6) {
-            recover = applyHeal(player, itemConfig.num);
+            SkillHitEffect healHit = damageEngine.settleHeal(scene, player, player, itemConfig.num);
+            recover = healHit != null ? healHit.getValue() : 0;
         } else if (itemConfig.type == 7) {
             int before = player.getMp();
-            player.setMp(Math.min(player.getMpMax(), before + itemConfig.num));
+            player.setMp(before + itemConfig.num);
             recover = player.getMp() - before;
             scene.getModAoi().broadcastEntityStat(player);
         }
@@ -346,240 +358,16 @@ public final class MapModCombat extends AbsMapModule {
                 .build();
     }
 
-    /*
-     功能：处理玩家阵亡后的原地复活或比奇安全区回城复活。
-     */
-    public MapActorRespawnAnswer respawnPlayer(long roleId, boolean inPlace) {
-        // 1. 校验玩家在图、处于死亡状态且满足免费回城复活冷却要求
-        MapPlayerEntity player = scene.getModObjs().getPlayer(roleId);
-        if (player == null) {
-            return MapActorRespawnAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
-        }
-        if (!player.isDead()) {
-            return MapActorRespawnAnswer.newBuilder()
-                    .setCode(ErrorCode.ErrOk)
-                    .setX((int) Math.round(player.getX()))
-                    .setY((int) Math.round(player.getY()))
-                    .setHp(player.getHp())
-                    .setMp(player.getMp())
-                    .build();
-        }
-        long nowMillis = GameClock.nowMillis();
-        if (!inPlace && player.getRespawnReadyAtMillis() > nowMillis) {
-            return MapActorRespawnAnswer.newBuilder().setCode(ErrorCode.MapRespawnCooldown).build();
-        }
-
-        // 2. 原地复活分支：满血满蓝复苏、广播状态并同步回 Game 服
-        if (inPlace) {
-            player.reviveFull(player.getX(), player.getY());
-            scene.getModAoi().broadcastEntityStat(player);
-            scene.syncPlayerStateToGame(player, nowMillis, true);
-            return MapActorRespawnAnswer.newBuilder()
-                    .setCode(ErrorCode.ErrOk)
-                    .setX((int) Math.round(player.getX()))
-                    .setY((int) Math.round(player.getY()))
-                    .setHp(player.getHp())
-                    .setMp(player.getMp())
-                    .build();
-        }
-
-        // 3. 安全区回城复活：若当前已在比奇城则直接瞬移回安全区，否则先离图由 Game 切回比奇城
-        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
-        if (scene.getMapId() == globalConfig.safeZoneMapId && !scene.isCrossMap()) {
-            player.reviveFull(globalConfig.safeZoneCenterX, globalConfig.safeZoneCenterY);
-            scene.getModAoi().updateEntityAoi(player, nowMillis);
-            scene.getModAoi().broadcastEntityStat(player);
-            MapMovePush movePush = MapMovePush.newBuilder()
-                    .setEntityId(player.getEntityId())
-                    .setX((int) Math.round(player.getX()))
-                    .setY((int) Math.round(player.getY()))
-                    .build();
-            scene.getModAoi().sendToAoi(player, movePush);
-            scene.syncPlayerStateToGame(player, nowMillis, true);
-            return MapActorRespawnAnswer.newBuilder()
-                    .setCode(ErrorCode.ErrOk)
-                    .setX(globalConfig.safeZoneCenterX)
-                    .setY(globalConfig.safeZoneCenterY)
-                    .setHp(player.getHp())
-                    .setMp(player.getMp())
-                    .build();
-        }
-        scene.leavePlayer(roleId);
-        return MapActorRespawnAnswer.newBuilder()
-                .setCode(ErrorCode.ErrOk)
-                .setX(globalConfig.safeZoneCenterX)
-                .setY(globalConfig.safeZoneCenterY)
-                .setHp(player.getHpMax())
-                .setMp(player.getMpMax())
-                .build();
-    }
-
-    private void tickDotZones(long nowMillis) {
-        // 1. 遍历全部活跃持续技能区域，施法者离场或死亡时立即终止并广播结束
-        if (activeDotZones.isEmpty()) {
-            return;
-        }
-        Iterator<ActiveDotZone> zoneIterator = activeDotZones.iterator();
-        while (zoneIterator.hasNext()) {
-            ActiveDotZone zone = zoneIterator.next();
-            MapEntityBase caster = scene.getModObjs().getEntity(zone.getCasterEntityId());
-            if (caster == null || caster.isDead()) {
-                zoneIterator.remove();
-                if (caster != null) {
-                    scene.getModAoi().sendToAoi(caster, MapSkillOverPush.newBuilder()
-                            .setCasterId(zone.getCasterEntityId())
-                            .setSkillId(zone.getSkillId())
-                            .build());
-                }
-                continue;
-            }
-            if (nowMillis < zone.getNextTickMillis()) {
-                continue;
-            }
-
-            // 2. 到达跳伤时刻时计算区域中心并对范围内敌方结算伤害、破防蚀毒与吸血
-            double centerX = zone.isFollowCaster() ? caster.getX() : zone.getFixedX();
-            double centerY = zone.isFollowCaster() ? caster.getY() : zone.getFixedY();
-            List<SkillHitEffect> hits = new ArrayList<>();
-            for (MapEntityBase enemy : findEnemiesInRadius(caster, centerX, centerY, zone.getRadius())) {
-                if (zone.getSkillId() == 1204) {
-                    // 道士群体施毒术附加 4 秒破防蚀毒 Buff（受伤害加深 20%）
-                    enemy.setPoisonUntilMillis(nowMillis + 4_000L);
-                }
-                double lifestealRatio = zone.getSkillId() == 1004 ? 0.10 : 0.0;
-                hits.add(resolveAndApplyDamage(caster, enemy, zone.getBaseDamage(), true, lifestealRatio, nowMillis));
-            }
-            if (!hits.isEmpty()) {
-                scene.getModAoi().sendToAoi(caster, MapSkillTickPush.newBuilder()
-                        .setCasterId(caster.getEntityId())
-                        .setSkillId(zone.getSkillId())
-                        .setX((int) Math.round(centerX))
-                        .setY((int) Math.round(centerY))
-                        .addAllHits(hits)
-                        .build());
-            }
-
-            // 3. 递减剩余跳数，全部跳完后移除区域并推送技能结束通知
-            zone.consumeTick(DOT_TICK_INTERVAL_MILLIS);
-            if (zone.getRemainingTicks() <= 0) {
-                zoneIterator.remove();
-                scene.getModAoi().sendToAoi(caster, MapSkillOverPush.newBuilder()
-                        .setCasterId(caster.getEntityId())
-                        .setSkillId(zone.getSkillId())
-                        .build());
-            }
-        }
-    }
-
-    /*
-     功能：综合伤害公式（闪避判定、暴击倍率、护盾减伤、蚀毒增伤、浮动区间与吸血）。
-     */
-    private SkillHitEffect resolveAndApplyDamage(
-            MapEntityBase attacker,
-            MapEntityBase defender,
-            int rawPower,
-            boolean magic,
-            double lifestealRatio,
-            long nowMillis
-    ) {
-        // 1. 非眩晕状态下先执行 8% 闪避判定，闪避成功直接返回免伤结果
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        if (!defender.isStunned(nowMillis) && random.nextInt(100) < 8) {
-            return SkillHitEffect.newBuilder()
-                    .setTargetEntityId(defender.getEntityId())
-                    .setValue(0)
-                    .setIsHeal(false)
-                    .setHpAfter(defender.getHp())
-                    .setKilled(false)
-                    .setIsDodge(true)
-                    .build();
-        }
-
-        // 2. 叠加攻防系数、护盾减伤、蚀毒增伤、伤害浮动与屠龙暴击倍率计算最终伤害
-        double armorFactor = magic ? defender.getMagicDamageFactor() : defender.getPhysDamageFactor();
-        double shieldFactor = defender.hasShield(nowMillis) ? 0.70 : 1.0;
-        double poisonDeepen = defender.isPoisoned(nowMillis) ? 1.20 : 1.0;
-        double variance = 0.90 + random.nextDouble() * 0.20;
-
-        int critChance = 18;
-        if (attacker instanceof MapPlayerEntity attackerPlayer
-                && attackerPlayer.getEquip() != null
-                && attackerPlayer.getEquip().getWeapon() == 1107) {
-            critChance += 18;
-        }
-        boolean isCrit = random.nextInt(100) < critChance;
-        double critMultiplier = isCrit ? 1.75 : 1.0;
-
-        int finalDamage = Math.max(1, (int) Math.round(
-                rawPower * armorFactor * shieldFactor * poisonDeepen * variance * critMultiplier
-        ));
-
-        // 3. 结算攻击者吸血回复并将最终伤害应用到受击者
-        int lifesteal = 0;
-        if (lifestealRatio > 0.0 && !attacker.isDead()) {
-            int steal = Math.max(1, (int) Math.round(finalDamage * lifestealRatio));
-            int before = attacker.getHp();
-            attacker.setHp(Math.min(attacker.getHpMax(), before + steal));
-            lifesteal = attacker.getHp() - before;
-            if (lifesteal > 0) {
-                scene.getModAoi().broadcastEntityStat(attacker);
-            }
-        }
-        return applyDamage(attacker, defender, finalDamage, isCrit, lifesteal, nowMillis);
-    }
-
-    private SkillHitEffect applyDamage(
-            MapEntityBase attacker,
-            MapEntityBase defender,
-            int damage,
-            boolean isCrit,
-            int lifesteal,
-            long nowMillis
-    ) {
-        // 1. 扣减受击者血量并判定是否触发击杀
-        int actual = Math.max(1, damage);
-        defender.setHp(Math.max(0, defender.getHp() - actual));
-        boolean killed = defender.getHp() == 0;
-
-        // 2. 按受击实体类型分别记录 Boss 仇恨/伤害、广播血条并触发死亡结算
-        if (defender instanceof MapMonsterEntity monster) {
-            if (attacker instanceof MapPlayerEntity attackerPlayer) {
-                monster.recordBossDamage(attackerPlayer, actual);
-                if (!killed && monster.getTargetEntityId() == 0) {
-                    monster.setTargetEntityId(attacker.getEntityId());
-                    monster.setAiState(MapMonsterEntity.AiState.ATTACK);
-                    monster.setNextActionMillis(nowMillis + 600L);
-                }
-            }
-            if (killed) {
-                scene.getModMonster().handleMonsterDeath(monster, attacker, nowMillis);
-            }
-        } else if (defender instanceof MapPlayerEntity victim) {
-            scene.getModAoi().broadcastEntityStat(victim);
-            if (killed) {
-                handlePlayerDeath(victim, attacker, nowMillis);
-            }
-        }
-
-        // 3. 返回本次受击结算明细供技能广播使用
-        return SkillHitEffect.newBuilder()
-                .setTargetEntityId(defender.getEntityId())
-                .setValue(actual)
-                .setIsHeal(false)
-                .setHpAfter(defender.getHp())
-                .setKilled(killed)
-                .setIsCrit(isCrit)
-                .setLifesteal(lifesteal)
-                .build();
-    }
-
-    private void handlePlayerDeath(MapPlayerEntity victim, MapEntityBase killer, long nowMillis) {
-        // 1. 清理阵亡玩家持续技能、眩晕与移动路径
+    public void handlePlayerDeath(MapPlayerEntity victim, MapEntityBase killer, long nowMillis) {
+        // 1. 中断施法、清理持续区域/陷阱/召唤物、执行 deathRemove Buff 清理并清空路径
+        skillPipeline.interruptCast(scene, victim, false, false, true);
         removeDotZonesOfCaster(victim.getEntityId());
-        stunnedEntityIdSet.remove(victim.getEntityId());
+        removeTrapsOfCaster(victim.getEntityId());
+        removeSummonsOfOwner(victim.getEntityId());
+        victim.getBuffs().onOwnerDeath(scene, nowMillis);
         victim.getPath().clear();
 
-        // 2. 若佩戴死亡爆装神兵（屠龙宝刀），卸下装备并在原地生成地面掉落与跑马灯
+        // 2. 佩戴死亡爆装神兵（屠龙宝刀 1107）时爆出地面掉落并跑马灯全服播报
         GlobalConfig globalConfig = LegendConfigModule.getGlobal();
         int droppedItemId = 0;
         if (victim.getEquip() != null && victim.getEquip().getWeapon() == globalConfig.dropWeaponOnDeathItemId) {
@@ -601,110 +389,549 @@ public final class MapModCombat extends AbsMapModule {
             );
         }
 
-        // 3. 记录复活冷却、推送死亡弹窗并强制同步最新状态回 Game 服
-        long readyAt = nowMillis + Math.max(1, globalConfig.respawnCooldownSec) * 1000L;
-        victim.setRespawnReadyAtMillis(readyAt);
-        String killerName = switch (killer) {
-            case MapPlayerEntity killerPlayer -> killerPlayer.getNickname();
-            case MapMonsterEntity killerMonster -> killerMonster.getName();
-            default -> "未知强敌";
-        };
+        // 3. 记录复活就绪时间并向阵亡玩家推送死亡弹窗信息
+        long respawnReadyAtMillis = nowMillis + Math.max(1, globalConfig.respawnCooldownSec) * 1000L;
+        victim.setRespawnReadyAtMillis(respawnReadyAtMillis);
+        String killerName = resolveKillerName(killer);
         scene.getTransport().sendToPlayer(victim.getRoleId(), victim.getSectorId(), MapPlayerDeadPush.newBuilder()
                 .setKillerName(killerName)
                 .setDroppedItemId(droppedItemId)
-                .setRespawnReadyAtMillis(readyAt)
+                .setRespawnReadyAtMillis(respawnReadyAtMillis)
                 .setInPlaceGold(globalConfig.respawnInPlaceGold)
                 .build());
-        scene.syncPlayerStateToGame(victim, nowMillis, true);
     }
 
-    private int applyHeal(MapEntityBase target, int amount) {
-        int before = target.getHp();
-        target.setHp(Math.min(target.getHpMax(), before + Math.max(1, amount)));
-        scene.getModAoi().broadcastEntityStat(target);
-        return target.getHp() - before;
+    public MapActorRespawnAnswer respawnPlayer(long roleId, boolean inPlace) {
+        MapPlayerEntity player = scene.getModObjs().getPlayer(roleId);
+        if (player == null) {
+            return MapActorRespawnAnswer.newBuilder().setCode(ErrorCode.MapNotFound).build();
+        }
+        if (!player.isDead()) {
+            return MapActorRespawnAnswer.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setX((int) Math.round(player.getX()))
+                    .setY((int) Math.round(player.getY()))
+                    .setHp(player.getHp())
+                    .setMp(player.getMp())
+                    .build();
+        }
+        long nowMillis = GameClock.nowMillis();
+        if (!inPlace && player.getRespawnReadyAtMillis() > nowMillis) {
+            return MapActorRespawnAnswer.newBuilder().setCode(ErrorCode.MapRespawnCooldown).build();
+        }
+        if (inPlace) {
+            player.reviveFull(player.getX(), player.getY());
+            scene.getModAoi().broadcastEntityStat(player);
+            scene.syncPlayerStateToGame(player, nowMillis, true);
+            return MapActorRespawnAnswer.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setX((int) Math.round(player.getX()))
+                    .setY((int) Math.round(player.getY()))
+                    .setHp(player.getHp())
+                    .setMp(player.getMp())
+                    .build();
+        }
+
+        GlobalConfig globalConfig = LegendConfigModule.getGlobal();
+        if (scene.getMapId() == globalConfig.safeZoneMapId && !scene.isCrossMap()) {
+            player.reviveFull(globalConfig.safeZoneCenterX, globalConfig.safeZoneCenterY);
+            scene.getModAoi().updateEntityAoi(player, nowMillis);
+            scene.getModAoi().broadcastEntityStat(player);
+            scene.getModAoi().sendToAoi(player, MapMovePush.newBuilder()
+                    .setEntityId(player.getEntityId())
+                    .setX((int) Math.round(player.getX()))
+                    .setY((int) Math.round(player.getY()))
+                    .build());
+            scene.syncPlayerStateToGame(player, nowMillis, true);
+            return MapActorRespawnAnswer.newBuilder()
+                    .setCode(ErrorCode.ErrOk)
+                    .setX(globalConfig.safeZoneCenterX)
+                    .setY(globalConfig.safeZoneCenterY)
+                    .setHp(player.getHp())
+                    .setMp(player.getMp())
+                    .build();
+        }
+        scene.leavePlayer(roleId);
+        return MapActorRespawnAnswer.newBuilder()
+                .setCode(ErrorCode.ErrOk)
+                .setX(globalConfig.safeZoneCenterX)
+                .setY(globalConfig.safeZoneCenterY)
+                .setHp(player.getHpMax())
+                .setMp(player.getMpMax())
+                .build();
     }
 
-    private void applyStun(MapEntityBase target, long nowMillis) {
-        // 1. 设置目标眩晕截止时间并打断当前移动路径
-        target.setStunUntilMillis(nowMillis + STUN_DURATION_MILLIS);
-        target.getPath().clear();
+    // ==================== 战斗 GM 串行执行入口 ====================
 
-        // 2. 首次进入眩晕态时登记追踪集合并向 AOI 广播 Buff 生效
-        if (stunnedEntityIdSet.add(target.getEntityId())) {
-            scene.getModAoi().sendToAoi(target, MapBuffChangePush.newBuilder()
-                    .setEntityId(target.getEntityId())
-                    .setBuffId(1)
-                    .setAdded(true)
+    public MapActorGmCombatAnswer executeGmCombat(MapActorGmCombatAsk ask) {
+        MapPlayerEntity player = scene.getModObjs().getPlayer(ask.getRoleId());
+        if (player == null) {
+            return MapActorGmCombatAnswer.newBuilder().setOk(false).setMessage("角色当前不在场景中").build();
+        }
+        long nowMillis = GameClock.nowMillis();
+        String op = ask.getOp() != null ? ask.getOp().trim().toLowerCase() : "";
+        List<String> args = ask.getArgsList();
+
+        return switch (op) {
+            case "resetcd" -> {
+                player.getSkillState().resetAll();
+                scene.getTransport().sendToPlayer(
+                        player.getRoleId(),
+                        player.getSectorId(),
+                        MapSkillStatePush.newBuilder().setResetAll(true).build()
+                );
+                yield gmOk("已清空全部技能冷却、补满充能并重置连招");
+            }
+            case "full" -> {
+                player.setHp(player.getHpMax());
+                player.setMp(player.getMpMax());
+                int removed = player.getBuffs().dispel(
+                        scene, DispelBuffParam.DispelKind.DEBUFF_ALL, 99, 0, nowMillis, 0, null
+                );
+                // 连不可驱散的负面/硬控也一并清理
+                for (var inst : new ArrayList<>(player.getBuffs().getAllBuffs())) {
+                    int cat = inst.getConfig().category;
+                    if (cat == 2 || cat == 3) {
+                        if (player.getBuffs().removeBuffByInstanceId(scene, inst.getInstanceId(), BuffRemoveReason.MANUAL, nowMillis, 0, null)) {
+                            removed++;
+                        }
+                    }
+                }
+                scene.getModAoi().broadcastEntityStat(player);
+                scene.getModBuff().flushDirtySyncs();
+                yield gmOk("已恢复满血满蓝（HP=" + player.getHp() + "/" + player.getHpMax()
+                        + " MP=" + player.getMp() + "/" + player.getMpMax() + "），清除负面/控制 Buff " + removed + " 个");
+            }
+            case "addbuff" -> {
+                if (args.isEmpty()) {
+                    yield gmFail("缺少 buffId 参数");
+                }
+                int buffId = Integer.parseInt(args.get(0));
+                int layer = args.size() >= 2 ? Math.max(1, Integer.parseInt(args.get(1))) : 1;
+                String targetSpec = args.size() >= 3 ? args.get(2) : "self";
+                MapEntityBase target = resolveGmTarget(player, targetSpec);
+                if (target == null) {
+                    yield gmFail("未找到目标实体（请先攻击/选中一个目标或使用 self）");
+                }
+                if (CombatConfigModule.getBuff(buffId) == null) {
+                    yield gmFail("BuffConfig 中不存在 buffId=" + buffId);
+                }
+                BuffAddResult res = target.getBuffs().addBuff(scene, player, buffId, layer, 0, nowMillis, 0, null);
+                scene.getModBuff().flushDirtySyncs();
+                yield gmOk("对实体[" + target.getEntityId() + "] 施加 Buff " + buffId + " x" + layer + " -> " + res);
+            }
+            case "delbuff" -> {
+                if (args.isEmpty()) {
+                    yield gmFail("缺少 buffId 或 all 参数");
+                }
+                String buffSpec = args.get(0);
+                String targetSpec = args.size() >= 2 ? args.get(1) : "self";
+                MapEntityBase target = resolveGmTarget(player, targetSpec);
+                if (target == null) {
+                    yield gmFail("未找到目标实体");
+                }
+                int count;
+                if ("all".equalsIgnoreCase(buffSpec)) {
+                    count = target.getBuffs().clearAllCombatBuffs(scene, nowMillis);
+                } else {
+                    int buffId = Integer.parseInt(buffSpec);
+                    count = target.getBuffs().removeAllByConfigId(scene, buffId, BuffRemoveReason.MANUAL, nowMillis, 0, null);
+                }
+                scene.getModBuff().flushDirtySyncs();
+                yield gmOk("从实体[" + target.getEntityId() + "] 移除 Buff " + count + " 个");
+            }
+            case "stats" -> {
+                String targetSpec = args.isEmpty() ? "self" : args.get(0);
+                MapEntityBase target = resolveGmTarget(player, targetSpec);
+                if (target == null) {
+                    yield gmFail("未找到目标实体");
+                }
+                String report = "实体[" + target.getEntityId() + "] HP=" + target.getHp() + "/" + target.getHpMax()
+                        + " MP=" + target.getMp() + "/" + target.getMpMax()
+                        + " Shield=" + target.getBuffs().getTotalShield() + "/" + target.getBuffs().getTotalShieldMax()
+                        + "\n" + target.getNumeric().formatDebugSummary()
+                        + "\nBuffs: " + target.getBuffs().formatDebugSummary(nowMillis);
+                yield gmOk(report);
+            }
+            case "dummy" -> {
+                int count = args.isEmpty() ? 1 : Integer.parseInt(args.get(0));
+                MapModTraining training = scene.getModule(MapModTraining.class);
+                if (training == null) {
+                    yield gmFail("当前场景未挂载木桩训练组件");
+                }
+                yield gmOk(training.spawnTempDummies(player, count, nowMillis));
+            }
+            case "dps" -> {
+                boolean reset = !args.isEmpty() && "reset".equalsIgnoreCase(args.get(0));
+                MapModTraining training = scene.getModule(MapModTraining.class);
+                if (training == null) {
+                    yield gmFail("当前场景未挂载木桩训练组件");
+                }
+                yield gmOk(training.queryOrResetDps(player, reset));
+            }
+            default -> gmFail("未知战斗 GM 操作: " + op);
+        };
+    }
+
+    // ==================== 阵营与范围筛选辅助 ====================
+
+    public boolean isHostile(MapEntityBase attacker, MapEntityBase target) {
+        if (attacker == null || target == null || attacker == target) {
+            return false;
+        }
+        if (target.getType() == MapEntityType.EntityDropItem) {
+            return false;
+        }
+        if (target.getType() == MapEntityType.EntityDummy) {
+            return attacker.getType() == MapEntityType.EntityPlayer || attacker.getType() == MapEntityType.EntitySummon;
+        }
+        if (attacker.getType() == MapEntityType.EntityMonster) {
+            return target.getType() == MapEntityType.EntityPlayer || target.getType() == MapEntityType.EntitySummon;
+        }
+        if (target.getType() == MapEntityType.EntityMonster) {
+            return true;
+        }
+        return !isFriendly(attacker, target);
+    }
+
+    public boolean isFriendly(MapEntityBase a, MapEntityBase b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a == b) {
+            return true;
+        }
+        if (a.getType() == MapEntityType.EntityMonster && b.getType() == MapEntityType.EntityMonster) {
+            return true;
+        }
+        long teamA = resolveTeamId(a);
+        long teamB = resolveTeamId(b);
+        if (teamA > 0L && teamA == teamB) {
+            return true;
+        }
+        if (a instanceof MapSummonEntity summonA && summonA.getOwnerEntityId() == b.getEntityId()) {
+            return true;
+        }
+        if (b instanceof MapSummonEntity summonB && summonB.getOwnerEntityId() == a.getEntityId()) {
+            return true;
+        }
+        if (a instanceof MapSummonEntity summonA && b instanceof MapSummonEntity summonB) {
+            return summonA.getOwnerEntityId() == summonB.getOwnerEntityId();
+        }
+        return false;
+    }
+
+    public boolean isPkBlockedBySafeZone(MapEntityBase attacker, MapEntityBase target) {
+        boolean attackerPlayerSide = attacker.getType() == MapEntityType.EntityPlayer
+                || attacker.getType() == MapEntityType.EntitySummon;
+        boolean targetPlayerSide = target.getType() == MapEntityType.EntityPlayer
+                || target.getType() == MapEntityType.EntitySummon;
+        if (!attackerPlayerSide || !targetPlayerSide) {
+            return false;
+        }
+        return LegendConfigModule.isInSafeZone(scene.getMapId(), attacker.getX(), attacker.getY())
+                || LegendConfigModule.isInSafeZone(scene.getMapId(), target.getX(), target.getY());
+    }
+
+    public List<MapEntityBase> findEnemiesInRadius(MapEntityBase caster, double centerX, double centerY, int radius) {
+        return skillPipeline.getTargetSelector().selectInCircle(scene, caster, centerX, centerY, radius, 1, 64);
+    }
+
+    public List<MapEntityBase> findAlliesInRadius(MapEntityBase caster, double centerX, double centerY, int radius) {
+        return skillPipeline.getTargetSelector().selectInCircle(scene, caster, centerX, centerY, radius, 2, 64);
+    }
+
+    // ==================== 区域 / 陷阱 / 召唤物 Tick 实现 ====================
+
+    private void tickDotZones(long nowMillis) {
+        if (activeDotZones.isEmpty()) {
+            return;
+        }
+        Iterator<ActiveDotZone> it = activeDotZones.iterator();
+        while (it.hasNext()) {
+            ActiveDotZone zone = it.next();
+            MapEntityBase caster = scene.getModObjs().getEntity(zone.getCasterEntityId());
+            if (caster == null || caster.isDead()) {
+                it.remove();
+                if (caster != null) {
+                    broadcastZoneEnd(caster, zone);
+                }
+                continue;
+            }
+            if (nowMillis < zone.getNextTickMillis()) {
+                continue;
+            }
+
+            double centerX = zone.isFollowCaster() ? caster.getX() : zone.getFixedX();
+            double centerY = zone.isFollowCaster() ? caster.getY() : zone.getFixedY();
+            List<MapEntityBase> targets = zone.isFriendly()
+                    ? findAlliesInRadius(caster, centerX, centerY, zone.getRadius())
+                    : findEnemiesInRadius(caster, centerX, centerY, zone.getRadius());
+            List<SkillHitEffect> hits = new ArrayList<>();
+            for (MapEntityBase target : targets) {
+                EffectContext ctx = EffectContext.forSkill(
+                        scene, caster, target, target, zone.getSkillId(), centerX, centerY, nowMillis, hits
+                );
+                effectEngine.executeList(ctx, zone.getTickEffectIds(), null);
+                for (int buffId : zone.getTickBuffIds()) {
+                    target.getBuffs().addBuff(scene, caster, buffId, 1, 0, nowMillis, 0, hits);
+                }
+            }
+            if (!hits.isEmpty()) {
+                scene.getModAoi().sendToAoi(caster, MapSkillTickPush.newBuilder()
+                        .setCasterId(caster.getEntityId())
+                        .setSkillId(zone.getSkillId())
+                        .setX((int) Math.round(centerX))
+                        .setY((int) Math.round(centerY))
+                        .setObjectId(zone.getObjectId())
+                        .addAllHits(hits)
+                        .build());
+            }
+
+            zone.advanceNextTick();
+            if (zone.getNextTickMillis() > zone.getExpireAtMillis()) {
+                it.remove();
+                broadcastZoneEnd(caster, zone);
+            }
+        }
+    }
+
+    private void tickTraps(long nowMillis) {
+        if (activeTraps.isEmpty()) {
+            return;
+        }
+        Iterator<ActiveTrapZone> it = activeTraps.iterator();
+        while (it.hasNext()) {
+            ActiveTrapZone trap = it.next();
+            MapEntityBase caster = scene.getModObjs().getEntity(trap.getCasterEntityId());
+            if (caster == null || caster.isDead() || nowMillis >= trap.getExpireAtMillis()) {
+                it.remove();
+                if (caster != null) {
+                    broadcastTrapEnd(caster, trap);
+                }
+                continue;
+            }
+            if (!trap.isArmed(nowMillis)) {
+                continue;
+            }
+            List<MapEntityBase> triggered = findEnemiesInRadius(caster, trap.getX(), trap.getY(), trap.getTriggerRadius());
+            if (triggered.isEmpty()) {
+                continue;
+            }
+            // 敌人踩中触发半径：引爆 effectRadius 范围内全部敌人并销毁陷阱
+            it.remove();
+            List<MapEntityBase> affected = findEnemiesInRadius(caster, trap.getX(), trap.getY(), trap.getEffectRadius());
+            List<SkillHitEffect> hits = new ArrayList<>();
+            for (MapEntityBase enemy : affected) {
+                EffectContext ctx = EffectContext.forSkill(
+                        scene, caster, enemy, enemy, trap.getSkillId(), trap.getX(), trap.getY(), nowMillis, hits
+                );
+                effectEngine.executeList(ctx, trap.getTriggerEffectIds(), null);
+                for (int buffId : trap.getTriggerBuffIds()) {
+                    enemy.getBuffs().addBuff(scene, caster, buffId, 1, 0, nowMillis, 0, hits);
+                }
+            }
+            scene.getModAoi().sendToAoi(caster, MapSkillEffectPush.newBuilder()
+                    .setKind(SkillEffectKind.FxTrapTrigger)
+                    .setCasterId(caster.getEntityId())
+                    .setSkillId(trap.getSkillId())
+                    .setFromX((int) Math.round(trap.getX()))
+                    .setFromY((int) Math.round(trap.getY()))
+                    .setToX((int) Math.round(trap.getX()))
+                    .setToY((int) Math.round(trap.getY()))
+                    .setRadius(trap.getEffectRadius())
+                    .setObjectId(trap.getObjectId())
+                    .build());
+            if (!hits.isEmpty()) {
+                scene.getModAoi().sendToAoi(caster, MapSkillTickPush.newBuilder()
+                        .setCasterId(caster.getEntityId())
+                        .setSkillId(trap.getSkillId())
+                        .setX((int) Math.round(trap.getX()))
+                        .setY((int) Math.round(trap.getY()))
+                        .setObjectId(trap.getObjectId())
+                        .addAllHits(hits)
+                        .build());
+            }
+        }
+    }
+
+    private void tickSummons(long nowMillis, int deltaMillis) {
+        if (activeSummons.isEmpty()) {
+            return;
+        }
+        double deltaSec = Math.max(0.01, deltaMillis / 1000.0);
+        summonAiAccumMillis += deltaMillis;
+        boolean runAi = summonAiAccumMillis >= 200;
+        if (runAi) {
+            summonAiAccumMillis = 0;
+        }
+
+        List<MapSummonEntity> expired = new ArrayList<>();
+        for (MapSummonEntity summon : activeSummons) {
+            MapEntityBase owner = scene.getModObjs().getEntity(summon.getOwnerEntityId());
+            if (owner == null || owner.isDead() || summon.isDead()
+                    || (summon.getExpireAtMillis() > 0L && nowMillis >= summon.getExpireAtMillis())) {
+                expired.add(summon);
+                continue;
+            }
+            if (summon.advanceMovement(deltaSec)) {
+                scene.getModAoi().updateEntityAoi(summon, nowMillis);
+            }
+            if (runAi && nowMillis >= summon.getNextAiActionMillis() && !summon.isStunned()) {
+                tickSummonAi(summon, owner, nowMillis);
+            }
+        }
+        for (MapSummonEntity summon : expired) {
+            destroySummon(summon);
+        }
+    }
+
+    private void tickSummonAi(MapSummonEntity summon, MapEntityBase owner, long nowMillis) {
+        double distOwner = MapWorldEngine.dist(summon.getX(), summon.getY(), owner.getX(), owner.getY());
+        // 1. 距离主人超过 900px 直接瞬移回主人身边
+        if (distOwner > 900.0) {
+            double[] pos = scene.getModAoi().getGrid().findNearestWalkable(owner.getX() + 48, owner.getY() + 32);
+            summon.getPath().clear();
+            summon.setPosition(pos[0], pos[1]);
+            scene.getModAoi().updateEntityAoi(summon, nowMillis);
+            scene.getModAoi().sendToAoi(summon, MapMovePush.newBuilder()
+                    .setEntityId(summon.getEntityId())
+                    .setX((int) Math.round(pos[0]))
+                    .setY((int) Math.round(pos[1]))
+                    .build());
+            summon.setNextAiActionMillis(nowMillis + 500L);
+            return;
+        }
+
+        // 2. 优先锁定主人当前攻击目标，其次索敌周边 360px 敌对怪物或测试木桩
+        MapEntityBase target = null;
+        if (owner instanceof MapPlayerEntity ownerPlayer && ownerPlayer.getLastAttackTargetEntityId() > 0) {
+            MapEntityBase cand = scene.getModObjs().getEntity(ownerPlayer.getLastAttackTargetEntityId());
+            if (cand != null && !cand.isDead() && isHostile(summon, cand)
+                    && MapWorldEngine.dist(owner.getX(), owner.getY(), cand.getX(), cand.getY()) <= 500.0) {
+                target = cand;
+            }
+        }
+        if (target == null) {
+            List<MapEntityBase> enemies = findEnemiesInRadius(summon, summon.getX(), summon.getY(), 360);
+            for (MapEntityBase cand : enemies) {
+                if (cand.getType() == MapEntityType.EntityMonster || cand.getType() == MapEntityType.EntityDummy) {
+                    target = cand;
+                    break;
+                }
+            }
+        }
+
+        if (target != null) {
+            double distTarget = MapWorldEngine.dist(summon.getX(), summon.getY(), target.getX(), target.getY());
+            if (distTarget <= summon.getAttackRange() + 32) {
+                int skillId = summon.getSkillIds().isEmpty() ? 9001 : summon.getSkillIds().getFirst();
+                SkillConfig skill = CombatConfigModule.getSkill(skillId);
+                if (skill != null) {
+                    castNpcSkill(summon, skill, target, target.getX(), target.getY(), nowMillis);
+                    summon.setNextAiActionMillis(nowMillis + Math.max(1200L, skill.cdMs));
+                    return;
+                }
+            } else if (summon.canMove()) {
+                moveEntityToward(summon, target.getX(), target.getY());
+                summon.setNextAiActionMillis(nowMillis + 450L);
+                return;
+            }
+        }
+
+        // 3. 无目标且距主人超过 240px 时跟随回到主人身边
+        if (distOwner > 240.0 && summon.canMove()) {
+            moveEntityToward(summon, owner.getX(), owner.getY());
+        }
+        summon.setNextAiActionMillis(nowMillis + 500L);
+    }
+
+    private void moveEntityToward(MapEntityBase entity, double destX, double destY) {
+        List<MapPoint> path = scene.getModAoi().findPath(entity.getX(), entity.getY(), destX, destY);
+        if (!path.isEmpty()) {
+            entity.getPath().clear();
+            entity.getPath().addAll(path);
+            scene.getModAoi().sendToAoi(entity, MapMovePush.newBuilder()
+                    .setEntityId(entity.getEntityId())
+                    .setX((int) Math.round(entity.getX()))
+                    .setY((int) Math.round(entity.getY()))
+                    .addAllPath(path)
                     .build());
         }
     }
 
-    private boolean isHostile(MapEntityBase firstEntity, MapEntityBase secondEntity) {
-        // 1. 排除自身及怪物之间的互伤关系
-        if (firstEntity.getEntityId() == secondEntity.getEntityId()) {
-            return false;
-        }
-        if (firstEntity.getType() == MapEntityType.EntityMonster && secondEntity.getType() == MapEntityType.EntityMonster) {
-            return false;
-        }
-
-        // 2. 排除同队伍玩家间误伤，其余组合均视为敌对
-        if (firstEntity instanceof MapPlayerEntity firstPlayer && secondEntity instanceof MapPlayerEntity secondPlayer) {
-            if (firstPlayer.getTeamId() > 0 && firstPlayer.getTeamId() == secondPlayer.getTeamId()) {
-                return false;
-            }
-        }
-        return true;
+    private void broadcastZoneEnd(MapEntityBase caster, ActiveDotZone zone) {
+        scene.getModAoi().sendToAoi(caster, MapSkillEffectPush.newBuilder()
+                .setKind(SkillEffectKind.FxZoneEnd)
+                .setCasterId(zone.getCasterEntityId())
+                .setSkillId(zone.getSkillId())
+                .setObjectId(zone.getObjectId())
+                .build());
+        scene.getModAoi().sendToAoi(caster, MapSkillOverPush.newBuilder()
+                .setCasterId(zone.getCasterEntityId())
+                .setSkillId(zone.getSkillId())
+                .build());
     }
 
-    private boolean isPkBlockedBySafeZone(MapEntityBase firstEntity, MapEntityBase secondEntity) {
-        return LegendConfigModule.isInSafeZone(scene.getMapId(), firstEntity.getX(), firstEntity.getY())
-                || LegendConfigModule.isInSafeZone(scene.getMapId(), secondEntity.getX(), secondEntity.getY());
+    private void broadcastTrapEnd(MapEntityBase caster, ActiveTrapZone trap) {
+        scene.getModAoi().sendToAoi(caster, MapSkillEffectPush.newBuilder()
+                .setKind(SkillEffectKind.FxTrapEnd)
+                .setCasterId(trap.getCasterEntityId())
+                .setSkillId(trap.getSkillId())
+                .setObjectId(trap.getObjectId())
+                .build());
     }
 
-    private List<MapEntityBase> findEnemiesInRadius(MapEntityBase caster, double centerX, double centerY, int radius) {
-        // 1. 经灯塔 AOI 粗筛中心点周围候选实体集合
-        List<MapEntityBase> result = new ArrayList<>();
-        double limit = radius + 48.0;
-
-        // 2. 过滤死亡/非敌对/安全区 PK 保护对象并按精确欧氏距离收集命中敌方
-        for (MapEntityBase candidate : scene.getModAoi().getObjectsAround(centerX, centerY, radius + 64)) {
-            if (candidate.getType() == MapEntityType.EntityDropItem || candidate.isDead()) {
-                continue;
-            }
-            if (!isHostile(caster, candidate)) {
-                continue;
-            }
-            if (caster.getType() == MapEntityType.EntityPlayer
-                    && candidate.getType() == MapEntityType.EntityPlayer
-                    && isPkBlockedBySafeZone(caster, candidate)) {
-                continue;
-            }
-            if (MapWorldEngine.dist(centerX, centerY, candidate.getX(), candidate.getY()) <= limit) {
-                result.add(candidate);
-            }
+    private MapEntityBase resolveGmTarget(MapPlayerEntity player, String targetSpec) {
+        if (targetSpec == null || targetSpec.isBlank() || "self".equalsIgnoreCase(targetSpec)) {
+            return player;
         }
-        return result;
+        if ("target".equalsIgnoreCase(targetSpec)) {
+            if (player.getLastAttackTargetEntityId() > 0) {
+                MapEntityBase target = scene.getModObjs().getEntity(player.getLastAttackTargetEntityId());
+                if (target != null) {
+                    return target;
+                }
+            }
+            List<MapEntityBase> nearby = findEnemiesInRadius(player, player.getX(), player.getY(), 400);
+            return nearby.isEmpty() ? null : nearby.getFirst();
+        }
+        try {
+            int entityId = Integer.parseInt(targetSpec);
+            return scene.getModObjs().getEntity(entityId);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
-    private List<MapEntityBase> findAlliesInRadius(MapEntityBase caster, double centerX, double centerY, int radius) {
-        // 1. 经灯塔 AOI 粗筛中心点周围候选实体集合
-        List<MapEntityBase> result = new ArrayList<>();
-        double limit = radius + 48.0;
-
-        // 2. 过滤死亡与敌对目标并按精确半径收集可治疗友方
-        for (MapEntityBase candidate : scene.getModAoi().getObjectsAround(centerX, centerY, radius + 64)) {
-            if (candidate.getType() == MapEntityType.EntityDropItem || candidate.isDead()) {
-                continue;
-            }
-            if (isHostile(caster, candidate)) {
-                continue;
-            }
-            if (MapWorldEngine.dist(centerX, centerY, candidate.getX(), candidate.getY()) <= limit) {
-                result.add(candidate);
-            }
+    private static long resolveTeamId(MapEntityBase entity) {
+        if (entity instanceof MapPlayerEntity player) {
+            return player.getTeamId();
         }
-        return result;
+        if (entity instanceof MapSummonEntity summon) {
+            return summon.getOwnerTeamId();
+        }
+        return 0L;
+    }
+
+    private static String resolveKillerName(MapEntityBase killer) {
+        if (killer instanceof MapPlayerEntity killerPlayer) {
+            return killerPlayer.getNickname();
+        }
+        if (killer instanceof MapSummonEntity summon) {
+            return summon.getName();
+        }
+        if (killer instanceof game.game.modules.map.engine.MapMonsterEntity monster) {
+            return monster.getName();
+        }
+        return "未知强敌";
+    }
+
+    private static MapActorGmCombatAnswer gmOk(String msg) {
+        return MapActorGmCombatAnswer.newBuilder().setOk(true).setMessage(msg).build();
+    }
+
+    private static MapActorGmCombatAnswer gmFail(String msg) {
+        return MapActorGmCombatAnswer.newBuilder().setOk(false).setMessage(msg).build();
     }
 }

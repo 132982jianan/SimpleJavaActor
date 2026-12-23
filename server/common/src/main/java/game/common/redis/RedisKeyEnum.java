@@ -2,10 +2,14 @@ package game.common.redis;
 
 import java.util.HashSet;
 import java.util.Set;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 /*
  功能：Redis 固定键名集中管理枚举，启动时自动校验去重，严禁在业务中散落硬编码键名。
  */
+@Getter
+@AllArgsConstructor
 public enum RedisKeyEnum {
     // 排行榜玩家展示元数据 Hash
     RANK_PLAYER_META_HASH("game:rank:meta", 0L),
@@ -21,19 +25,6 @@ public enum RedisKeyEnum {
 
     private final String key;
     private final long expireSeconds;
-
-    RedisKeyEnum(String key, long expireSeconds) {
-        this.key = key;
-        this.expireSeconds = expireSeconds;
-    }
-
-    public String getKey() {
-        return key;
-    }
-
-    public long getExpireSeconds() {
-        return expireSeconds;
-    }
 
     public String buildKey(String... parts) {
         if (parts == null || parts.length == 0) {

@@ -14,12 +14,14 @@ import game.proto.MapEntityStatPush;
 import game.proto.MapPoint;
 import java.util.Collection;
 import java.util.List;
+import lombok.Getter;
 
 /*
  功能：场景 AOI 视野管理、广播与网格寻路组件（封装 MapGrid 与 TowerAOI）。
  */
 public final class MapModAoi extends AbsMapModule {
     // 地图行走网格与 A* 寻路数据
+    @Getter
     private final MapGrid grid;
     // 灯塔 AOI 视野索引（维护观察者与被观察对象视野关系）
     private final TowerAOI towerAOI;
@@ -28,13 +30,6 @@ public final class MapModAoi extends AbsMapModule {
         super(scene);
         this.grid = MapGrid.load(gridFile);
         this.towerAOI = new TowerAOI(grid.getWidth(), grid.getHeight(), 320, 160, 2);
-    }
-
-    /*
-     功能：获取地图行走网格。
-     */
-    public MapGrid getGrid() {
-        return grid;
     }
 
     /*

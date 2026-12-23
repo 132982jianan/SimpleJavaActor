@@ -12,10 +12,13 @@ import {
   getSkillConfig,
   getTitleConfig,
   heroPortraitUrl,
+  heroTestTip,
+  heroTintFilter,
   itemIconUrl,
   itemTypeLabel,
   qualityColor,
   qualityName,
+  skillCategoryLabel,
   skillIconUrl,
   tables,
 } from '../config/legendConfig'
@@ -58,13 +61,41 @@ const equipSlots = computed(() => {
 const classSkills = computed(() => {
   const h = heroCfg.value
   if (!h) return []
-  return h.skills.map((sid, idx) => ({
-    skill: getSkillConfig(sid),
-    unlockLv: h.skillUnlockLvs[idx] ?? 1,
-    learned: (player.value?.learnedSkills ?? []).includes(sid),
-    equippedSlot: (player.value?.skillSlots ?? []).findIndex((s: number) => s === sid),
-  }))
+  const disabledSet = new Set(player.value?.disabledPassives ?? [])
+  return h.skills.map((sid) => {
+    const skill = getSkillConfig(sid)
+    const isPassiveOrAura = Boolean(skill && (skill.category === 3 || skill.category === 4))
+    return {
+      skill,
+      isPassiveOrAura,
+      passiveEnabled: !disabledSet.has(sid),
+      learned: (player.value?.learnedSkills ?? []).includes(sid),
+      equippedSlot: (player.value?.skillSlots ?? []).findIndex((s: number) => s === sid),
+    }
+  })
 })
+
+function castSkillDirectly(skillId: number) {
+  const me = store.meEntity
+  if (!me) return
+  const cfg = getSkillConfig(skillId)
+  if (!cfg) return
+  const sel = store.selectedTarget
+  let targetId = store.meEntityId
+  let tx = me.x
+  let ty = me.y
+  if (cfg.releaseType !== 1) {
+    if (sel && sel.entityId !== store.meEntityId && sel.hp > 0) {
+      targetId = sel.entityId
+      tx = sel.x
+      ty = sel.y
+    } else {
+      tx = me.x + me.facing * 200
+      ty = me.y
+    }
+  }
+  store.requestUseSkill(skillId, targetId, tx, ty)
+}
 
 const mapShops = computed(() => {
   const list = getShopsByMap(store.mapId)
@@ -90,7 +121,41 @@ const inviteRoleId = ref('')
 const inviteSectorId = ref(1)
 
 // GM command state
-const gmInput = ref('addgold 1000')
+const gmInput = ref('')
+const gmActiveCategory = ref('战斗')
+const gmSelectedCmdName = ref('')
+const gmParamInput = ref('')
+
+const gmCategories = computed(() => {
+  const set: string[] = []
+  for (const c of store.gmCommands) {
+    const cat = c.category || '系统'
+    if (!set.includes(cat)) set.push(cat)
+  }
+  return set.length > 0 ? set : ['战斗', '养成', '玩法', '系统']
+})
+
+const gmFilteredCommands = computed(() =>
+  store.gmCommands.filter((c) => (c.category || '系统') === gmActiveCategory.value),
+)
+
+const gmSelectedCmd = computed(
+  () => store.gmCommands.find((c) => c.name === gmSelectedCmdName.value) ?? gmFilteredCommands.value[0] ?? null,
+)
+
+function selectGmCommand(cmd: { name?: string | null; paramHint?: string | null }) {
+  gmSelectedCmdName.value = cmd.name ?? ''
+  gmParamInput.value = cmd.paramHint ?? ''
+}
+
+function executeSelectedGm() {
+  const cmd = gmSelectedCmd.value
+  if (!cmd?.name) return
+  const p = gmParamInput.value.trim()
+  const full = p ? `${cmd.name} ${p}` : cmd.name
+  gmInput.value = full
+  store.requestGmCommand(full)
+}
 
 const titles = computed(() => getAllTitles())
 const signIns = computed(() => getAllSignIns())
@@ -257,11 +322,14 @@ function closeModal() {
       </div>
     </div>
 
-    <!-- ==================== 战法道技能 ==================== -->
-    <div v-else-if="store.activeModal === 'skill' && player" class="modal-box legend-panel">
+    <!-- ==================== 六职业绝学与技能栏 ==================== -->
+    <div v-else-if="store.activeModal === 'skill' && player" class="modal-box modal-wide legend-panel">
       <div class="modal-head">
-        <span class="gold-title modal-title">🔥 职业绝学与技能栏</span>
+        <span class="gold-title modal-title">🔥 {{ heroCfg?.name ?? '职业' }}绝学与 6 槽快捷栏</span>
         <button class="close-btn" @click="closeModal">✕</button>
+      </div>
+      <div v-if="heroTestTip(player.heroId ?? 1)" class="hero-test-tip">
+        💡 {{ heroTestTip(player.heroId ?? 1) }}
       </div>
       <div class="skill-list">
         <div v-for="entry in classSkills" :key="entry.skill?.id" class="skill-row">
@@ -269,32 +337,49 @@ function closeModal() {
           <div class="skill-info" v-if="entry.skill">
             <div class="skill-name">
               {{ entry.skill.name }}
-              <span class="skill-tag">解锁 Lv.{{ entry.unlockLv }}</span>
-              <span class="skill-tag">CD {{ entry.skill.cd }}s</span>
-              <span class="skill-tag">耗蓝 {{ entry.skill.mpCost }}</span>
+              <span class="skill-tag">{{ skillCategoryLabel(entry.skill.category) }}</span>
+              <span v-if="entry.skill.maxCharges > 1" class="skill-tag">
+                {{ entry.skill.maxCharges }}层充能({{ (entry.skill.chargeRecoverMs / 1000).toFixed(1) }}s)
+              </span>
+              <span v-else-if="entry.skill.cdMs > 0" class="skill-tag">
+                CD {{ (entry.skill.cdMs / 1000).toFixed(1) }}s
+              </span>
+              <span v-if="entry.skill.mpCost > 0" class="skill-tag">耗蓝 {{ entry.skill.mpCost }}</span>
+              <span v-if="entry.skill.comboNextSkillId > 0" class="skill-tag tag-gold">连招</span>
+              <span v-if="entry.skill.channelDurationMs > 0" class="skill-tag tag-gold">可打断引导</span>
             </div>
             <div class="skill-desc">{{ entry.skill.desc }}</div>
           </div>
           <div class="skill-ops" v-if="entry.skill">
-            <button
-              v-if="!entry.learned"
-              class="legend-btn"
-              :disabled="(player.level ?? 1) < entry.unlockLv"
-              @click="store.requestLearnSkill(entry.skill.id)"
-            >
-              学习
-            </button>
-            <div v-else class="slot-btns">
+            <template v-if="entry.isPassiveOrAura">
               <button
-                v-for="slotIdx in [0, 1, 2, 3]"
-                :key="slotIdx"
-                class="slot-mini-btn"
-                :class="{ active: entry.equippedSlot === slotIdx }"
-                @click="store.requestEquipSkill(entry.skill.id, slotIdx)"
+                class="legend-btn btn-sm"
+                :class="{ 'legend-btn-ghost': !entry.passiveEnabled }"
+                @click="store.requestTogglePassive(entry.skill.id, !entry.passiveEnabled)"
               >
-                槽{{ slotIdx + 1 }}
+                {{ entry.passiveEnabled ? '✓ 已开启（点此关闭）' : '✕ 已关闭（点此开启）' }}
               </button>
-            </div>
+            </template>
+            <template v-else>
+              <div class="slot-btns">
+                <button
+                  v-for="slotIdx in [0, 1, 2, 3, 4, 5]"
+                  :key="slotIdx"
+                  class="slot-mini-btn"
+                  :class="{ active: entry.equippedSlot === slotIdx }"
+                  @click="store.requestEquipSkill(entry.skill.id, slotIdx)"
+                >
+                  {{ slotIdx + 1 }}
+                </button>
+                <button
+                  class="legend-btn btn-xs"
+                  title="无需换槽直接测试施放"
+                  @click="castSkillDirectly(entry.skill.id)"
+                >
+                  立即施放
+                </button>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -657,31 +742,65 @@ function closeModal() {
       </div>
     </div>
 
-    <!-- ==================== GM 调试控制台 ==================== -->
-    <div v-else-if="store.activeModal === 'gm'" class="modal-box legend-panel">
+    <!-- ==================== GM 分类可视化调试台 ==================== -->
+    <div v-else-if="store.activeModal === 'gm'" class="modal-box modal-wide legend-panel">
       <div class="modal-head">
-        <span class="gold-title modal-title">🛠️ GM 沙城测试台</span>
+        <span class="gold-title modal-title">🛠️ GM 分类测试台（支持中文名 / 英文别名）</span>
         <button class="close-btn" @click="closeModal">✕</button>
       </div>
-      <div class="gm-quick">
-        <button class="legend-btn btn-sm" @click="runGm('addgold 1000')">💰 +1000 金币</button>
-        <button class="legend-btn btn-sm" @click="runGm('addexp 100')">⬆️ +100 经验</button>
-        <button class="legend-btn btn-sm" @click="runGm('additem 1107 1')">🗡️ 赐予屠龙宝刀</button>
-        <button class="legend-btn btn-sm" @click="runGm('spawnboss')">👹 召唤本图世界Boss</button>
-        <button class="legend-btn btn-sm" @click="runGm('mail')">✉️ 发送测试奖励邮件</button>
-        <button class="legend-btn btn-sm" @click="runGm('sublines')">🌐 查询分线状态</button>
-        <button class="legend-btn btn-sm" @click="runGm('line 2')">🔀 GM切至2线</button>
+      <div class="gm-layout">
+        <div class="gm-cat-col">
+          <button
+            v-for="cat in gmCategories"
+            :key="cat"
+            class="gm-cat-btn"
+            :class="{ active: gmActiveCategory === cat }"
+            @click="gmActiveCategory = cat"
+          >
+            {{ cat }}
+          </button>
+        </div>
+        <div class="gm-body-col">
+          <div class="gm-btn-grid">
+            <button
+              v-for="cmd in gmFilteredCommands"
+              :key="cmd.name ?? ''"
+              class="gm-cmd-btn"
+              :class="{ active: gmSelectedCmd?.name === cmd.name }"
+              @click="selectGmCommand(cmd)"
+            >
+              <strong>{{ cmd.name }}</strong>
+              <small>{{ cmd.alias }}</small>
+            </button>
+          </div>
+          <div v-if="gmSelectedCmd" class="gm-selected-box">
+            <div class="gm-help-txt">{{ gmSelectedCmd.help }}</div>
+            <div class="gm-input-row">
+              <span class="gm-cmd-prefix">{{ gmSelectedCmd.name }}</span>
+              <input
+                v-model="gmParamInput"
+                class="legend-input"
+                :placeholder="gmSelectedCmd.paramHint ? `示例参数：${gmSelectedCmd.paramHint}` : '无需参数，直接点执行'"
+                @keyup.enter="executeSelectedGm"
+              />
+              <button class="legend-btn" @click="executeSelectedGm">执行</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="gm-input-row">
-        <input
-          v-model="gmInput"
-          class="legend-input"
-          placeholder="输入命令，如 additem 1107 1 / spawnboss / sublines / line 2"
-          @keyup.enter="store.requestGmCommand(gmInput)"
-        />
-        <button class="legend-btn" @click="store.requestGmCommand(gmInput)">执行</button>
+      <div class="gm-cli-section">
+        <div class="section-sub">自由命令行（支持中文名、英文别名或 / 前缀，如：切换职业 4 / addbuff 9001 1 self）</div>
+        <div class="gm-input-row">
+          <input
+            v-model="gmInput"
+            class="legend-input"
+            placeholder="输入完整 GM 命令..."
+            @keyup.enter="store.requestGmCommand(gmInput)"
+          />
+          <button class="legend-btn legend-btn-ghost" @click="store.requestGmCommand(gmInput)">发送命令</button>
+        </div>
       </div>
-      <div v-if="store.gmOutput" class="gm-output">{{ store.gmOutput }}</div>
+      <pre v-if="store.gmOutput" class="gm-output">{{ store.gmOutput }}<template v-if="store.gmHelp">{{ '\n' + store.gmHelp }}</template></pre>
     </div>
   </div>
 </template>
@@ -1528,7 +1647,116 @@ function closeModal() {
   border-radius: 6px;
   background: rgba(10, 8, 12, 0.9);
   border: 1px solid rgba(245, 196, 81, 0.35);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.55;
   color: #fde68a;
+  white-space: pre-wrap;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.hero-test-tip {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(245, 196, 81, 0.12);
+  border: 1px solid rgba(245, 196, 81, 0.4);
+  font-size: 12px;
+  color: #fde68a;
+  line-height: 1.5;
+}
+
+.tag-gold {
+  border-color: rgba(250, 204, 21, 0.7) !important;
+  color: #fde047 !important;
+}
+
+.gm-layout {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gm-cat-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gm-cat-btn {
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 150, 62, 0.35);
+  background: rgba(24, 18, 28, 0.85);
+  color: #cbd5e1;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gm-cat-btn.active {
+  border-color: #f5c451;
+  background: rgba(146, 94, 22, 0.45);
+  color: #fde68a;
+}
+
+.gm-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gm-cmd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(200, 150, 62, 0.32);
+  background: rgba(20, 16, 26, 0.9);
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.gm-cmd-btn small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.gm-cmd-btn.active {
+  border-color: #f5c451;
+  background: rgba(120, 74, 18, 0.5);
+}
+
+.gm-selected-box {
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(12, 10, 18, 0.85);
+  border: 1px solid rgba(200, 150, 62, 0.35);
+}
+
+.gm-help-txt {
+  font-size: 12px;
+  color: #e2e8f0;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.gm-cmd-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(245, 196, 81, 0.2);
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gm-cli-section {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(200, 150, 62, 0.3);
 }
 </style>

@@ -14,6 +14,229 @@
 
 
 /**
+ * 战斗Buff配置表
+ */
+export class BuffConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.category === undefined) { throw new Error() }
+        this.category = _json_.category
+        if (_json_.icon === undefined) { throw new Error() }
+        this.icon = _json_.icon
+        if (_json_.broadcastType === undefined) { throw new Error() }
+        this.broadcastType = _json_.broadcastType
+        if (_json_.isSave === undefined) { throw new Error() }
+        this.isSave = _json_.isSave
+        if (_json_.offlineCountdown === undefined) { throw new Error() }
+        this.offlineCountdown = _json_.offlineCountdown
+        if (_json_.deathRemove === undefined) { throw new Error() }
+        this.deathRemove = _json_.deathRemove
+        if (_json_.dispelPriority === undefined) { throw new Error() }
+        this.dispelPriority = _json_.dispelPriority
+        if (_json_.durationMs === undefined) { throw new Error() }
+        this.durationMs = _json_.durationMs
+        if (_json_.maxLayer === undefined) { throw new Error() }
+        this.maxLayer = _json_.maxLayer
+        if (_json_.coexist === undefined) { throw new Error() }
+        this.coexist = _json_.coexist
+        if (_json_.tickIntervalMs === undefined) { throw new Error() }
+        this.tickIntervalMs = _json_.tickIntervalMs
+        if (_json_.addEffects === undefined) { throw new Error() }
+        { this.addEffects = []; for(let _ele0 of _json_.addEffects) { let _e0; _e0 = _ele0; this.addEffects.push(_e0);}}
+        if (_json_.tickEffects === undefined) { throw new Error() }
+        { this.tickEffects = []; for(let _ele0 of _json_.tickEffects) { let _e0; _e0 = _ele0; this.tickEffects.push(_e0);}}
+        if (_json_.removeEffects === undefined) { throw new Error() }
+        { this.removeEffects = []; for(let _ele0 of _json_.removeEffects) { let _e0; _e0 = _ele0; this.removeEffects.push(_e0);}}
+        if (_json_.expireEffects === undefined) { throw new Error() }
+        { this.expireEffects = []; for(let _ele0 of _json_.expireEffects) { let _e0; _e0 = _ele0; this.expireEffects.push(_e0);}}
+        if (_json_.maxLayerEffects === undefined) { throw new Error() }
+        { this.maxLayerEffects = []; for(let _ele0 of _json_.maxLayerEffects) { let _e0; _e0 = _ele0; this.maxLayerEffects.push(_e0);}}
+        if (_json_.resetLayerOnMax === undefined) { throw new Error() }
+        this.resetLayerOnMax = _json_.resetLayerOnMax
+        if (_json_.mutexBuffIds === undefined) { throw new Error() }
+        { this.mutexBuffIds = []; for(let _ele0 of _json_.mutexBuffIds) { let _e0; _e0 = _ele0; this.mutexBuffIds.push(_e0);}}
+        if (_json_.overlayBuffIds === undefined) { throw new Error() }
+        { this.overlayBuffIds = []; for(let _ele0 of _json_.overlayBuffIds) { let _e0; _e0 = _ele0; this.overlayBuffIds.push(_e0);}}
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * BuffID
+     */
+    readonly id: number
+    /**
+     * Buff名
+     */
+    readonly name: string
+    /**
+     * 分类(1正2负3硬控4被动5光环)
+     */
+    readonly category: number
+    /**
+     * 图标色
+     */
+    readonly icon: string
+    /**
+     * 广播(0无1自身2AOI)
+     */
+    readonly broadcastType: number
+    /**
+     * 是否持久化
+     */
+    readonly isSave: boolean
+    /**
+     * 离线是否倒计时
+     */
+    readonly offlineCountdown: boolean
+    /**
+     * 死亡移除
+     */
+    readonly deathRemove: boolean
+    /**
+     * 驱散等级(0不可驱散)
+     */
+    readonly dispelPriority: number
+    /**
+     * 持续(毫秒,0永久)
+     */
+    readonly durationMs: number
+    /**
+     * 最大层数
+     */
+    readonly maxLayer: number
+    /**
+     * 共存(0独立1叠层2刷新3重加4拒绝)
+     */
+    readonly coexist: number
+    /**
+     * Tick间隔(毫秒)
+     */
+    readonly tickIntervalMs: number
+    /**
+     * 施加效果
+     */
+    readonly addEffects: number[]
+    /**
+     * 周期效果
+     */
+    readonly tickEffects: number[]
+    /**
+     * 移除效果
+     */
+    readonly removeEffects: number[]
+    /**
+     * 到期效果
+     */
+    readonly expireEffects: number[]
+    /**
+     * 满层效果
+     */
+    readonly maxLayerEffects: number[]
+    /**
+     * 满层后移除
+     */
+    readonly resetLayerOnMax: boolean
+    /**
+     * 互斥Buff
+     */
+    readonly mutexBuffIds: number[]
+    /**
+     * 覆盖Buff
+     */
+    readonly overlayBuffIds: number[]
+    /**
+     * 说明
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 战斗原子效果配置表
+ */
+export class EffectConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.effectType === undefined) { throw new Error() }
+        this.effectType = _json_.effectType
+        if (_json_.params === undefined) { throw new Error() }
+        { this.params = []; for(let _ele0 of _json_.params) { let _e0; _e0 = _ele0; this.params.push(_e0);}}
+        if (_json_.desc === undefined) { throw new Error() }
+        this.desc = _json_.desc
+    }
+
+    /**
+     * 效果ID
+     */
+    readonly id: number
+    /**
+     * 效果名
+     */
+    readonly name: string
+    /**
+     * 效果类型
+     */
+    readonly effectType: string
+    /**
+     * 参数(逗号分隔)
+     */
+    readonly params: string[]
+    /**
+     * 说明
+     */
+    readonly desc: string
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
  * 全局常量竖表配置
  */
 export class GlobalConfig {
@@ -213,7 +436,7 @@ export class GlobalConfig {
 
 
 /**
- * 战法道职业配置表
+ * 六职业配置表
  */
 export class HeroConfig {
 
@@ -1075,7 +1298,7 @@ export class SignInConfig {
 
 
 /**
- * 战法道技能配置表
+ * 六职业技能配置表
  */
 export class SkillConfig {
 
@@ -1084,20 +1307,70 @@ export class SkillConfig {
         this.id = _json_.id
         if (_json_.name === undefined) { throw new Error() }
         this.name = _json_.name
-        if (_json_.cd === undefined) { throw new Error() }
-        this.cd = _json_.cd
-        if (_json_.damage === undefined) { throw new Error() }
-        this.damage = _json_.damage
-        if (_json_.targetType === undefined) { throw new Error() }
-        this.targetType = _json_.targetType
-        if (_json_.targetDistance === undefined) { throw new Error() }
-        this.targetDistance = _json_.targetDistance
-        if (_json_.mpCost === undefined) { throw new Error() }
-        this.mpCost = _json_.mpCost
-        if (_json_.range === undefined) { throw new Error() }
-        this.range = _json_.range
         if (_json_.desc === undefined) { throw new Error() }
         this.desc = _json_.desc
+        if (_json_.icon === undefined) { throw new Error() }
+        this.icon = _json_.icon
+        if (_json_.category === undefined) { throw new Error() }
+        this.category = _json_.category
+        if (_json_.heroId === undefined) { throw new Error() }
+        this.heroId = _json_.heroId
+        if (_json_.fxType === undefined) { throw new Error() }
+        this.fxType = _json_.fxType
+        if (_json_.cdMs === undefined) { throw new Error() }
+        this.cdMs = _json_.cdMs
+        if (_json_.gcdMs === undefined) { throw new Error() }
+        this.gcdMs = _json_.gcdMs
+        if (_json_.maxCharges === undefined) { throw new Error() }
+        this.maxCharges = _json_.maxCharges
+        if (_json_.chargeRecoverMs === undefined) { throw new Error() }
+        this.chargeRecoverMs = _json_.chargeRecoverMs
+        if (_json_.mpCost === undefined) { throw new Error() }
+        this.mpCost = _json_.mpCost
+        if (_json_.hpCostPct === undefined) { throw new Error() }
+        this.hpCostPct = _json_.hpCostPct
+        if (_json_.comboNextSkillId === undefined) { throw new Error() }
+        this.comboNextSkillId = _json_.comboNextSkillId
+        if (_json_.comboWindowMs === undefined) { throw new Error() }
+        this.comboWindowMs = _json_.comboWindowMs
+        if (_json_.releaseType === undefined) { throw new Error() }
+        this.releaseType = _json_.releaseType
+        if (_json_.castRange === undefined) { throw new Error() }
+        this.castRange = _json_.castRange
+        if (_json_.allowInSilence === undefined) { throw new Error() }
+        this.allowInSilence = _json_.allowInSilence
+        if (_json_.allowInStun === undefined) { throw new Error() }
+        this.allowInStun = _json_.allowInStun
+        if (_json_.selectShape === undefined) { throw new Error() }
+        this.selectShape = _json_.selectShape
+        if (_json_.shapeParams === undefined) { throw new Error() }
+        { this.shapeParams = []; for(let _ele0 of _json_.shapeParams) { let _e0; _e0 = _ele0; this.shapeParams.push(_e0);}}
+        if (_json_.targetFaction === undefined) { throw new Error() }
+        this.targetFaction = _json_.targetFaction
+        if (_json_.maxTargets === undefined) { throw new Error() }
+        this.maxTargets = _json_.maxTargets
+        if (_json_.actionTimeMs === undefined) { throw new Error() }
+        this.actionTimeMs = _json_.actionTimeMs
+        if (_json_.flySpeed === undefined) { throw new Error() }
+        this.flySpeed = _json_.flySpeed
+        if (_json_.channelDurationMs === undefined) { throw new Error() }
+        this.channelDurationMs = _json_.channelDurationMs
+        if (_json_.channelTickMs === undefined) { throw new Error() }
+        this.channelTickMs = _json_.channelTickMs
+        if (_json_.interruptByMove === undefined) { throw new Error() }
+        this.interruptByMove = _json_.interruptByMove
+        if (_json_.interruptByControl === undefined) { throw new Error() }
+        this.interruptByControl = _json_.interruptByControl
+        if (_json_.selfEffects === undefined) { throw new Error() }
+        { this.selfEffects = []; for(let _ele0 of _json_.selfEffects) { let _e0; _e0 = _ele0; this.selfEffects.push(_e0);}}
+        if (_json_.selfBuffs === undefined) { throw new Error() }
+        { this.selfBuffs = []; for(let _ele0 of _json_.selfBuffs) { let _e0; _e0 = _ele0; this.selfBuffs.push(_e0);}}
+        if (_json_.targetEffects === undefined) { throw new Error() }
+        { this.targetEffects = []; for(let _ele0 of _json_.targetEffects) { let _e0; _e0 = _ele0; this.targetEffects.push(_e0);}}
+        if (_json_.targetBuffs === undefined) { throw new Error() }
+        { this.targetBuffs = []; for(let _ele0 of _json_.targetBuffs) { let _e0; _e0 = _ele0; this.targetBuffs.push(_e0);}}
+        if (_json_.passiveBuffs === undefined) { throw new Error() }
+        { this.passiveBuffs = []; for(let _ele0 of _json_.passiveBuffs) { let _e0; _e0 = _ele0; this.passiveBuffs.push(_e0);}}
     }
 
     /**
@@ -1109,33 +1382,238 @@ export class SkillConfig {
      */
     readonly name: string
     /**
-     * 冷却(秒)
+     * 技能说明
      */
-    readonly cd: number
+    readonly desc: string
     /**
-     * 附加威力
+     * 图标色
      */
-    readonly damage: number
+    readonly icon: string
     /**
-     * 目标类型(1自身2地面3友方4敌方)
+     * 分类(1普攻2主动3被动4光环5连招子段)
      */
-    readonly targetType: number
+    readonly category: number
     /**
-     * 施法距离
+     * 所属职业(0怪物/召唤物)
      */
-    readonly targetDistance: number
+    readonly heroId: number
+    /**
+     * 前端特效类型
+     */
+    readonly fxType: string
+    /**
+     * 冷却(毫秒)
+     */
+    readonly cdMs: number
+    /**
+     * 公共冷却(毫秒)
+     */
+    readonly gcdMs: number
+    /**
+     * 最大充能层数
+     */
+    readonly maxCharges: number
+    /**
+     * 充能恢复(毫秒)
+     */
+    readonly chargeRecoverMs: number
     /**
      * 耗蓝
      */
     readonly mpCost: number
     /**
-     * 作用半径
+     * 耗血千分比
      */
-    readonly range: number
+    readonly hpCostPct: number
     /**
-     * 技能说明
+     * 连招下一段技能
      */
-    readonly desc: string
+    readonly comboNextSkillId: number
+    /**
+     * 连招窗口(毫秒)
+     */
+    readonly comboWindowMs: number
+    /**
+     * 释放方式(1自身2单体3地面4方向)
+     */
+    readonly releaseType: number
+    /**
+     * 施法距离
+     */
+    readonly castRange: number
+    /**
+     * 沉默可放
+     */
+    readonly allowInSilence: boolean
+    /**
+     * 眩晕可放
+     */
+    readonly allowInStun: boolean
+    /**
+     * 选目标形状(1自身2单体3自身圆4目标圆5扇形6直线7环形8链式)
+     */
+    readonly selectShape: number
+    /**
+     * 形状参数
+     */
+    readonly shapeParams: number[]
+    /**
+     * 阵营(1敌2友3队友4自身)
+     */
+    readonly targetFaction: number
+    /**
+     * 最大目标数
+     */
+    readonly maxTargets: number
+    /**
+     * 前摇(毫秒)
+     */
+    readonly actionTimeMs: number
+    /**
+     * 弹道速度(像素/秒)
+     */
+    readonly flySpeed: number
+    /**
+     * 引导时长(毫秒)
+     */
+    readonly channelDurationMs: number
+    /**
+     * 引导间隔(毫秒)
+     */
+    readonly channelTickMs: number
+    /**
+     * 移动打断
+     */
+    readonly interruptByMove: boolean
+    /**
+     * 被控打断
+     */
+    readonly interruptByControl: boolean
+    /**
+     * 自身效果
+     */
+    readonly selfEffects: number[]
+    /**
+     * 自身Buff
+     */
+    readonly selfBuffs: number[]
+    /**
+     * 目标效果
+     */
+    readonly targetEffects: number[]
+    /**
+     * 目标Buff
+     */
+    readonly targetBuffs: number[]
+    /**
+     * 被动Buff
+     */
+    readonly passiveBuffs: number[]
+
+    resolve(tables:Tables) {
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    }
+}
+
+
+
+
+
+/**
+ * 召唤物配置表
+ */
+export class SummonConfig {
+
+    constructor(_json_: any) {
+        if (_json_.id === undefined) { throw new Error() }
+        this.id = _json_.id
+        if (_json_.name === undefined) { throw new Error() }
+        this.name = _json_.name
+        if (_json_.inheritHpPct === undefined) { throw new Error() }
+        this.inheritHpPct = _json_.inheritHpPct
+        if (_json_.inheritAtkPct === undefined) { throw new Error() }
+        this.inheritAtkPct = _json_.inheritAtkPct
+        if (_json_.baseSpeed === undefined) { throw new Error() }
+        this.baseSpeed = _json_.baseSpeed
+        if (_json_.attackRange === undefined) { throw new Error() }
+        this.attackRange = _json_.attackRange
+        if (_json_.skills === undefined) { throw new Error() }
+        { this.skills = []; for(let _ele0 of _json_.skills) { let _e0; _e0 = _ele0; this.skills.push(_e0);}}
+        if (_json_.durationMs === undefined) { throw new Error() }
+        this.durationMs = _json_.durationMs
+        if (_json_.maxCount === undefined) { throw new Error() }
+        this.maxCount = _json_.maxCount
+    }
+
+    /**
+     * 召唤物ID
+     */
+    readonly id: number
+    /**
+     * 名称
+     */
+    readonly name: string
+    /**
+     * 继承血量千分比
+     */
+    readonly inheritHpPct: number
+    /**
+     * 继承攻击千分比
+     */
+    readonly inheritAtkPct: number
+    /**
+     * 移动速度
+     */
+    readonly baseSpeed: number
+    /**
+     * 攻击距离
+     */
+    readonly attackRange: number
+    /**
+     * 技能列表
+     */
+    readonly skills: number[]
+    /**
+     * 持续(毫秒)
+     */
+    readonly durationMs: number
+    /**
+     * 最大数量
+     */
+    readonly maxCount: number
 
     resolve(tables:Tables) {
         
@@ -1384,7 +1862,7 @@ export class TbRankConfig {
 
 
 /**
- * 战法道职业配置表
+ * 六职业配置表
  */
 export class TbHeroConfig {
     private _dataMap: Map<number, HeroConfig>
@@ -1690,7 +2168,7 @@ export class TbShopItemConfig {
 
 
 /**
- * 战法道技能配置表
+ * 六职业技能配置表
  */
 export class TbSkillConfig {
     private _dataMap: Map<number, SkillConfig>
@@ -1710,6 +2188,108 @@ export class TbSkillConfig {
     getDataList(): SkillConfig[] { return this._dataList; }
 
     get(key: number): SkillConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 战斗原子效果配置表
+ */
+export class TbEffectConfig {
+    private _dataMap: Map<number, EffectConfig>
+    private _dataList: EffectConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, EffectConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: EffectConfig
+            _v = new EffectConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, EffectConfig> { return this._dataMap; }
+    getDataList(): EffectConfig[] { return this._dataList; }
+
+    get(key: number): EffectConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 战斗Buff配置表
+ */
+export class TbBuffConfig {
+    private _dataMap: Map<number, BuffConfig>
+    private _dataList: BuffConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, BuffConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: BuffConfig
+            _v = new BuffConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, BuffConfig> { return this._dataMap; }
+    getDataList(): BuffConfig[] { return this._dataList; }
+
+    get(key: number): BuffConfig | undefined { return this._dataMap.get(key); }
+
+    resolve(tables:Tables) {
+        for(let  data of this._dataList)
+        {
+            data.resolve(tables)
+        }
+    }
+
+}
+
+
+
+
+/**
+ * 召唤物配置表
+ */
+export class TbSummonConfig {
+    private _dataMap: Map<number, SummonConfig>
+    private _dataList: SummonConfig[]
+    constructor(_json_: any) {
+        this._dataMap = new Map<number, SummonConfig>()
+        this._dataList = []
+        for(var _json2_ of _json_) {
+            let _v: SummonConfig
+            _v = new SummonConfig(_json2_)
+            this._dataList.push(_v)
+            this._dataMap.set(_v.id, _v)
+        }
+    }
+
+    getDataMap(): Map<number, SummonConfig> { return this._dataMap; }
+    getDataList(): SummonConfig[] { return this._dataList; }
+
+    get(key: number): SummonConfig | undefined { return this._dataMap.get(key); }
 
     resolve(tables:Tables) {
         for(let  data of this._dataList)
@@ -1840,7 +2420,7 @@ export class Tables {
     get TbRankConfig(): TbRankConfig  { return this._TbRankConfig;}
     private _TbHeroConfig: TbHeroConfig
     /**
-     * 战法道职业配置表
+     * 六职业配置表
      */
     get TbHeroConfig(): TbHeroConfig  { return this._TbHeroConfig;}
     private _TbHeroLvConfig: TbHeroLvConfig
@@ -1885,9 +2465,24 @@ export class Tables {
     get TbShopItemConfig(): TbShopItemConfig  { return this._TbShopItemConfig;}
     private _TbSkillConfig: TbSkillConfig
     /**
-     * 战法道技能配置表
+     * 六职业技能配置表
      */
     get TbSkillConfig(): TbSkillConfig  { return this._TbSkillConfig;}
+    private _TbEffectConfig: TbEffectConfig
+    /**
+     * 战斗原子效果配置表
+     */
+    get TbEffectConfig(): TbEffectConfig  { return this._TbEffectConfig;}
+    private _TbBuffConfig: TbBuffConfig
+    /**
+     * 战斗Buff配置表
+     */
+    get TbBuffConfig(): TbBuffConfig  { return this._TbBuffConfig;}
+    private _TbSummonConfig: TbSummonConfig
+    /**
+     * 召唤物配置表
+     */
+    get TbSummonConfig(): TbSummonConfig  { return this._TbSummonConfig;}
     private _TbQuestConfig: TbQuestConfig
     /**
      * 主线与日常任务配置表
@@ -1917,6 +2512,9 @@ export class Tables {
         this._TbShopConfig = new TbShopConfig(loader('tbshopconfig'))
         this._TbShopItemConfig = new TbShopItemConfig(loader('tbshopitemconfig'))
         this._TbSkillConfig = new TbSkillConfig(loader('tbskillconfig'))
+        this._TbEffectConfig = new TbEffectConfig(loader('tbeffectconfig'))
+        this._TbBuffConfig = new TbBuffConfig(loader('tbbuffconfig'))
+        this._TbSummonConfig = new TbSummonConfig(loader('tbsummonconfig'))
         this._TbQuestConfig = new TbQuestConfig(loader('tbquestconfig'))
         this._TbTitleConfig = new TbTitleConfig(loader('tbtitleconfig'))
         this._TbSignInConfig = new TbSignInConfig(loader('tbsigninconfig'))
@@ -1933,6 +2531,9 @@ export class Tables {
         this._TbShopConfig.resolve(this)
         this._TbShopItemConfig.resolve(this)
         this._TbSkillConfig.resolve(this)
+        this._TbEffectConfig.resolve(this)
+        this._TbBuffConfig.resolve(this)
+        this._TbSummonConfig.resolve(this)
         this._TbQuestConfig.resolve(this)
         this._TbTitleConfig.resolve(this)
         this._TbSignInConfig.resolve(this)

@@ -355,4 +355,11 @@ public final class PlayerService implements IService {
     public void unlockTitle(Player player, int titleId) {
         playerActorManager.unlockTitle(player, titleId);
     }
+
+    /*
+     功能：切换当前角色职业并重学本职业全部 6 技能与 6 槽快捷栏（供 GM 切换职业调试使用）。
+     */
+    public String switchRoleHero(Player player, int newHeroId) {
+        return playerActorManager.switchRoleHero(player, newHeroId);
+    }
 }

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { proto } from '../proto/game_proto'
 import { useMmoStore } from '../stores/mmoStore'
 import {
+  getBuffConfig,
   getDoorsByMap,
   getHeroConfig,
   getItemConfig,
@@ -51,16 +52,70 @@ const expPct = computed(() => {
 
 const equippedSkillSlots = computed(() => {
   const ids = player.value?.skillSlots ?? []
-  return [0, 1, 2, 3].map((slotIdx) => {
+  const nowServer = nowTick.value + store.serverTimeOffset
+  return [0, 1, 2, 3, 4, 5].map((slotIdx) => {
     const sid = ids[slotIdx] ?? 0
+    const baseCfg = sid > 0 ? getSkillConfig(sid) : undefined
+    const combo = sid > 0 ? store.skillCombos[sid] : undefined
+    const comboActive = Boolean(combo && combo.expireAtMillis > nowServer)
+    const displaySkillId = comboActive && combo ? combo.nextSkillId : sid
+    const displayCfg = displaySkillId > 0 ? getSkillConfig(displaySkillId) : baseCfg
+    const chargeState = sid > 0 ? store.skillCharges[sid] : undefined
+    const chargesLeft =
+      baseCfg && baseCfg.maxCharges > 1
+        ? computeChargesLeft(baseCfg, chargeState, nowServer)
+        : 0
     return {
       slotIdx,
       hotkey: String(slotIdx + 1),
       skillId: sid,
-      cfg: sid > 0 ? getSkillConfig(sid) : undefined,
+      displaySkillId,
+      cfg: displayCfg,
+      baseCfg,
+      comboActive,
+      comboRemainSec:
+        comboActive && combo ? Number(((combo.expireAtMillis - nowServer) / 1000).toFixed(1)) : 0,
+      hasCharges: Boolean(baseCfg && baseCfg.maxCharges > 1),
+      chargesLeft,
+      maxCharges: baseCfg?.maxCharges ?? 1,
     }
   })
 })
+
+const meVisibleBuffs = computed(() => {
+  const ent = me.value
+  if (!ent) return []
+  const nowServer = nowTick.value + store.serverTimeOffset
+  return ent.buffs.map((b) => {
+    const cfg = getBuffConfig(b.buffConfigId)
+    const remSec =
+      b.expireAtMillis > 0 ? Math.max(0, Number(((b.expireAtMillis - nowServer) / 1000).toFixed(1))) : 0
+    return { ...b, cfg, remSec }
+  })
+})
+
+const channelProgressPct = computed(() => {
+  const ch = store.channelState
+  if (!ch) return 0
+  const elapsed = performance.now() - ch.startedAt
+  return Math.max(0, Math.min(100, Math.round((elapsed / Math.max(1, ch.durationMs)) * 100)))
+})
+
+function computeChargesLeft(
+  cfg: { maxCharges: number; chargeRecoverMs: number },
+  state: { charges: number; recoverEndMillis: number } | undefined,
+  nowServer: number,
+): number {
+  if (!state) return cfg.maxCharges
+  let charges = state.charges
+  let nextRec = state.recoverEndMillis
+  const interval = Math.max(200, cfg.chargeRecoverMs)
+  while (charges < cfg.maxCharges && nextRec > 0 && nowServer >= nextRec) {
+    charges++
+    nextRec += interval
+  }
+  return Math.min(cfg.maxCharges, charges)
+}
 
 const filteredChats = computed(() => {
   return store.chatMessages.filter((m) => (m.channel ?? proto.ChatChannel.ChatWorld) === store.chatChannel)
@@ -134,42 +189,60 @@ function skillCooldownRemain(skillId: number): number {
 
 function castSkill(skillId: number) {
   if (!skillId || !me.value) return
-  if (skillCooldownRemain(skillId) > 0) return
   const cfg = getSkillConfig(skillId)
   if (!cfg) return
+  if (cfg.maxCharges <= 1 && skillCooldownRemain(skillId) > 0 && !store.skillCombos[skillId]) return
 
   let targetEntityId = store.selectedTargetId
   let tx = me.value.x
   let ty = me.value.y
 
-  if (cfg.targetType === 1 || cfg.targetType === 3) {
+  if (cfg.releaseType === 1) {
     targetEntityId = store.meEntityId
-  } else {
+  } else if (cfg.releaseType === 2 && (cfg.targetFaction === 2 || cfg.targetFaction === 3)) {
     const sel = target.value
-    if (sel && sel.entityId !== store.meEntityId && sel.type !== 3) {
+    if (sel && sel.type === proto.MapEntityType.EntityPlayer) {
       targetEntityId = sel.entityId
       tx = sel.x
       ty = sel.y
     } else {
-      // 自动寻找最近敌方怪物
-      const nearest = findNearestMonster()
+      targetEntityId = store.meEntityId
+    }
+  } else {
+    const sel = target.value
+    if (
+      sel &&
+      sel.entityId !== store.meEntityId &&
+      sel.type !== proto.MapEntityType.EntityDropItem &&
+      sel.hp > 0
+    ) {
+      targetEntityId = sel.entityId
+      tx = sel.x
+      ty = sel.y
+    } else {
+      const nearest = findNearestHostile()
       if (nearest) {
         store.selectedTargetId = nearest.entityId
         targetEntityId = nearest.entityId
         tx = nearest.x
         ty = nearest.y
+      } else {
+        // 无目标时沿朝向方向释放方向/地面技能
+        tx = me.value.x + me.value.facing * 200
+        ty = me.value.y
       }
     }
   }
   store.requestUseSkill(skillId, targetEntityId, tx, ty)
 }
 
-function findNearestMonster() {
+function findNearestHostile() {
   if (!me.value) return null
   let best = null as (typeof store.entities)[number] | null
   let bestDist = Infinity
   for (const e of Object.values(store.entities)) {
-    if (e.type !== 2 || e.hp <= 0) continue
+    const isHostileNpc = e.type === proto.MapEntityType.EntityMonster || e.type === proto.MapEntityType.EntityDummy
+    if (!isHostileNpc || e.hp <= 0) continue
     const d = Math.hypot(e.x - me.value.x, e.y - me.value.y)
     if (d < bestDist) {
       bestDist = d
@@ -182,7 +255,6 @@ function findNearestMonster() {
 function runAutoBattleStep() {
   if (!store.autoBattle || !me.value || store.deadInfo) return
 
-  // 低血自动喝红药，低蓝自动喝蓝药
   if (hpPct.value < 55 && (player.value?.hpSlot?.itemId ?? 0) > 0) {
     store.requestUsePotion(true)
   }
@@ -190,31 +262,29 @@ function runAutoBattleStep() {
     store.requestUsePotion(false)
   }
 
-  // 顺手拾取身边 90px 内的掉落物
   for (const e of Object.values(store.entities)) {
-    if (e.type === 3 && Math.hypot(e.x - me.value.x, e.y - me.value.y) <= 95) {
+    if (e.type === proto.MapEntityType.EntityDropItem && Math.hypot(e.x - me.value.x, e.y - me.value.y) <= 95) {
       store.requestPickItem(e.entityId)
       return
     }
   }
 
-  const mob = findNearestMonster()
+  const mob = findNearestHostile()
   if (!mob) return
   store.selectedTargetId = mob.entityId
 
-  // 优先放高威力且不在 CD 的技能
   const equipped = [...(player.value?.skillSlots ?? [])].reverse().filter((id) => id > 0)
   for (const sid of equipped) {
-    if (skillCooldownRemain(sid) > 0) continue
     const cfg = getSkillConfig(sid)
-    if (!cfg) continue
+    if (!cfg || (cfg.category !== 1 && cfg.category !== 2)) continue
+    if (cfg.maxCharges <= 1 && skillCooldownRemain(sid) > 0 && !store.skillCombos[sid]) continue
     if ((player.value?.mp ?? 0) < cfg.mpCost) continue
     const dist = Math.hypot(mob.x - me.value.x, mob.y - me.value.y)
-    if (cfg.targetType === 1 || dist <= Math.max(70, cfg.targetDistance)) {
+    const reach = cfg.castRange > 0 ? cfg.castRange : 220
+    if (cfg.releaseType === 1 || dist <= Math.max(80, reach)) {
       store.requestUseSkill(sid, mob.entityId, mob.x, mob.y)
       return
     }
-    // 走近怪物
     store.requestMove(me.value.x, me.value.y, [{ x: Math.round(mob.x), y: Math.round(mob.y) }])
     return
   }
@@ -238,7 +308,7 @@ function onDoorClick(doorId: number, targetMapId: number) {
 
 function onKeyDown(ev: KeyboardEvent) {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return
-  if (ev.key === '1' || ev.key === '2' || ev.key === '3' || ev.key === '4') {
+  if (['1', '2', '3', '4', '5', '6'].includes(ev.key)) {
     const slot = equippedSkillSlots.value[Number(ev.key) - 1]
     if (slot && slot.skillId > 0) castSkill(slot.skillId)
   } else if (ev.key.toLowerCase() === 'q') {
@@ -250,8 +320,12 @@ function onKeyDown(ev: KeyboardEvent) {
   } else if (ev.key.toLowerCase() === 't') {
     store.openModal(store.activeModal === 'team' ? null : 'team')
   } else if (ev.key === 'Escape') {
-    store.activeModal = null
-    store.linePanelOpen = false
+    if (store.channelState) {
+      store.requestInterruptSkill()
+    } else {
+      store.activeModal = null
+      store.linePanelOpen = false
+    }
   }
 }
 
@@ -654,19 +728,50 @@ onBeforeUnmount(() => {
           <span class="gold-text">💰 {{ player.gold }}</span>
         </div>
 
+        <!-- 自身引导进度条 -->
+        <div v-if="store.channelState" class="channel-bar-wrap">
+          <div class="channel-bar-fill" :style="{ width: channelProgressPct + '%' }" />
+          <span class="channel-bar-txt">
+            ✨ 引导中：{{ getSkillConfig(store.channelState.skillId)?.name ?? '引导技能' }}
+          </span>
+          <button type="button" class="channel-cancel-btn" @click="store.requestInterruptSkill()">取消(Esc)</button>
+        </div>
+
+        <!-- 自身实时 Buff 栏 -->
+        <div v-if="meVisibleBuffs.length > 0" class="self-buff-strip">
+          <div
+            v-for="b in meVisibleBuffs"
+            :key="b.buffInstanceId"
+            class="self-buff-pill"
+            :style="{ borderColor: b.cfg?.icon || '#f5c451' }"
+            :title="`${b.cfg?.name ?? 'Buff#' + b.buffConfigId}：${b.cfg?.desc ?? ''}`"
+          >
+            <span class="buff-dot" :style="{ background: b.cfg?.icon || '#f5c451' }" />
+            <span>{{ b.cfg?.name ?? `#${b.buffConfigId}` }}</span>
+            <strong v-if="b.layer > 1">x{{ b.layer }}</strong>
+            <small v-if="b.remSec > 0">{{ b.remSec }}s</small>
+          </div>
+        </div>
+
         <div class="skill-bar">
-          <!-- 4 个技能槽 -->
+          <!-- 单页 6 槽快捷技能栏（快捷键 1~6） -->
           <button
             v-for="slot in equippedSkillSlots"
             :key="slot.slotIdx"
             class="skill-btn"
+            :class="{ 'combo-active': slot.comboActive }"
             :disabled="!slot.cfg"
             :title="slot.cfg ? `${slot.cfg.name}：${slot.cfg.desc}` : '空技能槽'"
             @click="castSkill(slot.skillId)"
           >
-            <img v-if="slot.cfg" :src="skillIconUrl(slot.skillId)" alt="skill" />
+            <img v-if="slot.cfg" :src="skillIconUrl(slot.displaySkillId)" alt="skill" />
             <span class="hotkey">{{ slot.hotkey }}</span>
-            <span v-if="slot.cfg && skillCooldownRemain(slot.skillId) > 0" class="cd-mask">
+            <span v-if="slot.hasCharges" class="charge-badge">{{ slot.chargesLeft }}</span>
+            <span v-if="slot.comboActive" class="combo-badge">{{ slot.comboRemainSec }}s</span>
+            <span
+              v-else-if="slot.cfg && !slot.hasCharges && skillCooldownRemain(slot.skillId) > 0"
+              class="cd-mask"
+            >
               {{ skillCooldownRemain(slot.skillId) }}s
             </span>
           </button>
@@ -1666,5 +1771,105 @@ onBeforeUnmount(() => {
 .transfer-sub {
   font-size: 13px;
   color: #cbd5e1;
+}
+
+.channel-bar-wrap {
+  position: relative;
+  height: 22px;
+  margin-bottom: 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.channel-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.45), rgba(56, 189, 248, 0.65));
+  transition: width 0.1s linear;
+}
+
+.channel-bar-txt {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fef08a;
+}
+
+.channel-cancel-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  border-radius: 3px;
+  background: rgba(220, 38, 38, 0.78);
+  color: #fff;
+  font-size: 10px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+
+.self-buff-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.self-buff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: rgba(15, 12, 22, 0.88);
+  border: 1px solid rgba(245, 196, 81, 0.5);
+  font-size: 11px;
+  color: #f8fafc;
+}
+
+.buff-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.skill-btn.combo-active {
+  border-color: #facc15 !important;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+}
+
+.charge-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(14, 165, 233, 0.92);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+
+.combo-badge {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  border-radius: 3px;
+  background: rgba(234, 179, 8, 0.9);
+  color: #111827;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
 }
 </style>
