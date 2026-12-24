@@ -20,7 +20,7 @@ public class NacosConfig {
     private String namespace = "public";
     private String group = "DEFAULT_GROUP";
     private String username = "nacos";
-    private String password = "nacos123abc#";
+    private String password = "nacos123";
 
     public NacosConfig withEnvOverrides() {
         String envHost = nonBlankOrDefault(System.getenv("NACOS_HOST"), host);
